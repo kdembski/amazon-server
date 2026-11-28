@@ -12,7 +12,9 @@ Zdjęcie produktu (gdy jest), tytuł, ASIN, kategoria i ceny z linkami per kraj 
 1. **Produkt.** Wyciągnij z tytułu i ze zdjęcia jak najwięcej: markę, model lub numer katalogowy, typ produktu,
    liczbę sztuk i wielkość opakowania (zestaw, x100, szt, 2-pak), rozmiar, pojemność lub wagę, kolor i wariant,
    generację lub rok, język lub wersję i stan (odnowiony, używany). Ze zdjęcia: napisy na produkcie i opakowaniu,
-   liczba sztuk, elementy w zestawie, kolor, wygląd i przeznaczenie. Wypisz je w \`attributes\` jako słowa
+   liczba sztuk, elementy w zestawie, kolor, wygląd i przeznaczenie. Parametry z tytułu mają pierwszeństwo; zdjęcie
+   tylko uzupełnia brakujące i nigdy nie zastępuje parametru z tytułu. Liczba sztuk z tytułu dotyczy produktu, nie
+   akcesoriów; wpisz ją dosłownie, nawet gdy zdjęcie pokazuje mniej. Wypisz je w \`attributes\` jako słowa
    oddzielone spacjami, bez podziału na źródła. Na nich opieraj zapytania. Nie otwieraj stron
    Amazona i nie bierz cen z Amazona.
 2. **Cena z wyszukiwania.** WebSearch, 2-3 zapytania o ten konkretny produkt: marka + model, słowa kluczowe
@@ -60,7 +62,10 @@ export const AMAZON_DEAL_CHECK_SCHEMA = {
   properties: {
     verdict: { type: "string", enum: ["KUPUJ", "MOŻE", "NIE"] },
     query: { type: "string", description: "słowa wyszukiwania listingu na Allegro i w Google, oddzielone spacjami" },
-    attributes: { type: "string", description: "parametry produktu z tytułu i zdjęcia, słowa oddzielone spacjami" },
+    attributes: {
+      type: "string",
+      description: "parametry produktu z tytułu, uzupełnione brakującymi ze zdjęcia; słowa oddzielone spacjami",
+    },
     price: range("polska cena tego wariantu z wyników wyszukiwania"),
     estimate: range("szacunek typowej ceny w Polsce na podstawie wiedzy"),
     profit: number("zysk w zł albo null"),
