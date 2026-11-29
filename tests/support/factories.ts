@@ -190,4 +190,6 @@ export const TEST_SETTINGS: Settings = {
   ],
   "priceDrop.ruleGroups": [[{ channelId: 7, dropPercent: 50 }]],
   "reports.channelId": 8,
+  "dealCheck.commissionPercent": 11,
+  "dealCheck.shippingPln": 3,
 };

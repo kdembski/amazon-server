@@ -28,7 +28,6 @@ export class AmazonPriceDropReporter
       country: newest.country.name,
       value: newest.value.toFixed(2),
       currency: newest.country.currencyCode,
-      url: newest.url,
     }));
     const alert = this.discordService.buildEmbed(ad, countryPrices);
     await this.log(ad, countryPrices, channelId);

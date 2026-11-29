@@ -12,6 +12,14 @@ interface ClaudeCliResult {
   is_error: boolean;
   result: string;
   structured_output?: unknown;
+  num_turns?: number;
+  total_cost_usd?: number;
+  usage?: object;
+}
+
+export interface ClaudeCliRun {
+  output: unknown;
+  usage: { turns?: number; costUsd?: number; tokens?: object };
 }
 
 const TOOLS = "WebSearch,WebFetch";
@@ -25,8 +33,8 @@ export class ClaudeCliService {
     this.execFile = execFile;
   }
 
-  // Resolves with the answer matching `schema` (--json-schema); the image goes in by URL.
-  async run(prompt: string, systemPrompt: string, schema: object, imageUrl?: string): Promise<unknown> {
+  // Resolves with the answer matching `schema` (--json-schema) and the usage; the image goes in by URL.
+  async run(prompt: string, systemPrompt: string, schema: object, imageUrl?: string): Promise<ClaudeCliRun> {
     const cli = this.execFile(
       "claude",
       [
@@ -34,11 +42,11 @@ export class ClaudeCliService {
         "--input-format", "stream-json",
         "--output-format", "stream-json",
         "--verbose",
-        "--append-system-prompt", systemPrompt,
+        "--system-prompt", systemPrompt,
         "--tools", TOOLS,
         "--allowedTools", TOOLS,
         "--model", "sonnet",
-        "--max-turns", "15",
+        "--max-turns", "8",
         "--no-session-persistence",
         "--json-schema", JSON.stringify(schema),
       ],
@@ -62,7 +70,10 @@ export class ClaudeCliService {
     if (output.structured_output === undefined) {
       throw new Error(`Claude CLI returned no structured output: ${output.result}`);
     }
-    return output.structured_output;
+    return {
+      output: output.structured_output,
+      usage: { turns: output.num_turns, costUsd: output.total_cost_usd, tokens: output.usage },
+    };
   }
 
   private getResult(stdout: string) {

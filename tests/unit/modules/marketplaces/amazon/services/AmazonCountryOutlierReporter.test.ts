@@ -45,8 +45,8 @@ describe("AmazonCountryOutlierReporter.checkDeal", () => {
     expect(dealCheck.check).toHaveBeenCalledWith(
       ad,
       [
-        { country: "Szwecja", value: "49.21", currency: "PLN", url: "https://amazon.se/dp/X" },
-        { country: "Polska", value: "200.00", currency: "PLN", url: "https://amazon.pl/dp/X" },
+        { country: "Szwecja", value: "49.21", currency: "PLN" },
+        { country: "Polska", value: "200.00", currency: "PLN" },
       ],
       { title: "alert" },
       10

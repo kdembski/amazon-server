@@ -53,7 +53,7 @@ npm run test:integration  # tests/integration, needs Docker running
 - `dtos/`: only data transfer objects (request and response bodies, create/update/select inputs) and the shapes
   nested in them. A DTO name ends with `Dto`; nested shapes and unions do not.
 - `types/`: other plain types.
-- File names in `types/` and `helpers/` in kebab case (`deal-check-format.ts`).
+- File names in `types/` and `helpers/` in kebab case (`deal-check-prompt.ts`).
 - Logic as classes with dependencies as defaulted constructor params; `helpers/` only small stateless functions.
 - Each module exports `create<Name>Module()` from its `index.ts`, registered in `src/modules.ts`.
 - Dependencies: `marketplaces/*` → other modules → `shared`; `src/shared` imports nothing from modules; other modules

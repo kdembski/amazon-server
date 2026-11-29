@@ -32,7 +32,6 @@ export class AmazonCountryOutlierReporter
       country: price.country.name,
       value: price.value.toFixed(2),
       currency: "PLN",
-      url: price.url,
     }));
     const alert = this.discordService.buildEmbed(ad, prices, difference);
     await this.log(ad, prices, channelId);
