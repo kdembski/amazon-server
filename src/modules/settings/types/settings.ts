@@ -21,7 +21,6 @@ export interface Settings {
   "priceDrop.ruleGroups": PriceDropRuleSetting[][];
   "reports.channelId": number;
   "dealCheck.commissionPercent": number;
-  "dealCheck.shippingPln": number;
 }
 
 export type SettingKey = keyof Settings;

@@ -2,13 +2,13 @@ import { DealCheckAnswer, DealCheckOutput, DealCheckVerdict } from "@/modules/ma
 
 export class AmazonDealCheckCalculator {
   // Without a sale price or a cost the listing still needs a look, so the verdict is MOŻE.
-  getAnswer(output: DealCheckOutput, commission: number, shipping: number): DealCheckAnswer {
+  getAnswer(output: DealCheckOutput, commission: number): DealCheckAnswer {
     const { sale, cost } = output;
     if (sale === null || cost === null || cost <= 0) {
-      return { ...output, verdict: "MOŻE", profit: null, roi: null, commission, shipping };
+      return { ...output, verdict: "MOŻE", profit: null, roi: null, commission };
     }
 
-    const profit = sale * (1 - commission / 100) - shipping - cost;
+    const profit = sale * (1 - commission / 100) - cost;
     const roi = (profit / cost) * 100;
     return {
       ...output,
@@ -16,7 +16,6 @@ export class AmazonDealCheckCalculator {
       profit: Number(profit.toFixed(2)),
       roi: Number(roi.toFixed(1)),
       commission,
-      shipping,
     };
   }
 

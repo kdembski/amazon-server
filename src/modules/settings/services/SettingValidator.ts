@@ -13,7 +13,6 @@ export const SETTING_KEYS: SettingKey[] = [
   "priceDrop.ruleGroups",
   "reports.channelId",
   "dealCheck.commissionPercent",
-  "dealCheck.shippingPln",
 ];
 
 const COUNTRY_OUTLIER_RULE_FIELDS = [
@@ -45,8 +44,6 @@ export class SettingValidator {
       case "countryOutlier.dropSinceSentPercent":
       case "dealCheck.commissionPercent":
         return this.validatePercent(path, value, true) as Settings[K];
-      case "dealCheck.shippingPln":
-        return this.validateAmount(path, value) as Settings[K];
       case "reports.channelId":
         return this.validateChannel(path, value, channelIds) as Settings[K];
       case "priceDrop.ruleGroups":
