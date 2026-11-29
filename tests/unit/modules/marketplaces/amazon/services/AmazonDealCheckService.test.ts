@@ -15,7 +15,8 @@ import {
 } from "../../../../../support/fakes";
 
 const setup = (answer: unknown) => {
-  const run = answer instanceof Error ? vi.fn().mockRejectedValue(answer) : vi.fn().mockResolvedValue(answer);
+  const run =
+    answer instanceof Error ? vi.fn().mockRejectedValue(answer) : vi.fn().mockResolvedValue({ output: answer, usage });
   const log = fakeBusinessLogService();
   const discord = fakeDiscordChannelService();
   const logger = fakeSystemLogService();
@@ -31,11 +32,12 @@ const setup = (answer: unknown) => {
   return { service, run, log, discord, logger, flush: () => Promise.all(tasks) };
 };
 
+const usage = { turns: 3, costUsd: 0.05, tokens: { input_tokens: 10 } };
 const ad = buildAd({ asin: "B000TEST01", name: "Bosch drill" });
 const alert = { title: "Bosch drill" };
 const prices = [
-  { country: "Niemcy", value: "50", currency: "PLN", url: "https://amazon.de/dp/B000TEST01" },
-  { country: "Polska", value: "200", currency: "PLN", url: "https://amazon.pl/dp/B000TEST01" },
+  { country: "Niemcy", value: "50", currency: "PLN" },
+  { country: "Polska", value: "200", currency: "PLN" },
 ];
 const answer = (overrides: object = {}) => ({
   verdict: "KUPUJ",
@@ -70,7 +72,7 @@ describe("AmazonDealCheckService", () => {
     expect(log.create).toHaveBeenCalledWith({
       type: "deal_check_done",
       marketplace: "amazon",
-      data: { asin: "B000TEST01", name: "Bosch drill", ...answer({ verdict }) },
+      data: { asin: "B000TEST01", name: "Bosch drill", ...answer({ verdict }), usage },
     });
     expect(discord.send).toHaveBeenCalledWith(
       5,
@@ -217,9 +219,7 @@ describe("AmazonDealCheckService", () => {
     const [prompt, systemPrompt, schema, imageUrl] = run.mock.calls[0];
     expect(prompt).toContain("Bosch drill");
     expect(prompt).toContain("ASIN: B000TEST01");
-    expect(prompt).toContain(
-      "Niemcy: 50 PLN (https://amazon.de/dp/B000TEST01)\nPolska: 200 PLN (https://amazon.pl/dp/B000TEST01)"
-    );
+    expect(prompt).toContain("Niemcy: 50 PLN\nPolska: 200 PLN");
     expect(systemPrompt).toBe(AMAZON_DEAL_CHECK_PROMPT);
     expect(schema).toBe(AMAZON_DEAL_CHECK_SCHEMA);
     expect(imageUrl).toBe(ad.image);

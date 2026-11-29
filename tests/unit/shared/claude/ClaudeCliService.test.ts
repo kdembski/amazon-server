@@ -20,12 +20,22 @@ describe("ClaudeCliService", () => {
     vi.unstubAllEnvs();
   });
 
-  it("runs claude with only the web tools and the schema and returns its structured output", async () => {
+  it("runs claude with only the web tools and the schema and returns its structured output and usage", async () => {
     vi.stubEnv("CLAUDE_CODE_OAUTH_TOKEN", "token");
     vi.stubEnv("DATABASE_URL", "mysql://secret");
-    const { service, execFile, end } = setup({ is_error: false, result: "{}", structured_output: { verdict: "NIE" } });
+    const { service, execFile, end } = setup({
+      is_error: false,
+      result: "{}",
+      structured_output: { verdict: "NIE" },
+      num_turns: 3,
+      total_cost_usd: 0.05,
+      usage: { input_tokens: 10 },
+    });
 
-    await expect(service.run("prompt", "system", schema)).resolves.toEqual({ verdict: "NIE" });
+    await expect(service.run("prompt", "system", schema)).resolves.toEqual({
+      output: { verdict: "NIE" },
+      usage: { turns: 3, costUsd: 0.05, tokens: { input_tokens: 10 } },
+    });
 
     const [file, args, options] = execFile.mock.calls[0] as unknown as [string, string[], { timeout: number; env: object }];
     expect(file).toBe("claude");
@@ -34,11 +44,11 @@ describe("ClaudeCliService", () => {
       "--input-format", "stream-json",
       "--output-format", "stream-json",
       "--verbose",
-      "--append-system-prompt", "system",
+      "--system-prompt", "system",
       "--tools", "WebSearch,WebFetch",
       "--allowedTools", "WebSearch,WebFetch",
       "--model", "sonnet",
-      "--max-turns", "15",
+      "--max-turns", "8",
       "--no-session-persistence",
       "--json-schema", JSON.stringify(schema),
     ]);

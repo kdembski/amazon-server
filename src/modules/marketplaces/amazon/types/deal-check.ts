@@ -4,7 +4,6 @@ export interface DealCheckPrice {
   country: string;
   value: string;
   currency: string;
-  url: string;
 }
 
 export interface DealCheckNumbers {

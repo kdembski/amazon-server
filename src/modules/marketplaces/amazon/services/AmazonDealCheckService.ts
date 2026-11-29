@@ -16,7 +16,7 @@ import {
 } from "@/modules/marketplaces/amazon/types/deal-check";
 import { BusinessLogService } from "@/modules/monitoring/services/BusinessLogService";
 import { DiscordChannelService } from "@/modules/settings/services/DiscordChannelService";
-import { ClaudeCliService } from "@/shared/claude/ClaudeCliService";
+import { ClaudeCliRun, ClaudeCliService } from "@/shared/claude/ClaudeCliService";
 import { SystemLogService } from "@/shared/logging/services/SystemLogService";
 import { ConcurrencyQueue } from "@/shared/utils/ConcurrencyQueue";
 
@@ -73,26 +73,26 @@ export class AmazonDealCheckService {
   }
 
   private async run(ad: AmazonAdSelectDto, prices: DealCheckPrice[]) {
-    const answer = await this.getAnswer(ad, prices);
+    const result = await this.getAnswer(ad, prices);
     const waiters = this.waiters.get(ad.asin)!;
     this.waiters.delete(ad.asin);
-    if (answer) await this.logDone(ad, answer);
+    if (result) await this.logDone(ad, result.answer, result.usage);
     for (const { alert, channelId } of waiters) {
-      await this.post(ad, alert, channelId, answer);
+      await this.post(ad, alert, channelId, result?.answer);
     }
   }
 
   private async getAnswer(ad: AmazonAdSelectDto, prices: DealCheckPrice[]) {
     const context = { asin: ad.asin };
     try {
-      const answer = await this.claude.run(
+      const { output: answer, usage } = await this.claude.run(
         this.getPrompt(ad, prices),
         AMAZON_DEAL_CHECK_PROMPT,
         AMAZON_DEAL_CHECK_SCHEMA,
         ad.image || undefined
       );
       const verdict = (answer as DealCheckAnswer | undefined)?.verdict;
-      if (verdict && VERDICTS[verdict]) return answer as DealCheckAnswer;
+      if (verdict && VERDICTS[verdict]) return { answer: answer as DealCheckAnswer, usage };
 
       this.logger.error("AmazonDealCheckService", `Deal check of ${ad.asin} returned no verdict`, {
         ...context,
@@ -103,12 +103,12 @@ export class AmazonDealCheckService {
     }
   }
 
-  private async logDone(ad: AmazonAdSelectDto, answer: DealCheckAnswer) {
+  private async logDone(ad: AmazonAdSelectDto, answer: DealCheckAnswer, usage: ClaudeCliRun["usage"]) {
     try {
       await this.businessLogService.creatable.create({
         type: "deal_check_done",
         marketplace: "amazon",
-        data: { asin: ad.asin, name: ad.name, ...answer },
+        data: { asin: ad.asin, name: ad.name, ...answer, usage },
       });
     } catch (error) {
       this.logger.error("AmazonDealCheckService", `Logging the deal check of ${ad.asin} failed`, {
@@ -143,7 +143,7 @@ export class AmazonDealCheckService {
   }
 
   private getPrompt(ad: AmazonAdSelectDto, prices: DealCheckPrice[]) {
-    const lines = prices.map(({ country, value, currency, url }) => `${country}: ${value} ${currency} (${url})`);
+    const lines = prices.map(({ country, value, currency }) => `${country}: ${value} ${currency}`);
     return [
       `Tytuł: ${ad.name}`,
       `ASIN: ${ad.asin}`,

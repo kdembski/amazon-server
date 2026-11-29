@@ -5,7 +5,7 @@ Odpowiadaj po polsku. Werdykt: czy opłaca się kupić na Amazonie i odsprzedać
 
 ## Wejście
 
-Zdjęcie produktu (gdy jest), tytuł, ASIN, kategoria i ceny z linkami per kraj Amazona, najtańszy pierwszy.
+Zdjęcie produktu (gdy jest), tytuł, ASIN, kategoria i ceny per kraj Amazona, najtańszy pierwszy.
 
 ## Kroki
 
@@ -18,7 +18,7 @@ Zdjęcie produktu (gdy jest), tytuł, ASIN, kategoria i ceny z linkami per kraj 
    oddzielone spacjami, bez podziału na źródła. Na nich opieraj zapytania. Nie otwieraj stron
    Amazona i nie bierz cen z Amazona.
 2. **Cena z wyszukiwania.** WebSearch, 2-3 zapytania o ten konkretny produkt: marka + model, słowa kluczowe
-   tytułu. Ustal cenę albo przedział cen z dowolnego źródła w wynikach: Allegro, sklepy, porównywarki, opisy i
+   tytułu. Wyślij wszystkie zapytania naraz, w jednym kroku. Ustal cenę albo przedział cen z dowolnego źródła w wynikach: Allegro, sklepy, porównywarki, opisy i
    streszczenia wyników. Tylko polski rynek: ceny w zł z polskich sklepów i serwisów; nigdy cen zagranicznych ani
    przeliczonych z innej waluty. Tylko ten sam wariant: ta sama marka, model, numer katalogowy, typ, wersja i
    wielkość opakowania; nigdy ceny innego wariantu, zamiennika ani zestawu. Tylko ceny konsumenckie; nigdy cen
