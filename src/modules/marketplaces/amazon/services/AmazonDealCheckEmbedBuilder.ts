@@ -37,14 +37,13 @@ export class AmazonDealCheckEmbedBuilder {
     return this.getField("Wycena", sale === null ? null : money(sale), [search, guess && `${guess}\\*`]);
   }
 
-  // Without a profit the commission and shipping alone say nothing, so the field is left out.
-  private getProfitField({ profit, roi, commission, shipping }: DealCheckAnswer) {
+  // Without a profit the commission alone says nothing, so the field is left out.
+  private getProfitField({ profit, roi, commission }: DealCheckAnswer) {
     if (profit === null || roi === null) return [];
 
     return this.getField("Zysk", `${profit >= 0 ? "+" : ""}${money(profit)}`, [
       `ROI: ${percent(roi)}`,
       `prowizja: ${percent(commission)}`,
-      `wysyłka: ${money(shipping)}`,
     ]);
   }
 

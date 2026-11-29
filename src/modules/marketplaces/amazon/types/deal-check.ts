@@ -24,7 +24,6 @@ export interface DealCheckAnswer extends DealCheckOutput {
   profit: number | null;
   roi: number | null;
   commission: number;
-  shipping: number;
 }
 
 export interface DealCheckWaiter {

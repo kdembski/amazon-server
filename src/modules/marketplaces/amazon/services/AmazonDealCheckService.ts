@@ -85,8 +85,7 @@ export class AmazonDealCheckService {
     const context = { asin: ad.asin };
     try {
       const commission = await this.settings.get("dealCheck.commissionPercent");
-      const shipping = await this.settings.get("dealCheck.shippingPln");
-      if (commission === undefined || shipping === undefined) return;
+      if (commission === undefined) return;
 
       const { output, usage } = await this.claude.run(
         this.getPrompt(ad, prices),
@@ -95,7 +94,7 @@ export class AmazonDealCheckService {
         ad.image || undefined
       );
       if (typeof output === "object" && output !== null && "sale" in output) {
-        return { answer: this.calculator.getAnswer(output as DealCheckOutput, commission, shipping), usage };
+        return { answer: this.calculator.getAnswer(output as DealCheckOutput, commission), usage };
       }
 
       this.logger.error("AmazonDealCheckService", `Deal check of ${ad.asin} returned no answer`, {

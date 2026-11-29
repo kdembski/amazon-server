@@ -64,7 +64,7 @@ describe("AmazonDealCheckService", () => {
     service.check(ad, prices, alert, 5);
     await flush();
 
-    const computed = { verdict: "KUPUJ", profit: 164.81, roi: 184.4, commission: 11, shipping: 3 };
+    const computed = { verdict: "KUPUJ", profit: 167.81, roi: 187.7, commission: 11 };
     expect(log.create).toHaveBeenCalledWith({
       type: "deal_check_done",
       marketplace: "amazon",
@@ -84,7 +84,7 @@ describe("AmazonDealCheckService", () => {
               { name: "Wycena", value: "**289.00 zł**\n-# 289.00 – 299.90 zł, 280.00 zł\\*", inline: true },
               {
                 name: "Zysk",
-                value: "**+164.81 zł**\n-# ROI: 184%, prowizja: 11%, wysyłka: 3.00 zł",
+                value: "**+167.81 zł**\n-# ROI: 188%, prowizja: 11%",
                 inline: true,
               },
             ],
@@ -95,11 +95,8 @@ describe("AmazonDealCheckService", () => {
     );
   });
 
-  it.each([
-    ["dealCheck.commissionPercent" as const],
-    ["dealCheck.shippingPln" as const],
-  ])("sends the alert alone without asking claude when %s is missing", async (key) => {
-    const { service, run, log, discord, flush } = setup(output(), { [key]: undefined });
+  it("sends the alert alone without asking claude when dealCheck.commissionPercent is missing", async () => {
+    const { service, run, log, discord, flush } = setup(output(), { "dealCheck.commissionPercent": undefined });
 
     service.check(ad, prices, alert, 5);
     await flush();

@@ -13,7 +13,6 @@ const answer = (overrides: Partial<DealCheckAnswer> = {}): DealCheckAnswer => ({
   profit: 167.81,
   roi: 187.7,
   commission: 11,
-  shipping: 8.5,
   reasoning: "",
   ...overrides,
 });
@@ -29,7 +28,7 @@ describe("AmazonDealCheckEmbedBuilder", () => {
         "[Google](https://www.google.com/search?q=bosch+gsr)",
       fields: [
         { name: "Wycena", value: "**289.00 zł**\n-# 289.00 – 299.90 zł, 280.00 zł\\*", inline: true },
-        { name: "Zysk", value: "**+167.81 zł**\n-# ROI: 188%, prowizja: 11%, wysyłka: 8.50 zł", inline: true },
+        { name: "Zysk", value: "**+167.81 zł**\n-# ROI: 188%, prowizja: 11%", inline: true },
       ],
     });
   });
@@ -65,7 +64,7 @@ describe("AmazonDealCheckEmbedBuilder", () => {
   it("signs a loss in the profit field", () => {
     expect(builder.build(answer({ profit: -8.5, roi: -17 })).fields![1]).toEqual({
       name: "Zysk",
-      value: "**-8.50 zł**\n-# ROI: -17%, prowizja: 11%, wysyłka: 8.50 zł",
+      value: "**-8.50 zł**\n-# ROI: -17%, prowizja: 11%",
       inline: true,
     });
   });
