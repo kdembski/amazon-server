@@ -6,21 +6,25 @@ export interface DealCheckPrice {
   currency: string;
 }
 
-export interface DealCheckNumbers {
-  profit: number | null;
-  sale: number | null;
-  cost: number | null;
-  roi: number | null;
-  commission: number | null;
-}
-
-export interface DealCheckAnswer extends DealCheckNumbers {
-  verdict: string;
+// The answer of `claude -p`; the verdict and the numbers after it are computed in code.
+export interface DealCheckOutput {
   query: string;
   attributes: string;
   price: number[];
   estimate: number[];
+  sale: number | null;
+  cost: number | null;
   reasoning: string;
+}
+
+export type DealCheckVerdict = "KUPUJ" | "MOŻE" | "NIE";
+
+export interface DealCheckAnswer extends DealCheckOutput {
+  verdict: DealCheckVerdict;
+  profit: number | null;
+  roi: number | null;
+  commission: number;
+  shipping: number;
 }
 
 export interface DealCheckWaiter {

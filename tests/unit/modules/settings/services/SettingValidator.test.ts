@@ -55,6 +55,28 @@ describe("SettingValidator.validate", () => {
     );
   });
 
+  it.each([0, 11.5, 100])("accepts commissionPercent %s", (value) => {
+    expect(validator.validate("dealCheck.commissionPercent", value, CHANNELS)).toBe(value);
+  });
+
+  it.each([-1, 101, "11"])("rejects commissionPercent %s", (value) => {
+    expectInvalid(
+      () => validator.validate("dealCheck.commissionPercent", value, CHANNELS),
+      'Setting "dealCheck.commissionPercent" must be a number at least 0 and at most 100'
+    );
+  });
+
+  it.each([0, 8.99])("accepts shippingPln %s", (value) => {
+    expect(validator.validate("dealCheck.shippingPln", value, CHANNELS)).toBe(value);
+  });
+
+  it.each([-1, Infinity, "5"])("rejects shippingPln %s", (value) => {
+    expectInvalid(
+      () => validator.validate("dealCheck.shippingPln", value, CHANNELS),
+      'Setting "dealCheck.shippingPln" must be a number of at least 0'
+    );
+  });
+
   it("accepts the reports channel when it exists", () => {
     expect(validator.validate("reports.channelId", 3, CHANNELS)).toBe(3);
   });
