@@ -21,7 +21,7 @@ export class AmazonDealCheckCalculator {
   }
 
   private getVerdict(profit: number, roi: number): DealCheckVerdict {
-    if (profit >= 20 && roi >= 80) return "KUPUJ";
+    if (profit >= 20 && roi >= 120) return "KUPUJ";
     if (profit >= 10 && roi >= 40) return "MOŻE";
     return "NIE";
   }

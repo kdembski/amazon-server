@@ -17,7 +17,8 @@ describe("AmazonDealCheckCalculator", () => {
   it.each([
     // profit = sale × 0.9 − 5 − cost
     [100, 30, "KUPUJ", 55, 183.3],
-    [50, 20, "KUPUJ", 20, 100],
+    [52, 19, "KUPUJ", 22.8, 120],
+    [50, 20, "MOŻE", 20, 100],
     [50, 21, "MOŻE", 19, 90.5],
     [100, 60, "MOŻE", 25, 41.7],
     [50, 25, "MOŻE", 15, 60],
