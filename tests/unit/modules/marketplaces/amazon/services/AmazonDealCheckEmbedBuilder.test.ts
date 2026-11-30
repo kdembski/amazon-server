@@ -26,8 +26,8 @@ const alert = {
 const gap = "  ";
 const links = (words: string) => {
   return (
-    `[<:google:1576896483024834650>](https://www.google.com/search?q=${words})${gap}` +
-    `[<:allegro:1576896536724373504>](https://allegro.pl/listing?string=${words}&order=p)`
+    `[Google](https://www.google.com/search?q=${words})${gap}` +
+    `[Allegro](https://allegro.pl/listing?string=${words}&order=p)`
   );
 };
 
