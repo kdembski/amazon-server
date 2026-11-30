@@ -39,10 +39,7 @@ describe("AmazonDealCheckEmbedBuilder", () => {
       author: { name: "✅ KUPUJ" },
       title: "Bosch drill",
       description: `B000TEST01${gap}${links("bosch+gsr")}`,
-      fields: [
-        { name: "Wycena: 289.00 zł", value: "-# 289.00 – 299.90 zł, 280.00 zł\\*" },
-        alert.fields[0],
-      ],
+      fields: [alert.fields[0], { name: "Wycena: 289.00 zł", value: "-# 289.00 – 299.90 zł, 280.00 zł\\*" }],
       footer: { text: "tools" },
     });
   });

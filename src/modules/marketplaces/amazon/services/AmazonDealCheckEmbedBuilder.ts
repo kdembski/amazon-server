@@ -23,7 +23,7 @@ export class AmazonDealCheckEmbedBuilder {
       ...alert,
       author: { name: VERDICTS[answer.verdict] },
       description: [alert.description, this.getSearchLinks(answer.query)].filter(Boolean).join(GAP),
-      fields: [...this.getSaleField(answer), ...(alert.fields ?? [])],
+      fields: [...(alert.fields ?? []), ...this.getSaleField(answer)],
     };
   }
 
