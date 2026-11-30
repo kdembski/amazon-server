@@ -34,8 +34,8 @@ export class AmazonDealCheckEmbedBuilder {
       .replace(/%20/g, "+")
       .replace(/\(/g, "%28")
       .replace(/\)/g, "%29");
-    const allegro = `[${ALLEGRO_EMOJI} Allegro](https://allegro.pl/listing?string=${words}&order=p)`;
-    return `${allegro}${GAP}[${GOOGLE_EMOJI} Google](https://www.google.com/search?q=${words})`;
+    const allegro = `[${ALLEGRO_EMOJI}](https://allegro.pl/listing?string=${words}&order=p)`;
+    return `[${GOOGLE_EMOJI}](https://www.google.com/search?q=${words})${GAP}${allegro}`;
   }
 
   private getSaleField({ sale, price, estimate }: DealCheckAnswer) {
