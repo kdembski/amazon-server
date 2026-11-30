@@ -17,61 +17,72 @@ const answer = (overrides: Partial<DealCheckAnswer> = {}): DealCheckAnswer => ({
   ...overrides,
 });
 
+const alert = {
+  title: "Bosch drill",
+  description: "B000TEST01",
+  fields: [{ name: "🇩🇪 Niemcy", value: "[50.00 PLN](https://www.amazon.de/dp/B000TEST01)" }],
+  footer: { text: "tools" },
+};
+const gap = "  ";
+const links = (words: string) => {
+  return (
+    `[<:google:1576896483024834650>](https://www.google.com/search?q=${words})${gap}` +
+    `[<:allegro:1576896536724373504>](https://allegro.pl/listing?string=${words}&order=p)`
+  );
+};
+
 describe("AmazonDealCheckEmbedBuilder", () => {
   const builder = new AmazonDealCheckEmbedBuilder();
 
-  it("builds the verdict, the parameters, the search links and the sale and profit fields", () => {
-    expect(builder.build(answer())).toEqual({
-      description:
-        "### ✅  KUPUJ\nBosch GSR\n" +
-        "-# [Allegro](https://allegro.pl/listing?string=bosch+gsr&order=p) · " +
-        "[Google](https://www.google.com/search?q=bosch+gsr)",
+  it("adds the verdict, the search links and the sale and profit fields to the alert", () => {
+    expect(builder.build(alert, answer())).toEqual({
+      author: { name: "✅ KUPUJ" },
+      title: "Bosch drill",
+      description: `B000TEST01${gap}${links("bosch+gsr")}`,
       fields: [
-        { name: "Wycena", value: "**289.00 zł**\n-# 289.00 – 299.90 zł, 280.00 zł\\*", inline: true },
-        { name: "Zysk", value: "**+167.81 zł**\n-# ROI: 188%, prowizja: 11%", inline: true },
+        { name: "Wycena: 289.00 zł", value: "-# 289.00 – 299.90 zł, 280.00 zł\\*" },
+        { name: "Zysk: +167.81 zł", value: "-# ROI: 188%, prowizja: 11%" },
+        alert.fields[0],
       ],
+      footer: { text: "tools" },
     });
   });
 
   it.each([
-    ["MOŻE", "### ❔ MOŻE"],
-    ["NIE", "### ❌  NIE"],
-  ] as const)("heads %s with %s", (verdict, heading) => {
-    expect(builder.build(answer({ verdict })).description).toMatch(new RegExp(`^${heading}\n`));
+    ["MOŻE", "❔ MOŻE"],
+    ["NIE", "❌ NIE"],
+  ] as const)("names %s as the author %s", (verdict, name) => {
+    expect(builder.build(alert, answer({ verdict })).author).toEqual({ name });
   });
 
   it("encodes the query in the Allegro listing and the Google search links", () => {
-    expect(builder.build(answer({ attributes: " ", query: " Bateria [AA] (4) " })).description).toBe(
-      "### ✅  KUPUJ\n-# [Allegro](https://allegro.pl/listing?string=Bateria+%5BAA%5D+%284%29&order=p) · " +
-        "[Google](https://www.google.com/search?q=Bateria+%5BAA%5D+%284%29)"
+    expect(builder.build({}, answer({ query: " Bateria [AA] (4) " })).description).toBe(
+      links("Bateria+%5BAA%5D+%284%29")
     );
   });
 
-  it("truncates the lines after the verdict to 700 characters", () => {
-    expect(builder.build(answer({ attributes: "b".repeat(800) })).description).toBe(
-      `### ✅  KUPUJ\n${"b".repeat(700)}`
-    );
+  it("truncates the query to 200 characters", () => {
+    expect(builder.build({}, answer({ query: "b".repeat(300) })).description).toBe(links("b".repeat(200)));
   });
 
   it.each([
-    [{ price: [10, 10], estimate: [] }, "**289.00 zł**\n-# 10.00 zł"],
-    [{ price: [], estimate: [] }, "**289.00 zł**"],
-    [{ sale: null, price: [] }, "-# 280.00 zł\\*"],
-  ])("builds the sale field of %j", (overrides, value) => {
-    expect(builder.build(answer(overrides)).fields![0]).toEqual({ name: "Wycena", value, inline: true });
+    [{ price: [10, 10], estimate: [] }, { name: "Wycena: 289.00 zł", value: "-# 10.00 zł" }],
+    [{ price: [], estimate: [] }, { name: "Wycena: 289.00 zł", value: "​" }],
+    [{ sale: null, price: [] }, { name: "Wycena", value: "-# 280.00 zł\\*" }],
+  ])("builds the sale field of %j", (overrides, field) => {
+    expect(builder.build({}, answer(overrides)).fields![0]).toEqual(field);
   });
 
   it("signs a loss in the profit field", () => {
-    expect(builder.build(answer({ profit: -8.5, roi: -17 })).fields![1]).toEqual({
-      name: "Zysk",
-      value: "**-8.50 zł**\n-# ROI: -17%, prowizja: 11%",
-      inline: true,
+    expect(builder.build({}, answer({ profit: -8.5, roi: -17 })).fields![1]).toEqual({
+      name: "Zysk: -8.50 zł",
+      value: "-# ROI: -17%, prowizja: 11%",
     });
   });
 
   it("leaves out the fields without numbers", () => {
     const empty = { price: [], estimate: [], sale: null, cost: null, profit: null, roi: null };
 
-    expect(builder.build(answer(empty)).fields).toEqual([]);
+    expect(builder.build(alert, answer(empty)).fields).toEqual(alert.fields);
   });
 });

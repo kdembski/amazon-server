@@ -1,33 +1,41 @@
 import { APIEmbed, APIEmbedField } from "discord.js";
 import { DealCheckAnswer, DealCheckVerdict } from "@/modules/marketplaces/amazon/types/deal-check";
 
-// A hair space after the space widens the gap between the icon and the verdict.
 const VERDICTS: Record<DealCheckVerdict, string> = {
-  KUPUJ: "### ✅  KUPUJ",
-  MOŻE: "### ❔ MOŻE",
-  NIE: "### ❌  NIE",
+  KUPUJ: "✅ KUPUJ",
+  MOŻE: "❔ MOŻE",
+  NIE: "❌ NIE",
 };
+// shortcut: emojis of one Discord server, other servers need the external emoji permission; move to Setting when
+// channels span servers.
+const ALLEGRO_EMOJI = "<:allegro:1576896536724373504>";
+const GOOGLE_EMOJI = "<:google:1576896483024834650>";
+// An en space and a thin space, about 0.7 em.
+const GAP = "  ";
 // Discord rejects a message whose embeds exceed 6000 characters.
-const MAX_LINES_LENGTH = 700;
+const MAX_QUERY_LENGTH = 200;
 
 const money = (value: number) => `${value.toFixed(2)} zł`;
 const percent = (value: number) => `${Math.round(value)}%`;
 
 export class AmazonDealCheckEmbedBuilder {
-  build(answer: DealCheckAnswer): APIEmbed {
-    const lines = [answer.attributes.trim(), `-# ${this.getSearchLinks(answer.query)}`];
-    const details = lines.filter(Boolean).join("\n").slice(0, MAX_LINES_LENGTH);
+  build(alert: APIEmbed, answer: DealCheckAnswer): APIEmbed {
     return {
-      description: `${VERDICTS[answer.verdict]}\n${details}`,
-      fields: [...this.getSaleField(answer), ...this.getProfitField(answer)],
+      ...alert,
+      author: { name: VERDICTS[answer.verdict] },
+      description: [alert.description, this.getSearchLinks(answer.query)].filter(Boolean).join(GAP),
+      fields: [...this.getSaleField(answer), ...this.getProfitField(answer), ...(alert.fields ?? [])],
     };
   }
 
   // encodeURIComponent leaves parentheses, which would end the markdown link early.
   private getSearchLinks(query: string) {
-    const words = encodeURIComponent(query.trim()).replace(/%20/g, "+").replace(/\(/g, "%28").replace(/\)/g, "%29");
-    const allegro = `[Allegro](https://allegro.pl/listing?string=${words}&order=p)`;
-    return `${allegro} · [Google](https://www.google.com/search?q=${words})`;
+    const words = encodeURIComponent(query.trim().slice(0, MAX_QUERY_LENGTH))
+      .replace(/%20/g, "+")
+      .replace(/\(/g, "%28")
+      .replace(/\)/g, "%29");
+    const allegro = `[${ALLEGRO_EMOJI}](https://allegro.pl/listing?string=${words}&order=p)`;
+    return `[${GOOGLE_EMOJI}](https://www.google.com/search?q=${words})${GAP}${allegro}`;
   }
 
   private getSaleField({ sale, price, estimate }: DealCheckAnswer) {
@@ -52,10 +60,11 @@ export class AmazonDealCheckEmbedBuilder {
     return max === undefined || max === min ? money(min) : `${min.toFixed(2)} – ${money(max)}`;
   }
 
-  // "-#" renders the details as small grey subtext under the bold value.
+  // "-#" renders the details as small grey subtext; Discord rejects a field with an empty value.
   private getField(name: string, value: string | null, details: (string | null)[]): APIEmbedField[] {
     const parts = details.filter(Boolean).join(", ");
-    const lines = [value && `**${value}**`, parts && `-# ${parts}`].filter(Boolean);
-    return lines.length ? [{ name, value: lines.join("\n"), inline: true }] : [];
+    if (!value && !parts) return [];
+
+    return [{ name: value ? `${name}: ${value}` : name, value: parts ? `-# ${parts}` : "​" }];
   }
 }
