@@ -76,6 +76,7 @@ export class AmazonDealCheckService {
     const waiters = this.waiters.get(ad.asin)!;
     this.waiters.delete(ad.asin);
     if (result) await this.logDone(ad, result.answer, result.usage);
+    if (result?.answer.verdict === "NIE") return;
     for (const { alert, channelId } of waiters) {
       await this.post(ad, alert, channelId, result?.answer);
     }

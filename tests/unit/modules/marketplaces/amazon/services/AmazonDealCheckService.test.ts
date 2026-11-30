@@ -84,6 +84,18 @@ describe("AmazonDealCheckService", () => {
     );
   });
 
+  it("logs the answer and sends nothing when the verdict is NIE", async () => {
+    const { service, log, discord, flush } = setup(output({ cost: 280 }));
+
+    service.check(ad, prices, alert, 5);
+    await flush();
+
+    expect(log.create).toHaveBeenCalledWith(
+      expect.objectContaining({ data: expect.objectContaining({ verdict: "NIE" }) })
+    );
+    expect(discord.send).not.toHaveBeenCalled();
+  });
+
   it("sends the alert alone without asking claude when dealCheck.commissionPercent is missing", async () => {
     const { service, run, log, discord, flush } = setup(output(), { "dealCheck.commissionPercent": undefined });
 
