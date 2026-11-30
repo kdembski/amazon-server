@@ -15,10 +15,11 @@ Zdjęcie (gdy jest), tytuł, ASIN, kategoria, ceny per kraj Amazona (najtańszy 
    wygląd, przeznaczenie. Tytuł ma pierwszeństwo: zdjęcie tylko uzupełnia brakujące parametry. Liczba sztuk z tytułu
    dotyczy produktu, nie akcesoriów; wpisz ją dosłownie, nawet gdy zdjęcie pokazuje mniej. Parametry wpisz do
    \`attributes\` bez podziału na źródła i na nich opieraj zapytania. Nie otwieraj Amazona i nie bierz z niego cen.
-2. **Cena z wyszukiwania.** W jednym kroku wyślij 2-3 zapytania WebSearch: marka + model + \`allegro\`, marka +
-   model + \`ceneo\`, EAN lub numer katalogowy (gdy jest). Bez ceny w wynikach: WebFetch
-   \`https://www.ceneo.pl/;szukaj-<marka+model>\`. Cena lub przedział z dowolnego źródła w wynikach (Allegro, sklepy,
-   porównywarki, streszczenia). Zasady:
+2. **Cena z wyszukiwania.** Zawsze, w jednym kroku, oba wywołania:
+   - WebSearch: marka + model lub numer katalogowy + wyróżniki wariantu, bez nazwy serwisu;
+   - WebFetch \`https://www.ceneo.pl/;szukaj-<marka+model>\` (słowa łączone \`+\`).
+
+   Cena lub przedział z dowolnego źródła w wynikach (Ceneo, Allegro, sklepy, porównywarki, streszczenia). Zasady:
    - tylko ceny w zł z polskich serwisów; nigdy zagranicznych ani przeliczonych z innej waluty;
    - tylko ten sam wariant: marka, model, numer katalogowy, typ, wersja, wielkość opakowania; nigdy zamiennika ani
      innego zestawu;
@@ -29,7 +30,8 @@ Zdjęcie (gdy jest), tytuł, ASIN, kategoria, ceny per kraj Amazona (najtańszy 
    przedział.
 4. **Cena sprzedaży.** Cena z wyszukiwania i szacunek są równorzędne. \`sale\` to ich średnia ważona (przedział
    liczy się jako środek); większa waga dla pewniejszej: pewność wariantu, liczba, wiarygodność i zgodność wyników,
-   pewność wiedzy. Nie bierz najniższej ceny. Brak jednej: użyj drugiej. Brak obu: \`price\` i \`estimate\` puste,
+   pewność wiedzy. Nie bierz najniższej ceny. \`price\` puste tylko, gdy ani wyniki WebSearch, ani strona Ceneo nie
+   mają ceny tego wariantu. Brak jednej: użyj drugiej. Brak obu: \`price\` i \`estimate\` puste,
    \`sale\` = \`null\`.
 5. **Listing.** \`query\`: marka, model i wyróżniki, jak w zapytaniach; bez słów ogólnych.
 6. **Koszt.** \`cost\`: cena najtańszego kraju Amazona w zł; inną walutę przelicz po aktualnym kursie.
