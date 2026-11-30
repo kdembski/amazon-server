@@ -125,7 +125,7 @@ export class AmazonDealCheckService {
   private async post(ad: AmazonAdSelectDto, alert: APIEmbed, channelId: number, answer?: DealCheckAnswer) {
     const context = { asin: ad.asin };
     try {
-      const embeds = answer ? [alert, this.embedBuilder.build(answer)] : [alert];
+      const embeds = [answer ? this.embedBuilder.build(alert, answer) : alert];
       await this.discord.send(channelId, { embeds }, context);
     } catch (error) {
       this.logger.error("AmazonDealCheckService", `Posting the deal check of ${ad.asin} failed`, {

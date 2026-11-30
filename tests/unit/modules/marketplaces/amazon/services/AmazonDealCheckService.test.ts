@@ -53,10 +53,6 @@ const output = (overrides: object = {}) => ({
   ...overrides,
 });
 
-const sentAnalysis = (discord: ReturnType<typeof fakeDiscordChannelService>) => {
-  return discord.send.mock.calls[0][1].embeds[1];
-};
-
 describe("AmazonDealCheckService", () => {
   it("logs the answer with the computed verdict and numbers and sends the alert with the analysis", async () => {
     const { service, log, discord, flush } = setup(output());
@@ -74,19 +70,15 @@ describe("AmazonDealCheckService", () => {
       5,
       {
         embeds: [
-          alert,
           {
+            author: { name: "✅ KUPUJ" },
+            title: "Bosch drill",
             description:
-              "### ✅ \u200AKUPUJ\nBosch GSR 12V-15 wkrętarka 12V\n" +
-              "-# [Allegro](https://allegro.pl/listing?string=bosch+gsr+12v-15&order=p) · " +
-              "[Google](https://www.google.com/search?q=bosch+gsr+12v-15)",
+              "[<:allegro:1576896536724373504> Allegro](https://allegro.pl/listing?string=bosch+gsr+12v-15&order=p)" +
+              "\u2002\u2009[<:google:1576896483024834650> Google](https://www.google.com/search?q=bosch+gsr+12v-15)",
             fields: [
-              { name: "Wycena", value: "**289.00 zł**\n-# 289.00 – 299.90 zł, 280.00 zł\\*", inline: true },
-              {
-                name: "Zysk",
-                value: "**+167.81 zł**\n-# ROI: 188%, prowizja: 11%",
-                inline: true,
-              },
+              { name: "Wycena: 289.00 zł", value: "-# 289.00 – 299.90 zł, 280.00 zł\\*" },
+              { name: "Zysk: +167.81 zł", value: "-# ROI: 188%, prowizja: 11%" },
             ],
           },
         ],
@@ -148,8 +140,9 @@ describe("AmazonDealCheckService", () => {
 
     expect(run).toHaveBeenCalledTimes(1);
     expect(log.create).toHaveBeenCalledTimes(1);
-    expect(discord.send).toHaveBeenNthCalledWith(1, 5, { embeds: [alert, expect.anything()] }, { asin: "B000TEST01" });
-    expect(discord.send).toHaveBeenNthCalledWith(2, 9, { embeds: [other, expect.anything()] }, { asin: "B000TEST01" });
+    const sent = (title: string) => ({ embeds: [expect.objectContaining({ title, author: { name: "✅ KUPUJ" } })] });
+    expect(discord.send).toHaveBeenNthCalledWith(1, 5, sent("Bosch drill"), { asin: "B000TEST01" });
+    expect(discord.send).toHaveBeenNthCalledWith(2, 9, sent("Price drop"), { asin: "B000TEST01" });
   });
 
   it("analyses the ad again once the previous analysis has finished", async () => {
