@@ -16,7 +16,6 @@ const GAP = "  ";
 const MAX_QUERY_LENGTH = 200;
 
 const money = (value: number) => `${value.toFixed(2)} zł`;
-const percent = (value: number) => `${Math.round(value)}%`;
 
 export class AmazonDealCheckEmbedBuilder {
   build(alert: APIEmbed, answer: DealCheckAnswer): APIEmbed {
@@ -24,7 +23,7 @@ export class AmazonDealCheckEmbedBuilder {
       ...alert,
       author: { name: VERDICTS[answer.verdict] },
       description: [alert.description, this.getSearchLinks(answer.query)].filter(Boolean).join(GAP),
-      fields: [...this.getSaleField(answer), ...this.getProfitField(answer), ...(alert.fields ?? [])],
+      fields: [...this.getSaleField(answer), ...(alert.fields ?? [])],
     };
   }
 
@@ -43,16 +42,6 @@ export class AmazonDealCheckEmbedBuilder {
     const guess = this.getRange(estimate);
     // The escaped asterisk marks the estimate.
     return this.getField("Wycena", sale === null ? null : money(sale), [search, guess && `${guess}\\*`]);
-  }
-
-  // Without a profit the commission alone says nothing, so the field is left out.
-  private getProfitField({ profit, roi, commission }: DealCheckAnswer) {
-    if (profit === null || roi === null) return [];
-
-    return this.getField("Zysk", `${profit >= 0 ? "+" : ""}${money(profit)}`, [
-      `ROI: ${percent(roi)}`,
-      `prowizja: ${percent(commission)}`,
-    ]);
   }
 
   private getRange([min, max]: number[]) {
