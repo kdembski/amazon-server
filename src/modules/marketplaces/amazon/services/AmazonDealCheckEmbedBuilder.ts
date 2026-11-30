@@ -6,10 +6,6 @@ const VERDICTS: Record<DealCheckVerdict, string> = {
   MOŻE: "❔ MOŻE",
   NIE: "❌ NIE",
 };
-// shortcut: emojis of one Discord server, other servers need the external emoji permission; move to Setting when
-// channels span servers.
-const ALLEGRO_EMOJI = "<:allegro:1576896536724373504>";
-const GOOGLE_EMOJI = "<:google:1576896483024834650>";
 // An en space and a thin space, about 0.7 em.
 const GAP = "  ";
 // Discord rejects a message whose embeds exceed 6000 characters.
@@ -33,8 +29,8 @@ export class AmazonDealCheckEmbedBuilder {
       .replace(/%20/g, "+")
       .replace(/\(/g, "%28")
       .replace(/\)/g, "%29");
-    const allegro = `[${ALLEGRO_EMOJI}](https://allegro.pl/listing?string=${words}&order=p)`;
-    return `[${GOOGLE_EMOJI}](https://www.google.com/search?q=${words})${GAP}${allegro}`;
+    const allegro = `[Allegro](https://allegro.pl/listing?string=${words}&order=p)`;
+    return `[Google](https://www.google.com/search?q=${words})${GAP}${allegro}`;
   }
 
   private getSaleField({ sale, price, estimate }: DealCheckAnswer) {

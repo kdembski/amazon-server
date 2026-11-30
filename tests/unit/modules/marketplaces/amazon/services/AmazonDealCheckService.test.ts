@@ -74,8 +74,8 @@ describe("AmazonDealCheckService", () => {
             author: { name: "✅ KUPUJ" },
             title: "Bosch drill",
             description:
-              "[<:google:1576896483024834650>](https://www.google.com/search?q=bosch+gsr+12v-15)\u2002\u2009" +
-              "[<:allegro:1576896536724373504>](https://allegro.pl/listing?string=bosch+gsr+12v-15&order=p)",
+              "[Google](https://www.google.com/search?q=bosch+gsr+12v-15)\u2002\u2009" +
+              "[Allegro](https://allegro.pl/listing?string=bosch+gsr+12v-15&order=p)",
             fields: [{ name: "Wycena: 289.00 zł", value: "-# 289.00 – 299.90 zł, 280.00 zł\\*" }],
           },
         ],
