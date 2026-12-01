@@ -34,7 +34,7 @@ describe("ClaudeCliService", () => {
 
     await expect(service.run("prompt", "system", schema)).resolves.toEqual({
       output: { verdict: "NIE" },
-      usage: { turns: 3, costUsd: 0.05, tokens: { input_tokens: 10 } },
+      usage: { turns: 3, tokens: { input_tokens: 10 } },
     });
 
     const [file, args, options] = execFile.mock.calls[0] as unknown as [string, string[], { timeout: number; env: object }];

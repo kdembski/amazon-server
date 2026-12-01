@@ -13,13 +13,12 @@ interface ClaudeCliResult {
   result: string;
   structured_output?: unknown;
   num_turns?: number;
-  total_cost_usd?: number;
   usage?: object;
 }
 
 export interface ClaudeCliRun {
   output: unknown;
-  usage: { turns?: number; costUsd?: number; tokens?: object };
+  usage: { turns?: number; tokens?: object };
 }
 
 const TOOLS = "WebSearch,WebFetch";
@@ -72,7 +71,7 @@ export class ClaudeCliService {
     }
     return {
       output: output.structured_output,
-      usage: { turns: output.num_turns, costUsd: output.total_cost_usd, tokens: output.usage },
+      usage: { turns: output.num_turns, tokens: output.usage },
     };
   }
 

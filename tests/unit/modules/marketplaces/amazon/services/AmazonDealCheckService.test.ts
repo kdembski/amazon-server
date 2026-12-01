@@ -35,7 +35,7 @@ const setup = (output: unknown, settings: { [K in SettingKey]?: Settings[K] | un
   return { service, run, log, discord, logger, flush: () => Promise.all(tasks) };
 };
 
-const usage = { turns: 3, costUsd: 0.05, tokens: { input_tokens: 10 } };
+const usage = { turns: 3, tokens: { input_tokens: 10 } };
 const ad = buildAd({ asin: "B000TEST01", name: "Bosch drill" });
 const alert = { title: "Bosch drill" };
 const prices = [
