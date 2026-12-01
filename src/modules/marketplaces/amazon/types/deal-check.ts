@@ -12,6 +12,7 @@ export interface DealCheckOutput {
   attributes: string;
   price: number[];
   estimate: number[];
+  similar: number[];
   sale: number | null;
   cost: number | null;
   reasoning: string;
