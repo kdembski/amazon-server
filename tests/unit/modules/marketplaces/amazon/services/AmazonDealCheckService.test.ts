@@ -47,6 +47,7 @@ const output = (overrides: object = {}) => ({
   attributes: "Bosch GSR 12V-15 wkrętarka 12V",
   price: [289, 299.9],
   estimate: [280],
+  similar: [],
   sale: 289,
   cost: 89.4,
   reasoning: "Cena z Allegro zgodna z szacunkiem.",

@@ -6,6 +6,7 @@ const output = (sale: number | null, cost: number | null) => ({
   attributes: "",
   price: [],
   estimate: [],
+  similar: [],
   sale,
   cost,
   reasoning: "",

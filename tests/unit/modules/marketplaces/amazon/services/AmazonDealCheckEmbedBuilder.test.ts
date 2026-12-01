@@ -8,6 +8,7 @@ const answer = (overrides: Partial<DealCheckAnswer> = {}): DealCheckAnswer => ({
   attributes: "Bosch GSR",
   price: [289, 299.9],
   estimate: [280],
+  similar: [],
   sale: 289,
   cost: 89.4,
   profit: 167.81,
