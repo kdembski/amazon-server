@@ -1,3 +1,4 @@
+import _ from "lodash";
 import { execFile as execFileCallback, ExecFileOptions } from "node:child_process";
 import { promisify } from "node:util";
 
@@ -13,7 +14,7 @@ interface ClaudeCliResult {
   result: string;
   structured_output?: unknown;
   num_turns?: number;
-  usage?: object;
+  modelUsage?: Record<string, object>;
 }
 
 export interface ClaudeCliRun {
@@ -71,7 +72,7 @@ export class ClaudeCliService {
     }
     return {
       output: output.structured_output,
-      usage: { turns: output.num_turns, tokens: output.usage },
+      usage: { turns: output.num_turns, tokens: _.mapValues(output.modelUsage, (usage) => _.omit(usage, "costUSD")) },
     };
   }
 

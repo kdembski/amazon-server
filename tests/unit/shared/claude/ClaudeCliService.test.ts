@@ -29,12 +29,12 @@ describe("ClaudeCliService", () => {
       structured_output: { verdict: "NIE" },
       num_turns: 3,
       total_cost_usd: 0.05,
-      usage: { input_tokens: 10 },
+      modelUsage: { "claude-sonnet-5-5": { inputTokens: 10, costUSD: 0.05 } },
     });
 
     await expect(service.run("prompt", "system", schema)).resolves.toEqual({
       output: { verdict: "NIE" },
-      usage: { turns: 3, tokens: { input_tokens: 10 } },
+      usage: { turns: 3, tokens: { "claude-sonnet-5-5": { inputTokens: 10 } } },
     });
 
     const [file, args, options] = execFile.mock.calls[0] as unknown as [string, string[], { timeout: number; env: object }];
