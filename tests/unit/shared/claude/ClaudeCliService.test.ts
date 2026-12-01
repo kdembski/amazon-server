@@ -29,7 +29,17 @@ describe("ClaudeCliService", () => {
       structured_output: { verdict: "NIE" },
       num_turns: 3,
       total_cost_usd: 0.05,
-      modelUsage: { "claude-sonnet-5-5": { inputTokens: 10, costUSD: 0.05 } },
+      modelUsage: {
+        "claude-sonnet-5-5": {
+          inputTokens: 10,
+          costUSD: 0.05,
+          costBasis: "list",
+          contextWindow: 1000000,
+          maxOutputTokens: 128000,
+          canonicalModel: "claude-sonnet-5-5",
+          provider: "firstParty",
+        },
+      },
     });
 
     await expect(service.run("prompt", "system", schema)).resolves.toEqual({

@@ -23,6 +23,14 @@ export interface ClaudeCliRun {
 }
 
 const TOOLS = "WebSearch,WebFetch";
+const OMITTED_USAGE_FIELDS = [
+  "costUSD",
+  "costBasis",
+  "contextWindow",
+  "maxOutputTokens",
+  "canonicalModel",
+  "provider",
+];
 
 // Runs `claude -p` on the Claude subscription (CLAUDE_CODE_OAUTH_TOKEN) with only the web tools and
 // without the server's other env vars, so prompt injection from fetched pages reaches no secrets.
@@ -72,7 +80,10 @@ export class ClaudeCliService {
     }
     return {
       output: output.structured_output,
-      usage: { turns: output.num_turns, tokens: _.mapValues(output.modelUsage, (usage) => _.omit(usage, "costUSD")) },
+      usage: {
+        turns: output.num_turns,
+        tokens: _.mapValues(output.modelUsage, (usage) => _.omit(usage, OMITTED_USAGE_FIELDS)),
+      },
     };
   }
 
