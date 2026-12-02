@@ -1,4 +1,5 @@
 import { APIEmbed } from "discord.js";
+import { ClaudeCliRun } from "@/shared/claude/ClaudeCliService";
 
 export interface DealCheckPrice {
   country: string;
@@ -6,16 +7,30 @@ export interface DealCheckPrice {
   currency: string;
 }
 
-// The answer of `claude -p`; the verdict and the numbers after it are computed in code.
-export interface DealCheckOutput {
+// The answer of the product stage of `claude -p`.
+export interface DealCheckProductOutput {
   query: string;
   attributes: string;
+  queries: string[];
+  similarQuery: string;
+}
+
+// The answer of the valuation stage of `claude -p`.
+export interface DealCheckValuationOutput {
   price: number[];
   estimate: number[];
   similar: number[];
   sale: number | null;
   cost: number | null;
   reasoning: string;
+}
+
+// Both stage answers; the verdict and the numbers after it are computed in code.
+export interface DealCheckOutput extends DealCheckProductOutput, DealCheckValuationOutput {}
+
+export interface DealCheckAnalysis {
+  output: DealCheckOutput;
+  usage: { product: ClaudeCliRun["usage"]; valuation: ClaudeCliRun["usage"] };
 }
 
 export type DealCheckVerdict = "KUPUJ" | "MOŻE" | "NIE";

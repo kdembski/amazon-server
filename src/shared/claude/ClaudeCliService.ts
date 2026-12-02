@@ -22,7 +22,6 @@ export interface ClaudeCliRun {
   usage: { turns?: number; tokens?: object };
 }
 
-const TOOLS = "WebSearch,WebFetch";
 const OMITTED_USAGE_FIELDS = [
   "costUSD",
   "costBasis",
@@ -32,8 +31,8 @@ const OMITTED_USAGE_FIELDS = [
   "provider",
 ];
 
-// Runs `claude -p` on the Claude subscription (CLAUDE_CODE_OAUTH_TOKEN) with only the web tools and
-// without the server's other env vars, so prompt injection from fetched pages reaches no secrets.
+// Runs `claude -p` on the Claude subscription (CLAUDE_CODE_OAUTH_TOKEN) without tools and without the server's
+// other env vars; the server fetches pages itself, so prompt injection in them can run nothing and reach no secrets.
 export class ClaudeCliService {
   private execFile;
 
@@ -51,8 +50,8 @@ export class ClaudeCliService {
         "--output-format", "stream-json",
         "--verbose",
         "--system-prompt", systemPrompt,
-        "--tools", TOOLS,
-        "--allowedTools", TOOLS,
+        "--tools", "",
+        "--strict-mcp-config",
         "--model", "sonnet",
         "--max-turns", "8",
         "--no-session-persistence",

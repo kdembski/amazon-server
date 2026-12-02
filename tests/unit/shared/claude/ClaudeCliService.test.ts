@@ -20,7 +20,7 @@ describe("ClaudeCliService", () => {
     vi.unstubAllEnvs();
   });
 
-  it("runs claude with only the web tools and the schema and returns its structured output and usage", async () => {
+  it("runs claude without tools and with the schema and returns its structured output and usage", async () => {
     vi.stubEnv("CLAUDE_CODE_OAUTH_TOKEN", "token");
     vi.stubEnv("DATABASE_URL", "mysql://secret");
     const { service, execFile, end } = setup({
@@ -55,8 +55,8 @@ describe("ClaudeCliService", () => {
       "--output-format", "stream-json",
       "--verbose",
       "--system-prompt", "system",
-      "--tools", "WebSearch,WebFetch",
-      "--allowedTools", "WebSearch,WebFetch",
+      "--tools", "",
+      "--strict-mcp-config",
       "--model", "sonnet",
       "--max-turns", "8",
       "--no-session-persistence",
