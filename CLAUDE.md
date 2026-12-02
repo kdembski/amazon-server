@@ -45,7 +45,7 @@ npm run test:integration  # tests/integration, needs Docker running
 ## Architecture
 
 - `src/shared/` holds cross-cutting code, `src/modules/` the modules (`settings`, `currency`, `monitoring`,
-  `exclusion-rules`, `anomalies`, `marketplaces/<name>`). No other top-level `src/` folders.
+  `exclusion-rules`, `anomalies`, `market-research`, `marketplaces/<name>`). No other top-level `src/` folders.
 - Module layers: `routes/` → `controllers/` → `services/` → `repositories/`, plus `mappers/`, `dtos/`, `interfaces/`,
   `types/`, `cron/`. Generic CRUD from `src/shared/crud`. Specific routes before generic ones.
 - Prefer interfaces and classes; `type` only for unions, function types and types derived from others.
