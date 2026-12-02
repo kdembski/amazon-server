@@ -1,3 +1,4 @@
+import { Prisma } from "@prisma/client";
 import { APIEmbed } from "discord.js";
 import { AmazonAdSelectDto } from "@/modules/marketplaces/amazon/dtos/AmazonAdDtos";
 import { AmazonDealCheckCalculator } from "@/modules/marketplaces/amazon/services/AmazonDealCheckCalculator";
@@ -71,7 +72,7 @@ export class AmazonDealCheckService {
     const result = await this.getAnswer(ad, prices);
     const waiters = this.waiters.get(ad.asin)!;
     this.waiters.delete(ad.asin);
-    if (result) await this.logDone(ad, result.answer, result.usage);
+    if (result) await this.logDone(ad, result.answer, result.analysis);
     if (result?.answer.verdict === "NIE") return;
     for (const { alert, channelId } of waiters) {
       await this.post(ad, alert, channelId, result?.answer);
@@ -84,18 +85,18 @@ export class AmazonDealCheckService {
       if (commission === undefined) return;
 
       const analysis = await this.analyzer.getAnalysis(ad, prices);
-      if (analysis) return { answer: this.calculator.getAnswer(analysis.output, commission), usage: analysis.usage };
+      if (analysis) return { answer: this.calculator.getAnswer(analysis.output, commission), analysis };
     } catch (error) {
       this.logger.error("AmazonDealCheckService", `Deal check of ${ad.asin} failed`, { asin: ad.asin, error });
     }
   }
 
-  private async logDone(ad: AmazonAdSelectDto, answer: DealCheckAnswer, usage: DealCheckAnalysis["usage"]) {
+  private async logDone(ad: AmazonAdSelectDto, answer: DealCheckAnswer, { usage, sources }: DealCheckAnalysis) {
     try {
       await this.businessLogService.creatable.create({
         type: "deal_check_done",
         marketplace: "amazon",
-        data: { asin: ad.asin, name: ad.name, ...answer, usage },
+        data: { asin: ad.asin, name: ad.name, ...answer, usage, sources: sources as unknown as Prisma.InputJsonObject },
       });
     } catch (error) {
       this.logger.error("AmazonDealCheckService", `Logging the deal check of ${ad.asin} failed`, {
