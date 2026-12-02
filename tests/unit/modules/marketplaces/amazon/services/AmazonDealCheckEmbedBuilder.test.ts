@@ -6,6 +6,8 @@ const answer = (overrides: Partial<DealCheckAnswer> = {}): DealCheckAnswer => ({
   verdict: "KUPUJ",
   query: "bosch gsr",
   attributes: "Bosch GSR",
+  queries: ["bosch gsr"],
+  similarQuery: "wkrętarka",
   price: [289, 299.9],
   estimate: [280],
   similar: [],

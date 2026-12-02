@@ -53,7 +53,7 @@ npm run test:integration  # tests/integration, needs Docker running
 - `dtos/`: only data transfer objects (request and response bodies, create/update/select inputs) and the shapes
   nested in them. A DTO name ends with `Dto`; nested shapes and unions do not.
 - `types/`: other plain types.
-- File names in `types/` and `helpers/` in kebab case (`deal-check-prompt.ts`).
+- File names in `types/` and `helpers/` in kebab case (`deal-check-product-prompt.ts`).
 - Logic as classes with dependencies as defaulted constructor params; `helpers/` only small stateless functions.
 - Each module exports `create<Name>Module()` from its `index.ts`, registered in `src/modules.ts`.
 - Dependencies: `marketplaces/*` → other modules → `shared`; `src/shared` imports nothing from modules; other modules
@@ -67,7 +67,8 @@ npm run test:integration  # tests/integration, needs Docker running
 - Exclusion rules: syntax in `ExclusionRuleParser`, matching in JS (`ScopedExclusionRuleMatcher`), not SQL (skill
   `exclusion-rules`).
 - Never delete `AmazonCountry` rows; set `scraped = false`.
-- Deal checks (`dealCheck` rules): `claude -p` only through `ClaudeCliService`, only with `WebSearch`/`WebFetch`.
+- Deal checks (`dealCheck` rules): two `claude -p` stages (product, valuation) only through `ClaudeCliService`, without
+  tools; pages are fetched by the server (`AmazonDealCheckAnalyzer`, `MarketResearchService`).
 - Every route requires `Authorization: Bearer <API_TOKEN>`.
 - Log errors and significant actions via `SystemLogService.getInstance()`, never `console.*`. `BusinessLog` only for
   `ad_scraped`/`*_sent`/`deal_check_done`.
