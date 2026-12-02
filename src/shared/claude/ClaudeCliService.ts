@@ -1,3 +1,4 @@
+import _ from "lodash";
 import { execFile as execFileCallback, ExecFileOptions } from "node:child_process";
 import { promisify } from "node:util";
 
@@ -13,19 +14,25 @@ interface ClaudeCliResult {
   result: string;
   structured_output?: unknown;
   num_turns?: number;
-  total_cost_usd?: number;
-  usage?: object;
+  modelUsage?: Record<string, object>;
 }
 
 export interface ClaudeCliRun {
   output: unknown;
-  usage: { turns?: number; costUsd?: number; tokens?: object };
+  usage: { turns?: number; tokens?: object };
 }
 
-const TOOLS = "WebSearch,WebFetch";
+const OMITTED_USAGE_FIELDS = [
+  "costUSD",
+  "costBasis",
+  "contextWindow",
+  "maxOutputTokens",
+  "canonicalModel",
+  "provider",
+];
 
-// Runs `claude -p` on the Claude subscription (CLAUDE_CODE_OAUTH_TOKEN) with only the web tools and
-// without the server's other env vars, so prompt injection from fetched pages reaches no secrets.
+// Runs `claude -p` on the Claude subscription (CLAUDE_CODE_OAUTH_TOKEN) without tools and without the server's
+// other env vars; the server fetches pages itself, so prompt injection in them can run nothing and reach no secrets.
 export class ClaudeCliService {
   private execFile;
 
@@ -43,8 +50,8 @@ export class ClaudeCliService {
         "--output-format", "stream-json",
         "--verbose",
         "--system-prompt", systemPrompt,
-        "--tools", TOOLS,
-        "--allowedTools", TOOLS,
+        "--tools", "",
+        "--strict-mcp-config",
         "--model", "sonnet",
         "--max-turns", "8",
         "--no-session-persistence",
@@ -72,7 +79,10 @@ export class ClaudeCliService {
     }
     return {
       output: output.structured_output,
-      usage: { turns: output.num_turns, costUsd: output.total_cost_usd, tokens: output.usage },
+      usage: {
+        turns: output.num_turns,
+        tokens: _.mapValues(output.modelUsage, (usage) => _.omit(usage, OMITTED_USAGE_FIELDS)),
+      },
     };
   }
 

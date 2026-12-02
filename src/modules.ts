@@ -2,6 +2,7 @@ import { AppModule } from "@/shared/types/app-module";
 import { createCurrencyModule } from "@/modules/currency";
 import { createMonitoringModule } from "@/modules/monitoring";
 import { createExclusionRulesModule } from "@/modules/exclusion-rules";
+import { createMarketResearchModule } from "@/modules/market-research";
 import { createAmazonModule } from "@/modules/marketplaces/amazon";
 import { createSettingsModule } from "@/modules/settings";
 
@@ -12,6 +13,7 @@ export function createModules(): AppModule[] {
   return [
     createSettingsModule(),
     currency,
+    createMarketResearchModule(),
     createExclusionRulesModule(marketplaces.map((m) => m.exclusionRuleTarget)),
     createMonitoringModule([
       ...marketplaces.map((m) => m.dailyReportSection),

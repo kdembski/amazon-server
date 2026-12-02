@@ -2,20 +2,16 @@ import { APIEmbed } from "discord.js";
 import { AmazonAdSelectDto } from "@/modules/marketplaces/amazon/dtos/AmazonAdDtos";
 import { AmazonDealCheckCalculator } from "@/modules/marketplaces/amazon/services/AmazonDealCheckCalculator";
 import { AmazonDealCheckEmbedBuilder } from "@/modules/marketplaces/amazon/services/AmazonDealCheckEmbedBuilder";
+import { AmazonDealCheckAnalyzer } from "@/modules/marketplaces/amazon/services/AmazonDealCheckAnalyzer";
 import {
-  AMAZON_DEAL_CHECK_PROMPT,
-  AMAZON_DEAL_CHECK_SCHEMA,
-} from "@/modules/marketplaces/amazon/helpers/deal-check-prompt";
-import {
+  DealCheckAnalysis,
   DealCheckAnswer,
-  DealCheckOutput,
   DealCheckPrice,
   DealCheckWaiter,
 } from "@/modules/marketplaces/amazon/types/deal-check";
 import { BusinessLogService } from "@/modules/monitoring/services/BusinessLogService";
 import { DiscordChannelService } from "@/modules/settings/services/DiscordChannelService";
 import { SettingService } from "@/modules/settings/services/SettingService";
-import { ClaudeCliRun, ClaudeCliService } from "@/shared/claude/ClaudeCliService";
 import { SystemLogService } from "@/shared/logging/services/SystemLogService";
 import { ConcurrencyQueue } from "@/shared/utils/ConcurrencyQueue";
 
@@ -23,7 +19,7 @@ import { ConcurrencyQueue } from "@/shared/utils/ConcurrencyQueue";
 export class AmazonDealCheckService {
   private static instance: AmazonDealCheckService;
   private waiters = new Map<string, DealCheckWaiter[]>();
-  private claude;
+  private analyzer;
   private discord;
   private businessLogService;
   private logger;
@@ -33,7 +29,7 @@ export class AmazonDealCheckService {
   private embedBuilder;
 
   constructor(
-    claude = new ClaudeCliService(),
+    analyzer = new AmazonDealCheckAnalyzer(),
     discord = new DiscordChannelService(),
     businessLogService = new BusinessLogService(),
     logger = SystemLogService.getInstance(),
@@ -42,7 +38,7 @@ export class AmazonDealCheckService {
     calculator = new AmazonDealCheckCalculator(),
     embedBuilder = new AmazonDealCheckEmbedBuilder()
   ) {
-    this.claude = claude;
+    this.analyzer = analyzer;
     this.discord = discord;
     this.businessLogService = businessLogService;
     this.logger = logger;
@@ -83,31 +79,18 @@ export class AmazonDealCheckService {
   }
 
   private async getAnswer(ad: AmazonAdSelectDto, prices: DealCheckPrice[]) {
-    const context = { asin: ad.asin };
     try {
       const commission = await this.settings.get("dealCheck.commissionPercent");
       if (commission === undefined) return;
 
-      const { output, usage } = await this.claude.run(
-        this.getPrompt(ad, prices),
-        AMAZON_DEAL_CHECK_PROMPT,
-        AMAZON_DEAL_CHECK_SCHEMA,
-        ad.image || undefined
-      );
-      if (typeof output === "object" && output !== null && "sale" in output) {
-        return { answer: this.calculator.getAnswer(output as DealCheckOutput, commission), usage };
-      }
-
-      this.logger.error("AmazonDealCheckService", `Deal check of ${ad.asin} returned no answer`, {
-        ...context,
-        answer: output,
-      });
+      const analysis = await this.analyzer.getAnalysis(ad, prices);
+      if (analysis) return { answer: this.calculator.getAnswer(analysis.output, commission), usage: analysis.usage };
     } catch (error) {
-      this.logger.error("AmazonDealCheckService", `Deal check of ${ad.asin} failed`, { ...context, error });
+      this.logger.error("AmazonDealCheckService", `Deal check of ${ad.asin} failed`, { asin: ad.asin, error });
     }
   }
 
-  private async logDone(ad: AmazonAdSelectDto, answer: DealCheckAnswer, usage: ClaudeCliRun["usage"]) {
+  private async logDone(ad: AmazonAdSelectDto, answer: DealCheckAnswer, usage: DealCheckAnalysis["usage"]) {
     try {
       await this.businessLogService.creatable.create({
         type: "deal_check_done",
@@ -135,18 +118,5 @@ export class AmazonDealCheckService {
         error,
       });
     }
-  }
-
-  private getPrompt(ad: AmazonAdSelectDto, prices: DealCheckPrice[]) {
-    const lines = prices.map(({ country, value, currency }) => `${country}: ${value} ${currency}`);
-    return [
-      `Tytuł: ${ad.name}`,
-      `ASIN: ${ad.asin}`,
-      `Kategoria: ${ad.category.name}`,
-      "Ceny:",
-      ...lines,
-      "",
-      "Oceń okazję według instrukcji.",
-    ].join("\n");
   }
 }

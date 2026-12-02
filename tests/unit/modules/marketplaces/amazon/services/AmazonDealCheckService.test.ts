@@ -1,11 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { AmazonDealCheckService } from "@/modules/marketplaces/amazon/services/AmazonDealCheckService";
-import {
-  AMAZON_DEAL_CHECK_PROMPT,
-  AMAZON_DEAL_CHECK_SCHEMA,
-} from "@/modules/marketplaces/amazon/helpers/deal-check-prompt";
 import { SettingKey, Settings } from "@/modules/settings/types/settings";
-import { ClaudeCliService } from "@/shared/claude/ClaudeCliService";
 import { ConcurrencyQueue } from "@/shared/utils/ConcurrencyQueue";
 import { buildAd } from "../../../../../support/factories";
 import {
@@ -16,16 +11,18 @@ import {
   resetSingleton,
 } from "../../../../../support/fakes";
 
-const setup = (output: unknown, settings: { [K in SettingKey]?: Settings[K] | undefined } = {}) => {
+const setup = (output: object | Error | undefined, settings: { [K in SettingKey]?: Settings[K] | undefined } = {}) => {
   const run =
-    output instanceof Error ? vi.fn().mockRejectedValue(output) : vi.fn().mockResolvedValue({ output, usage });
+    output instanceof Error
+      ? vi.fn().mockRejectedValue(output)
+      : vi.fn().mockResolvedValue(output && { output, usage });
   const log = fakeBusinessLogService();
   const discord = fakeDiscordChannelService();
   const logger = fakeSystemLogService();
   const tasks: Promise<unknown>[] = [];
   const queue = { add: vi.fn((task: (waitedMs: number) => Promise<unknown>) => tasks.push(task(0))) };
   const service = new AmazonDealCheckService(
-    { run } as unknown as ClaudeCliService,
+    { getAnalysis: run } as never,
     discord.service,
     log.service,
     logger.service,
@@ -35,7 +32,7 @@ const setup = (output: unknown, settings: { [K in SettingKey]?: Settings[K] | un
   return { service, run, log, discord, logger, flush: () => Promise.all(tasks) };
 };
 
-const usage = { turns: 3, costUsd: 0.05, tokens: { input_tokens: 10 } };
+const usage = { product: { turns: 1 }, valuation: { turns: 2 } };
 const ad = buildAd({ asin: "B000TEST01", name: "Bosch drill" });
 const alert = { title: "Bosch drill" };
 const prices = [
@@ -45,6 +42,8 @@ const prices = [
 const output = (overrides: object = {}) => ({
   query: "bosch gsr 12v-15",
   attributes: "Bosch GSR 12V-15 wkrętarka 12V",
+  queries: ["Bosch GSR 12V-15"],
+  similarQuery: "wkrętarka 12V",
   price: [289, 299.9],
   estimate: [280],
   similar: [],
@@ -97,7 +96,7 @@ describe("AmazonDealCheckService", () => {
     expect(discord.send).not.toHaveBeenCalled();
   });
 
-  it("sends the alert alone without asking claude when dealCheck.commissionPercent is missing", async () => {
+  it("sends the alert alone without analysing when dealCheck.commissionPercent is missing", async () => {
     const { service, run, log, discord, flush } = setup(output(), { "dealCheck.commissionPercent": undefined });
 
     service.check(ad, prices, alert, 5);
@@ -108,24 +107,18 @@ describe("AmazonDealCheckService", () => {
     expect(discord.send).toHaveBeenCalledWith(5, { embeds: [alert] }, { asin: "B000TEST01" });
   });
 
-  it.each([
-    ["no sale", { query: "bosch" }],
-    ["no object", "Nie mogę ocenić"],
-    ["null", null],
-  ])("logs an error and sends the alert alone for %s", async (_, invalid) => {
-    const { service, discord, logger, flush } = setup(invalid);
+  it("sends the alert alone and logs nothing when the analysis has no answer", async () => {
+    const { service, run, log, discord, flush } = setup(undefined);
 
     service.check(ad, prices, alert, 5);
     await flush();
 
+    expect(run).toHaveBeenCalledWith(ad, prices);
+    expect(log.create).not.toHaveBeenCalled();
     expect(discord.send).toHaveBeenCalledWith(5, { embeds: [alert] }, { asin: "B000TEST01" });
-    expect(logger.error).toHaveBeenCalledWith("AmazonDealCheckService", "Deal check of B000TEST01 returned no answer", {
-      asin: "B000TEST01",
-      answer: invalid,
-    });
   });
 
-  it("logs an error and sends the alert alone when claude fails", async () => {
+  it("logs an error and sends the alert alone when the analysis fails", async () => {
     const error = new Error("timeout");
     const { service, discord, log, logger, flush } = setup(error);
 
@@ -202,29 +195,5 @@ describe("AmazonDealCheckService", () => {
     resetSingleton(AmazonDealCheckService);
 
     expect(AmazonDealCheckService.getInstance()).toBe(AmazonDealCheckService.getInstance());
-  });
-
-  it("asks about the ad with its prices, the deal check instructions and the answer schema", async () => {
-    const { service, run, flush } = setup(output());
-
-    service.check(ad, prices, alert, 5);
-    await flush();
-
-    const [prompt, systemPrompt, schema, imageUrl] = run.mock.calls[0];
-    expect(prompt).toContain("Bosch drill");
-    expect(prompt).toContain("ASIN: B000TEST01");
-    expect(prompt).toContain("Niemcy: 50 PLN\nPolska: 200 PLN");
-    expect(systemPrompt).toBe(AMAZON_DEAL_CHECK_PROMPT);
-    expect(schema).toBe(AMAZON_DEAL_CHECK_SCHEMA);
-    expect(imageUrl).toBe(ad.image);
-  });
-
-  it("sends no image when the ad has none", async () => {
-    const { service, run, flush } = setup(output());
-
-    service.check(buildAd({ asin: "B000TEST02", image: "" }), prices, alert, 5);
-    await flush();
-
-    expect(run.mock.calls[0][3]).toBeUndefined();
   });
 });
