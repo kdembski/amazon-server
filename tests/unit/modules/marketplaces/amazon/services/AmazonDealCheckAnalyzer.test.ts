@@ -161,12 +161,13 @@ describe("AmazonDealCheckAnalyzer", () => {
     expect(imageUrl).toBeUndefined();
   });
 
-  it("merges both stage outputs and usages", async () => {
+  it("merges both stage outputs and usages and returns the fetched sources", async () => {
     const { analyzer } = setup();
 
     await expect(analyzer.getAnalysis(ad, prices)).resolves.toEqual({
       output: { ...productOutput(), ...valuationOutput() },
       usage: { product: productUsage, valuation: valuationUsage },
+      sources: { details: "Tytuł: Logitech MX Master 3S", offers: productOffers, similar: similarOffers },
     });
   });
 

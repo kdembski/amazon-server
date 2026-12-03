@@ -17,9 +17,12 @@ Zdjęcie (gdy jest), tytuł, ASIN, kategoria, tekst strony produktu Amazona albo
    zmienia motywu, koloru ani marki. Markę wpisz tylko z tytułu, strony Amazona albo z czytelnego napisu na zdjęciu.
    Liczbę sztuk, którą faktycznie kupujemy, ustal z tytułu i szczegółów strony Amazona; dotyczy produktu, nie akcesoriów;
    wpisz ją dosłownie, nawet gdy zdjęcie pokazuje mniej. Parametry wpisz do \`attributes\` bez podziału na źródła.
-2. **Zapytania.** \`queries\`: 1-3 zapytania do polskich porównywarek, od najdokładniejszego: marka + model lub numer
-   katalogowy, potem marka + model + wyróżniki wariantu, potem marka + nazwa produktu po polsku. Bez słów ogólnych, bez
-   nazw serwisów, bez słów w obcym języku poza nazwami własnymi.
+2. **Zapytania.** \`queries\`: 2-3 zapytania do polskich porównywarek, od najdokładniejszego. Porównywarki zwracają
+   tylko oferty zawierające wszystkie słowa zapytania, więc każde słowo zawęża wyniki. Pierwsze: marka + model lub numer
+   katalogowy. Środkowe (opcjonalne): marka + nazwa produktu po polsku. Ostatnie: 2-4 słowa, typ produktu po polsku i
+   najwyżej jeden kluczowy parametr (rozmiar, pojemność, model urządzenia, do którego pasuje); bez koloru, liczby sztuk,
+   materiału i marki, chyba że marka jest znana i ma własne oferty w Polsce. Bez nazw serwisów, bez słów w obcym języku
+   poza nazwami własnymi.
 3. **Podobne.** \`similarQuery\`: typ produktu po polsku + wielkość opakowania i kluczowe parametry, bez marki.
 4. **Listing.** \`query\`: marka, model i wyróżniki, jak w zapytaniach; bez słów ogólnych.
 
@@ -40,9 +43,9 @@ export const AMAZON_DEAL_CHECK_PRODUCT_SCHEMA = {
     queries: {
       type: "array",
       items: { type: "string" },
-      minItems: 1,
+      minItems: 2,
       maxItems: 3,
-      description: "zapytania do polskich porównywarek cen, od najdokładniejszego",
+      description: "zapytania do polskich porównywarek cen, od najdokładniejszego; ostatnie to 2-4 słowa: typ produktu i jeden parametr",
     },
     similarQuery: {
       type: "string",

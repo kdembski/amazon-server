@@ -82,6 +82,7 @@ export class AmazonDealCheckAnalyzer {
     return {
       output: { ...productOutput, ...(valuation.output as DealCheckValuationOutput) },
       usage: { product: product.usage, valuation: valuation.usage },
+      sources: { details, offers, similar },
     };
   }
 

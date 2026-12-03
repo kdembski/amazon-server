@@ -15,7 +15,7 @@ const setup = (output: object | Error | undefined, settings: { [K in SettingKey]
   const run =
     output instanceof Error
       ? vi.fn().mockRejectedValue(output)
-      : vi.fn().mockResolvedValue(output && { output, usage });
+      : vi.fn().mockResolvedValue(output && { output, usage, sources });
   const log = fakeBusinessLogService();
   const discord = fakeDiscordChannelService();
   const logger = fakeSystemLogService();
@@ -33,6 +33,7 @@ const setup = (output: object | Error | undefined, settings: { [K in SettingKey]
 };
 
 const usage = { product: { turns: 1 }, valuation: { turns: 2 } };
+const sources = { details: null, offers: { ceneo: [], skapiec: null }, similar: { ceneo: [], skapiec: [] } };
 const ad = buildAd({ asin: "B000TEST01", name: "Bosch drill" });
 const alert = { title: "Bosch drill" };
 const prices = [
@@ -64,7 +65,7 @@ describe("AmazonDealCheckService", () => {
     expect(log.create).toHaveBeenCalledWith({
       type: "deal_check_done",
       marketplace: "amazon",
-      data: { asin: "B000TEST01", name: "Bosch drill", ...output(), ...computed, usage },
+      data: { asin: "B000TEST01", name: "Bosch drill", ...output(), ...computed, usage, sources },
     });
     expect(discord.send).toHaveBeenCalledWith(
       5,
