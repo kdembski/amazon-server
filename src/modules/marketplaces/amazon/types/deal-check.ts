@@ -1,4 +1,5 @@
 import { APIEmbed } from "discord.js";
+import { MarketOffers } from "@/modules/market-research/types/market-offer";
 import { ClaudeCliRun } from "@/shared/claude/ClaudeCliService";
 
 export interface DealCheckPrice {
@@ -31,6 +32,14 @@ export interface DealCheckOutput extends DealCheckProductOutput, DealCheckValuat
 export interface DealCheckAnalysis {
   output: DealCheckOutput;
   usage: { product: ClaudeCliRun["usage"]; valuation: ClaudeCliRun["usage"] };
+  sources: DealCheckSources;
+}
+
+// What the server fetched for the prompts: the parsed Amazon product page (null for a captcha) and the raw offers.
+export interface DealCheckSources {
+  details: string | null;
+  offers: MarketOffers;
+  similar: MarketOffers;
 }
 
 export type DealCheckVerdict = "KUPUJ" | "MOŻE" | "NIE";
