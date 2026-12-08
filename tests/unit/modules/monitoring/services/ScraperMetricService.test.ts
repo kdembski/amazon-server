@@ -15,6 +15,7 @@ const setup = () => {
     getSumByHourAnd: vi.fn().mockResolvedValue([]),
     sumByScraperAnd: vi.fn().mockResolvedValue([]),
     getRolledUpUntil: vi.fn().mockResolvedValue(null),
+    getCountryCodes: vi.fn().mockResolvedValue({}),
   };
   const mapper = {
     toCreateInputs: vi.fn().mockReturnValue([{ a: 1 }, { a: 2 }]),
@@ -423,6 +424,27 @@ describe("ScraperMetricService", () => {
         proxyBytes: 330,
         directBytes: 220,
       });
+    });
+
+    it("adds the ISO country code to every country series it knows", async () => {
+      const { service, repository } = setup();
+      repository.getSumByHourAnd.mockImplementation(async (by: string) =>
+        by === "country"
+          ? [row(h(0), "requests", "ok", 1, "co.uk"), row(h(0), "requests", "ok", 1, "xx")]
+          : [row(h(0), "requests", "ok", 1, "amazon-pdp")]
+      );
+      repository.getCountryCodes.mockResolvedValue({ "co.uk": "gb" });
+
+      const result = await service.getCountSeries({
+        from: new Date("2026-10-18T10:00:00Z"),
+        to: new Date("2026-10-18T11:00:00Z"),
+      });
+
+      expect(result.country.map((s) => [s.group, s.countryCode])).toEqual([
+        ["co.uk", "gb"],
+        ["xx", undefined],
+      ]);
+      expect(result.scraper[0]).not.toHaveProperty("countryCode");
     });
   });
 });

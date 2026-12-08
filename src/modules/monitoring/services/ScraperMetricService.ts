@@ -116,15 +116,21 @@ export class ScraperMetricService {
 
   async getCountSeries(range: TimeRange): Promise<ScraperCountSeriesDto> {
     const rolledUpUntil = await this.rollupService.getRolledUpUntil();
-    const [scraper, country] = await Promise.all(
-      (["scraper", "country"] as const).map((by) => {
-        return this.rollupService.sumParts(range, rolledUpUntil, (part) => {
-          return this.repository.getSumByHourAnd(by, part.from, part.to, part.hourly);
-        });
-      })
-    );
+    const [[scraper, country], countryCodes] = await Promise.all([
+      Promise.all(
+        (["scraper", "country"] as const).map((by) => {
+          return this.rollupService.sumParts(range, rolledUpUntil, (part) => {
+            return this.repository.getSumByHourAnd(by, part.from, part.to, part.hourly);
+          });
+        })
+      ),
+      this.repository.getCountryCodes(),
+    ]);
+    const countries = this.toCountSeries(country).map((series) => {
+      return { ...series, countryCode: countryCodes[series.group] };
+    });
 
-    return { scraper: this.toCountSeries(scraper), country: this.toCountSeries(country) };
+    return { scraper: this.toCountSeries(scraper), country: countries };
   }
 
   private toCountSeries(rows: ScraperGroupHourSum[]): ScraperCountSeries[] {

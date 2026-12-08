@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { ScraperMetricRepository } from "@/modules/monitoring/repositories/ScraperMetricRepository";
 import { FIXED_DATE } from "../../../../support/factories";
 import { prisma } from "../../../../support/integration/db";
-import { seedScraperMetric } from "../../../../support/integration/seed";
+import { seedAmazonCountry, seedCountry, seedScraperMetric } from "../../../../support/integration/seed";
 
 const repository = new ScraperMetricRepository(prisma);
 const minute = (n: number) => new Date(FIXED_DATE.getTime() + n * 60_000);
@@ -70,6 +70,13 @@ describe("ScraperMetricRepository (MySQL)", () => {
         { scraper: "amazon-plp", metric: "requests", outcome: "ok", hour: hour(0), value: 9 },
       ])
     );
+  });
+
+  it("getCountryCodes maps every Amazon TLD to the ISO code of its country", async () => {
+    await seedAmazonCountry({ tld: "co.uk", countryId: (await seedCountry({ code: "gb" })).id });
+    await seedAmazonCountry({ tld: "de", countryId: (await seedCountry({ code: "de" })).id });
+
+    expect(await repository.getCountryCodes()).toEqual({ "co.uk": "gb", de: "de" });
   });
 
   it("getSumByHourAnd sums per scraper or country, metric, outcome and UTC hour without the rows lacking the key", async () => {
