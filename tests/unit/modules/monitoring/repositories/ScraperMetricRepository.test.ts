@@ -71,6 +71,14 @@ describe("ScraperMetricRepository", () => {
     expect(await repository.getRolledUpUntil()).toEqual(until);
   });
 
+  it("getCountryCodes maps every Amazon TLD to the ISO code of its country", async () => {
+    const db = fakePrisma();
+    db.amazonCountry.findMany.mockResolvedValue([{ tld: "co.uk", country: { code: "gb" } }]);
+    const repository = new ScraperMetricRepository(db.prisma);
+
+    expect(await repository.getCountryCodes()).toEqual({ "co.uk": "gb" });
+  });
+
   it("getOldestPeriodStart returns the oldest raw periodStart", async () => {
     const db = fakePrisma();
     const oldest = new Date(5);

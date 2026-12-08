@@ -123,6 +123,13 @@ export class ScraperMetricRepository {
     return rows.map((row) => ({ ...row, hour: Number(row.hour), value: Number(row.value) }));
   }
 
+  async getCountryCodes() {
+    const countries = await this.prisma.amazonCountry.findMany({
+      select: { tld: true, country: { select: { code: true } } },
+    });
+    return Object.fromEntries(countries.map(({ tld, country }) => [tld, country.code]));
+  }
+
   // End of the newest rolled-up hour
   async getRolledUpUntil() {
     const { _max } = await this.prisma.scraperMetricHourly.aggregate({
