@@ -118,6 +118,10 @@ describe("ScraperMetricRepository (MySQL)", () => {
     expect(await repository.rollUpHour(minute(0))).toBe(3);
 
     expect(await prisma.scraperMetricHourly.count()).toBe(3);
+    expect(await prisma.scraperMetricHourly.findFirst({ where: { country: "de" } })).toMatchObject({
+      marketplace: "amazon",
+      value: 7,
+    });
     expect(await repository.getRolledUpUntil()).toEqual(minute(60));
     expect(await repository.getOldestPeriodStart()).toEqual(minute(0));
     const sort = <T>(rows: T[]) => _.sortBy(rows, (row) => JSON.stringify(row));

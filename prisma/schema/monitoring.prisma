@@ -54,14 +54,15 @@ model ScraperMetric {
 
 // Hourly sums of the ScraperMetric summary metrics; periodStart = UTC hour start
 model ScraperMetricHourly {
-  id          Int      @id @default(autoincrement())
-  scraper     String   @db.VarChar(63)
-  flow        String   @db.VarChar(15)
-  metric      String   @db.VarChar(63)
-  country     String?  @db.VarChar(7)
-  outcome     String?  @db.VarChar(31)
+  id          Int         @id @default(autoincrement())
+  scraper     String      @db.VarChar(63)
+  marketplace Marketplace
+  flow        String      @db.VarChar(15)
+  metric      String      @db.VarChar(63)
+  country     String?     @db.VarChar(7)
+  outcome     String?     @db.VarChar(31)
   value       Float
-  periodStart DateTime @db.Timestamp(2)
+  periodStart DateTime    @db.Timestamp(2)
 
   @@index([periodStart])
 }
