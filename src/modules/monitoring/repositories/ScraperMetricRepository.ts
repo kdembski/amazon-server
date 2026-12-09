@@ -148,12 +148,12 @@ export class ScraperMetricRepository {
     const [, inserted] = await this.prisma.$transaction([
       this.prisma.scraperMetricHourly.deleteMany({ where: { periodStart: hour } }),
       this.prisma.$executeRaw`
-        INSERT INTO ScraperMetricHourly (scraper, flow, metric, country, outcome, value, periodStart)
-        SELECT scraper, flow, metric, country, outcome, SUM(value), ${hour}
+        INSERT INTO ScraperMetricHourly (scraper, marketplace, flow, metric, country, outcome, value, periodStart)
+        SELECT scraper, marketplace, flow, metric, country, outcome, SUM(value), ${hour}
         FROM ScraperMetric
         WHERE periodStart >= ${hour} AND periodStart < ${end}
           AND metric IN (${Prisma.join(SUMMARY_METRICS)})
-        GROUP BY scraper, flow, metric, country, outcome`,
+        GROUP BY scraper, marketplace, flow, metric, country, outcome`,
     ]);
     return inserted;
   }
