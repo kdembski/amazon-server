@@ -5,7 +5,11 @@ import { fakeSystemLogService } from "../../../../support/fakes";
 const offer = (name: string) => ({ name, price: 10 });
 
 // Pages are named after the query; each parser maps the page to its offers.
-const setup = (pages: Record<string, string | Error>, offers: Record<string, ReturnType<typeof offer>[]> = {}) => {
+const setup = (
+  pages: Record<string, string | Error>,
+  offers: Record<string, ReturnType<typeof offer>[]> = {},
+  isBlocked = vi.fn(() => false)
+) => {
   const getHtml = vi.fn(async (url: string) => {
     const page = pages[url] ?? "empty";
     if (page instanceof Error) throw page;
@@ -15,7 +19,7 @@ const setup = (pages: Record<string, string | Error>, offers: Record<string, Ret
   const logger = fakeSystemLogService();
   const service = new MarketResearchService(
     { getHtml } as never,
-    { getOffers } as never,
+    { getOffers, isBlocked } as never,
     { getOffers } as never,
     logger.service
   );
@@ -47,7 +51,19 @@ describe("MarketResearchService", () => {
 
     await service.getOffers(["Ząb & co"]);
 
-    expect(getHtml).toHaveBeenCalledWith(ceneo("Z%C4%85b+%26+co"));
+    expect(getHtml.mock.calls[0][0]).toBe(ceneo("Z%C4%85b+%26+co"));
+  });
+
+  it("passes the Ceneo block check to the fetcher and none for Skąpiec", async () => {
+    const isBlocked = vi.fn(() => true);
+    const { service, getHtml } = setup({}, {}, isBlocked);
+
+    await service.getOffers(["a"]);
+
+    const [[, ceneoCheck], [, skapiecCheck]] = getHtml.mock.calls as unknown as [string, (html: string) => boolean][];
+    expect(ceneoCheck("<html>")).toBe(true);
+    expect(isBlocked).toHaveBeenCalledWith("<html>");
+    expect(skapiecCheck).toBeUndefined();
   });
 
   it("tries the next query when a site returns no offers", async () => {
@@ -57,7 +73,7 @@ describe("MarketResearchService", () => {
     );
 
     await expect(service.getOffers(["a", "b"])).resolves.toEqual({ ceneo: [offer("C")], skapiec: [offer("S")] });
-    expect(getHtml).not.toHaveBeenCalledWith(skapiec("b"));
+    expect(getHtml.mock.calls.map(([url]) => url)).not.toContain(skapiec("b"));
   });
 
   it("returns [] after all queries come back empty and for no queries", async () => {

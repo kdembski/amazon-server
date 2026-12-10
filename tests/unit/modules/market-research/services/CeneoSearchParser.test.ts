@@ -31,6 +31,12 @@ describe("CeneoSearchParser", () => {
     expect(parser.getOffers(html)).toHaveLength(10);
   });
 
+  it("recognises a page without product rows or the not-found box as a block page", () => {
+    expect(parser.isBlocked(card("10", "A"))).toBe(false);
+    expect(parser.isBlocked('<div class="not-found pt-1 pl-4">Brak wyników</div>')).toBe(false);
+    expect(parser.isBlocked("<html><body>captcha</body></html>")).toBe(true);
+  });
+
   it("returns [] for a page without cards", () => {
     expect(parser.getOffers("<html><body>Brak wyników</body></html>")).toEqual([]);
   });

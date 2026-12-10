@@ -32,6 +32,10 @@ export class AmazonProductPageParser {
     return lines.join("\n").slice(0, MAX_DETAILS_LENGTH);
   }
 
+  isProductPage(html: string) {
+    return /id=["'](productTitle|title)["']/.test(html);
+  }
+
   private getText(section: HTMLElement) {
     section.querySelectorAll("script, style").forEach((node) => node.remove());
     return this.getWords(section).join(" ").replace(/[‎‏]/g, "").replace(/\s+/g, " ").trim();

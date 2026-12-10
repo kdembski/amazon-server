@@ -18,7 +18,7 @@ import { CurrencyExchangeRateService } from "@/modules/currency/services/Currenc
 import { MarketResearchService } from "@/modules/market-research/services/MarketResearchService";
 import { MarketOffer, MarketOffers } from "@/modules/market-research/types/market-offer";
 import { ClaudeCliService } from "@/shared/claude/ClaudeCliService";
-import { BrowserFetcher, MOBILE_USER_AGENT } from "@/shared/http/BrowserFetcher";
+import { BrowserFetcher, MOBILE_HEADERS } from "@/shared/http/BrowserFetcher";
 import { SystemLogService } from "@/shared/logging/services/SystemLogService";
 
 const MAX_QUERIES = 3;
@@ -36,7 +36,7 @@ export class AmazonDealCheckAnalyzer {
 
   constructor(
     claude = new ClaudeCliService(),
-    fetcher = new BrowserFetcher(undefined, undefined, MOBILE_USER_AGENT),
+    fetcher = new BrowserFetcher(undefined, undefined, MOBILE_HEADERS),
     pageParser = new AmazonProductPageParser(),
     marketResearch = new MarketResearchService(),
     exchangeRates = new CurrencyExchangeRateService(),
@@ -90,7 +90,8 @@ export class AmazonDealCheckAnalyzer {
   private async getDetails(ad: AmazonAdSelectDto) {
     const url = `https://www.amazon.pl/dp/${ad.asin}`;
     try {
-      return this.pageParser.getDetails(await this.fetcher.getHtml(url));
+      const html = await this.fetcher.getHtml(url, (page) => !this.pageParser.isProductPage(page));
+      return this.pageParser.getDetails(html);
     } catch (error) {
       this.logger.warn("AmazonDealCheckAnalyzer", "Fetching the Amazon product page failed", {
         asin: ad.asin,

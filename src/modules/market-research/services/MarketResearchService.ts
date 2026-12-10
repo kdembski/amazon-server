@@ -8,6 +8,7 @@ interface Site {
   name: string;
   getUrl(query: string): string;
   parser: { getOffers(html: string): MarketOffer[] };
+  isBlocked?(html: string): boolean;
 }
 
 // Searches Polish price comparison sites for consumer prices in PLN.
@@ -25,7 +26,12 @@ export class MarketResearchService {
   ) {
     this.fetcher = fetcher;
     this.logger = logger;
-    this.ceneo = { name: "Ceneo", getUrl: (query) => `https://www.ceneo.pl/;szukaj-${query}`, parser: ceneoParser };
+    this.ceneo = {
+      name: "Ceneo",
+      getUrl: (query) => `https://www.ceneo.pl/;szukaj-${query}`,
+      parser: ceneoParser,
+      isBlocked: (html) => ceneoParser.isBlocked(html),
+    };
     this.skapiec = {
       name: "Skąpiec",
       getUrl: (query) => `https://www.skapiec.pl/szukaj?query=${query}`,
@@ -46,7 +52,8 @@ export class MarketResearchService {
     let failures = 0;
     for (const query of queries) {
       try {
-        const offers = site.parser.getOffers(await this.fetcher.getHtml(site.getUrl(this.encode(query))));
+        const html = await this.fetcher.getHtml(site.getUrl(this.encode(query)), site.isBlocked);
+        const offers = site.parser.getOffers(html);
         if (offers.length) return offers;
       } catch (error) {
         failures++;
