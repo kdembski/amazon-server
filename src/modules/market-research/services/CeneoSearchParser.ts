@@ -13,4 +13,9 @@ export class CeneoSearchParser {
     }
     return offers.slice(0, MAX_OFFERS);
   }
+
+  // A search page has product rows or, without results, the not-found box; any other page is a block page.
+  isBlocked(html: string) {
+    return !/cat-prod-row|class="not-found/.test(html);
+  }
 }

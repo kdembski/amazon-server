@@ -8,6 +8,12 @@ describe("AmazonProductPageParser", () => {
     expect(parser.getDetails("<html><form action='/errors/validateCaptcha'></form></html>")).toBeNull();
   });
 
+  it("recognises a product page by its title", () => {
+    expect(parser.isProductPage('<span id="productTitle">A</span>')).toBe(true);
+    expect(parser.isProductPage("<h1 id='title'>A</h1>")).toBe(true);
+    expect(parser.isProductPage("<form action='/errors/validateCaptcha'></form>")).toBe(false);
+  });
+
   it("joins the sections in order with their labels", () => {
     const html = `
       <div id="productDescription"><p>Cicha &amp; szybka</p></div>

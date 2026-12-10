@@ -46,18 +46,19 @@ const setup = (
   run.mockResolvedValueOnce({ output: outputs[1], usage: valuationUsage });
   const getHtml = page instanceof Error ? vi.fn().mockRejectedValue(page) : vi.fn().mockResolvedValue(page);
   const getDetails = vi.fn().mockReturnValue(details);
+  const isProductPage = vi.fn().mockReturnValue(true);
   const getOffers = vi.fn().mockResolvedValueOnce(productOffers).mockResolvedValueOnce(similarOffers);
   const logger = fakeSystemLogService();
   const getPlnRates = vi.fn().mockResolvedValue([{ source: { code: "EUR" }, value: 4.25 }]);
   const analyzer = new AmazonDealCheckAnalyzer(
     { run } as never,
     { getHtml } as never,
-    { getDetails } as never,
+    { getDetails, isProductPage } as never,
     { getOffers } as never,
     { getPlnRates } as never,
     logger.service
   );
-  return { analyzer, run, getHtml, getDetails, getOffers, logger };
+  return { analyzer, run, getHtml, getDetails, isProductPage, getOffers, logger };
 };
 
 const ad = buildAd({ asin: "B000TEST01", name: "Logitech MX Master 3S" });
@@ -73,7 +74,7 @@ describe("AmazonDealCheckAnalyzer", () => {
 
     await analyzer.getAnalysis(ad, prices);
 
-    expect(getHtml).toHaveBeenCalledWith("https://www.amazon.pl/dp/B000TEST01");
+    expect(getHtml).toHaveBeenCalledWith("https://www.amazon.pl/dp/B000TEST01", expect.any(Function));
     expect(getDetails).toHaveBeenCalledWith("<html>");
     const [prompt, systemPrompt, schema, imageUrl] = run.mock.calls[0];
     expect(prompt).toBe(
@@ -88,6 +89,18 @@ describe("AmazonDealCheckAnalyzer", () => {
     expect(systemPrompt).toBe(AMAZON_DEAL_CHECK_PRODUCT_PROMPT);
     expect(schema).toBe(AMAZON_DEAL_CHECK_PRODUCT_SCHEMA);
     expect(imageUrl).toBe(ad.image);
+  });
+
+  it("treats a page without a product as a block page", async () => {
+    const { analyzer, getHtml, isProductPage } = setup();
+
+    await analyzer.getAnalysis(ad, prices);
+
+    const isBlocked = getHtml.mock.calls[0][1];
+    expect(isBlocked("<captcha>")).toBe(false);
+    isProductPage.mockReturnValue(false);
+    expect(isBlocked("<captcha>")).toBe(true);
+    expect(isProductPage).toHaveBeenCalledWith("<captcha>");
   });
 
   it("sends no image when the ad has none", async () => {

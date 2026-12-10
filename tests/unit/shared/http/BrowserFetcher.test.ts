@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { BrowserFetcher, MOBILE_USER_AGENT } from "@/shared/http/BrowserFetcher";
+import { BrowserFetcher, MOBILE_HEADERS } from "@/shared/http/BrowserFetcher";
 
 const response = (status: number, body = "") => new Response(body, { status });
 
@@ -30,12 +30,27 @@ describe("BrowserFetcher", () => {
     expect(sleep).not.toHaveBeenCalled();
   });
 
-  it("sends the given user agent", async () => {
+  it("sends the given headers", async () => {
     const fetchFn = vi.fn().mockResolvedValue(response(200));
 
-    await new BrowserFetcher(fetchFn, undefined, MOBILE_USER_AGENT).getHtml("https://x");
+    await new BrowserFetcher(fetchFn, undefined, MOBILE_HEADERS).getHtml("https://x");
 
-    expect(fetchFn.mock.calls[0][1].headers["User-Agent"]).toContain("iPhone");
+    const { headers } = fetchFn.mock.calls[0][1];
+    expect(headers["User-Agent"]).toContain("iPhone");
+    expect(headers["sec-ch-ua"]).toBeUndefined();
+  });
+
+  it("retries a block page", async () => {
+    const { fetcher, sleep } = setup(response(200, "captcha"), response(200, "ok"));
+
+    await expect(fetcher.getHtml("https://x", (html) => html === "captcha")).resolves.toBe("ok");
+    expect(sleep).toHaveBeenCalledWith(1000);
+  });
+
+  it("throws after 6 block pages", async () => {
+    const { fetcher } = setup(...Array.from({ length: 6 }, () => response(200, "captcha")));
+
+    await expect(fetcher.getHtml("https://x", () => true)).rejects.toThrow("Fetching https://x returned a block page");
   });
 
   it("retries a failed attempt", async () => {
@@ -64,11 +79,11 @@ describe("BrowserFetcher", () => {
     vi.useRealTimers();
   });
 
-  it("throws the last error after 3 failed attempts", async () => {
-    const { fetcher, fetchFn, sleep } = setup(response(403), response(403), response(403));
+  it("throws the last error after 6 failed attempts", async () => {
+    const { fetcher, fetchFn, sleep } = setup(...Array.from({ length: 6 }, () => response(403)));
 
     await expect(fetcher.getHtml("https://x")).rejects.toThrow("Fetching https://x failed with status 403");
-    expect(fetchFn).toHaveBeenCalledTimes(3);
-    expect(sleep.mock.calls).toEqual([[1000], [2000]]);
+    expect(fetchFn).toHaveBeenCalledTimes(6);
+    expect(sleep.mock.calls).toEqual([[1000], [2000], [3000], [4000], [5000]]);
   });
 });
