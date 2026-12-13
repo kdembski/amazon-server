@@ -65,12 +65,9 @@ export class AmazonDealCheckAnalyzer {
     const productOutput = product.output;
 
     const queries = [...new Set(productOutput.queries.map((query) => query.trim()).filter(Boolean))];
-    const [offers, similar] = await Promise.all([
-      this.marketResearch.getOffers(queries.slice(0, MAX_QUERIES)),
-      this.marketResearch.getOffers([productOutput.similarQuery.trim()].filter(Boolean)),
-    ]);
+    const offers = await this.marketResearch.getOffers(queries.slice(0, MAX_QUERIES));
     const valuation = await this.claude.run(
-      this.getValuationPrompt(productOutput, await this.getPriceLines(prices), offers, similar),
+      this.getValuationPrompt(productOutput, offers),
       AMAZON_DEAL_CHECK_VALUATION_PROMPT,
       AMAZON_DEAL_CHECK_VALUATION_SCHEMA
     );
@@ -80,9 +77,13 @@ export class AmazonDealCheckAnalyzer {
     }
 
     return {
-      output: { ...productOutput, ...(valuation.output as DealCheckValuationOutput) },
+      output: {
+        ...productOutput,
+        ...(valuation.output as DealCheckValuationOutput),
+        cost: await this.getCost(prices),
+      },
       usage: { product: product.usage, valuation: valuation.usage },
-      sources: { details, offers, similar },
+      sources: { details, offers },
     };
   }
 
@@ -103,10 +104,8 @@ export class AmazonDealCheckAnalyzer {
   }
 
   private isProductOutput(output: unknown): output is DealCheckProductOutput {
-    const { queries, similarQuery } = (output ?? {}) as Partial<DealCheckProductOutput>;
-    return (
-      Array.isArray(queries) && queries.every((query) => typeof query === "string") && typeof similarQuery === "string"
-    );
+    const { queries } = (output ?? {}) as Partial<DealCheckProductOutput>;
+    return Array.isArray(queries) && queries.every((query) => typeof query === "string");
   }
 
   private logNoAnswer(ad: AmazonAdSelectDto, stage: string, output: unknown) {
@@ -117,15 +116,15 @@ export class AmazonDealCheckAnalyzer {
     });
   }
 
-  // The cost is the cheapest price in PLN, so foreign prices get their PLN value from the stored rates.
-  private async getPriceLines(prices: DealCheckPrice[]) {
+  // The cost is the cheapest price in PLN; a price without a stored rate is skipped.
+  private async getCost(prices: DealCheckPrice[]) {
     const rates = await this.exchangeRates.getPlnRates();
-    return prices.map(({ country, value, currency }) => {
-      const line = `${country}: ${value} ${currency}`;
-      if (currency === "PLN") return line;
+    const values = prices.flatMap(({ value, currency }) => {
+      if (currency === "PLN") return [Number(value)];
       const rate = rates.find(({ source }) => source.code === currency);
-      return `${line} (${rate ? `${(Number(value) * Number(rate.value)).toFixed(2)} zł` : "brak kursu"})`;
+      return rate ? [Number(value) * Number(rate.value)] : [];
     });
+    return values.length ? Number(Math.min(...values).toFixed(2)) : null;
   }
 
   private getProductPrompt(ad: AmazonAdSelectDto, details: string | null) {
@@ -138,30 +137,15 @@ export class AmazonDealCheckAnalyzer {
     ].join("\n");
   }
 
-  private getValuationPrompt(
-    product: DealCheckProductOutput,
-    priceLines: string[],
-    offers: MarketOffers,
-    similar: MarketOffers
-  ) {
+  private getValuationPrompt(product: DealCheckProductOutput, { ceneo, skapiec }: MarketOffers) {
     return [
       `Parametry: ${product.attributes}`,
-      "Ceny:",
-      ...priceLines,
       "Oferty produktu:",
-      ...this.getOfferLines(offers),
-      "Oferty podobnych:",
-      ...this.getOfferLines(similar),
-    ].join("\n");
-  }
-
-  private getOfferLines({ ceneo, skapiec }: MarketOffers) {
-    return [
       "Ceneo:",
       ...this.getSiteLines(ceneo),
       "Skąpiec:",
       ...this.getSiteLines(skapiec),
-    ];
+    ].join("\n");
   }
 
   private getSiteLines(offers: MarketOffer[] | null) {

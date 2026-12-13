@@ -29,7 +29,6 @@ export class AmazonCountryOutlierReporter
   // The prices are in PLN already.
   async checkDeal(ad: AmazonAdSelectDto, prices: ListingPrice[], channelId: number, difference?: number) {
     const dealPrices = prices.map((price) => ({
-      country: price.country.name,
       value: price.value.toFixed(2),
       currency: "PLN",
     }));

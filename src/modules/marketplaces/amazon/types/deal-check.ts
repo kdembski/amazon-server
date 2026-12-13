@@ -3,7 +3,6 @@ import { MarketOffers } from "@/modules/market-research/types/market-offer";
 import { ClaudeCliRun } from "@/shared/claude/ClaudeCliService";
 
 export interface DealCheckPrice {
-  country: string;
   value: string;
   currency: string;
 }
@@ -13,21 +12,20 @@ export interface DealCheckProductOutput {
   query: string;
   attributes: string;
   queries: string[];
-  similarQuery: string;
 }
 
 // The answer of the valuation stage of `claude -p`.
 export interface DealCheckValuationOutput {
   price: number[];
   estimate: number[];
-  similar: number[];
   sale: number | null;
-  cost: number | null;
   reasoning: string;
 }
 
-// Both stage answers; the verdict and the numbers after it are computed in code.
-export interface DealCheckOutput extends DealCheckProductOutput, DealCheckValuationOutput {}
+// Both stage answers; the cost, the verdict and the numbers after it are computed in code.
+export interface DealCheckOutput extends DealCheckProductOutput, DealCheckValuationOutput {
+  cost: number | null;
+}
 
 export interface DealCheckAnalysis {
   output: DealCheckOutput;
@@ -39,7 +37,6 @@ export interface DealCheckAnalysis {
 export interface DealCheckSources {
   details: string | null;
   offers: MarketOffers;
-  similar: MarketOffers;
 }
 
 export type DealCheckVerdict = "KUPUJ" | "MOŻE" | "NIE";

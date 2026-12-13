@@ -33,21 +33,19 @@ const setup = (output: object | Error | undefined, settings: { [K in SettingKey]
 };
 
 const usage = { product: { turns: 1 }, valuation: { turns: 2 } };
-const sources = { details: null, offers: { ceneo: [], skapiec: null }, similar: { ceneo: [], skapiec: [] } };
+const sources = { details: null, offers: { ceneo: [], skapiec: null } };
 const ad = buildAd({ asin: "B000TEST01", name: "Bosch drill" });
 const alert = { title: "Bosch drill" };
 const prices = [
-  { country: "Niemcy", value: "50", currency: "PLN" },
-  { country: "Polska", value: "200", currency: "PLN" },
+  { value: "50", currency: "PLN" },
+  { value: "200", currency: "PLN" },
 ];
 const output = (overrides: object = {}) => ({
   query: "bosch gsr 12v-15",
   attributes: "Bosch GSR 12V-15 wkrętarka 12V",
   queries: ["Bosch GSR 12V-15"],
-  similarQuery: "wkrętarka 12V",
   price: [289, 299.9],
   estimate: [280],
-  similar: [],
   sale: 289,
   cost: 89.4,
   reasoning: "Cena z Allegro zgodna z szacunkiem.",

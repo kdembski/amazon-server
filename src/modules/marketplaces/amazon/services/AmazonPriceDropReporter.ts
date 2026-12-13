@@ -25,7 +25,6 @@ export class AmazonPriceDropReporter
   // The newest price of each matched country, in its own currency.
   async checkDeal(ad: AmazonAdSelectDto, countryPrices: ListingPrice[][], channelId: number) {
     const dealPrices = countryPrices.map(([newest]) => ({
-      country: newest.country.name,
       value: newest.value.toFixed(2),
       currency: newest.country.currencyCode,
     }));

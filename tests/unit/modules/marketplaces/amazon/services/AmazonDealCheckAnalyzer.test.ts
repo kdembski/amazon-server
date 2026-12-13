@@ -16,15 +16,12 @@ const productOutput = (overrides: object = {}) => ({
   query: "logitech mx master 3s",
   attributes: "Logitech MX Master 3S mysz grafitowa 1 szt",
   queries: ["Logitech 910-006559"],
-  similarQuery: "mysz bezprzewodowa",
   ...overrides,
 });
 const valuationOutput = (overrides: object = {}) => ({
   price: [299],
   estimate: [320],
-  similar: [],
   sale: 305,
-  cost: 250,
   reasoning: "Ceneo zgodne z szacunkiem.",
   ...overrides,
 });
@@ -34,7 +31,6 @@ const productOffers: MarketOffers = {
   ceneo: [{ name: "Logitech MX Master 3S Grafitowy", price: 299 }],
   skapiec: [{ name: "Logitech MX Master 3S Grafitowy 910-007501", price: 299, offers: 16 }],
 };
-const similarOffers: MarketOffers = { ceneo: [], skapiec: null };
 
 const setup = (
   outputs: unknown[] = [productOutput(), valuationOutput()],
@@ -46,7 +42,7 @@ const setup = (
   run.mockResolvedValueOnce({ output: outputs[1], usage: valuationUsage });
   const getHtml = page instanceof Error ? vi.fn().mockRejectedValue(page) : vi.fn().mockResolvedValue(page);
   const getDetails = vi.fn().mockReturnValue(details);
-  const getOffers = vi.fn().mockResolvedValueOnce(productOffers).mockResolvedValueOnce(similarOffers);
+  const getOffers = vi.fn().mockResolvedValue(productOffers);
   const logger = fakeSystemLogService();
   const getPlnRates = vi.fn().mockResolvedValue([{ source: { code: "EUR" }, value: 4.25 }]);
   const analyzer = new AmazonDealCheckAnalyzer(
@@ -62,9 +58,9 @@ const setup = (
 
 const ad = buildAd({ asin: "B000TEST01", name: "Logitech MX Master 3S" });
 const prices = [
-  { country: "Niemcy", value: "59.99", currency: "EUR" },
-  { country: "Polska", value: "299.00", currency: "PLN" },
-  { country: "Szwecja", value: "700.00", currency: "SEK" },
+  { value: "59.99", currency: "EUR" },
+  { value: "299.00", currency: "PLN" },
+  { value: "700.00", currency: "SEK" },
 ];
 
 describe("AmazonDealCheckAnalyzer", () => {
@@ -120,18 +116,15 @@ describe("AmazonDealCheckAnalyzer", () => {
     expect(run.mock.calls[0][0]).toContain("Strona produktu Amazon:\nbrak danych");
   });
 
-  it("searches with the cleaned queries and the similar query", async () => {
-    const { analyzer, getOffers } = setup([
-      productOutput({ queries: [" A ", "", "A", "B", "C", "D"], similarQuery: " mysz bezprzewodowa " }),
-      valuationOutput(),
-    ]);
+  it("searches with the cleaned queries", async () => {
+    const { analyzer, getOffers } = setup([productOutput({ queries: [" A ", "", "A", "B", "C", "D"] }), valuationOutput()]);
 
     await analyzer.getAnalysis(ad, prices);
 
-    expect(getOffers.mock.calls).toEqual([[["A", "B", "C"]], [["mysz bezprzewodowa"]]]);
+    expect(getOffers.mock.calls).toEqual([[["A", "B", "C"]]]);
   });
 
-  it("sends the attributes, prices and offers to the valuation stage without the image", async () => {
+  it("sends the attributes and the offers to the valuation stage without the image", async () => {
     const { analyzer, run } = setup();
 
     await analyzer.getAnalysis(ad, prices);
@@ -140,20 +133,11 @@ describe("AmazonDealCheckAnalyzer", () => {
     expect(prompt).toBe(
       [
         "Parametry: Logitech MX Master 3S mysz grafitowa 1 szt",
-        "Ceny:",
-        "Niemcy: 59.99 EUR (254.96 zł)",
-        "Polska: 299.00 PLN",
-        "Szwecja: 700.00 SEK (brak kursu)",
         "Oferty produktu:",
         "Ceneo:",
         "- Logitech MX Master 3S Grafitowy: 299 zł",
         "Skąpiec:",
         "- Logitech MX Master 3S Grafitowy 910-007501: 299 zł (16 ofert)",
-        "Oferty podobnych:",
-        "Ceneo:",
-        "brak wyników",
-        "Skąpiec:",
-        "brak danych",
       ].join("\n")
     );
     expect(systemPrompt).toBe(AMAZON_DEAL_CHECK_VALUATION_PROMPT);
@@ -161,21 +145,40 @@ describe("AmazonDealCheckAnalyzer", () => {
     expect(imageUrl).toBeUndefined();
   });
 
+  it.each([
+    ["the cheapest PLN price", [{ value: "199.00", currency: "PLN" }, ...prices], 199],
+    ["null when no price has a rate", [prices[2]], null],
+  ])("uses %s as the cost", async (_, dealPrices, cost) => {
+    const { analyzer } = setup();
+
+    const analysis = await analyzer.getAnalysis(ad, dealPrices);
+
+    expect(analysis?.output.cost).toBe(cost);
+  });
+
+  it("sends brak wyników and brak danych per site", async () => {
+    const { analyzer, run, getOffers } = setup();
+    getOffers.mockResolvedValue({ ceneo: [], skapiec: null });
+
+    await analyzer.getAnalysis(ad, prices);
+
+    expect(run.mock.calls[1][0]).toContain("Ceneo:\nbrak wyników\nSkąpiec:\nbrak danych");
+  });
+
   it("merges both stage outputs and usages and returns the fetched sources", async () => {
     const { analyzer } = setup();
 
     await expect(analyzer.getAnalysis(ad, prices)).resolves.toEqual({
-      output: { ...productOutput(), ...valuationOutput() },
+      output: { ...productOutput(), ...valuationOutput(), cost: 254.96 },
       usage: { product: productUsage, valuation: valuationUsage },
-      sources: { details: "Tytuł: Logitech MX Master 3S", offers: productOffers, similar: similarOffers },
+      sources: { details: "Tytuł: Logitech MX Master 3S", offers: productOffers },
     });
   });
 
   it.each([
-    ["no queries", { query: "x", similarQuery: "" }],
+    ["no queries", { query: "x" }],
     ["queries not an array", productOutput({ queries: "a" })],
     ["a query not a string", productOutput({ queries: [1] })],
-    ["no similar query", { query: "x", queries: ["a"] }],
     ["no object", "Nie wiem"],
     ["null", null],
   ])("returns undefined and skips the valuation when the product stage returns %s", async (_, invalid) => {

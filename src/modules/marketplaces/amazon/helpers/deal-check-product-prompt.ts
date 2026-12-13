@@ -23,8 +23,7 @@ Zdjęcie (gdy jest), tytuł, ASIN, kategoria, tekst strony produktu Amazona albo
    najwyżej jeden kluczowy parametr (rozmiar, pojemność, model urządzenia, do którego pasuje); bez koloru, liczby sztuk,
    materiału i marki, chyba że marka jest znana i ma własne oferty w Polsce. Bez nazw serwisów, bez słów w obcym języku
    poza nazwami własnymi.
-3. **Podobne.** \`similarQuery\`: typ produktu po polsku + wielkość opakowania i kluczowe parametry, bez marki.
-4. **Listing.** \`query\`: marka, model i wyróżniki, jak w zapytaniach; bez słów ogólnych.
+3. **Listing.** \`query\`: marka, model i wyróżniki, jak w zapytaniach; bez słów ogólnych.
 
 ## Odpowiedź
 
@@ -47,11 +46,7 @@ export const AMAZON_DEAL_CHECK_PRODUCT_SCHEMA = {
       maxItems: 3,
       description: "zapytania do polskich porównywarek cen, od najdokładniejszego; ostatnie to 2-4 słowa: typ produktu i jeden parametr",
     },
-    similarQuery: {
-      type: "string",
-      description: "typ produktu po polsku z wielkością opakowania i kluczowymi parametrami, bez marki",
-    },
   },
-  required: ["query", "attributes", "queries", "similarQuery"],
+  required: ["query", "attributes", "queries"],
   additionalProperties: false,
 };
