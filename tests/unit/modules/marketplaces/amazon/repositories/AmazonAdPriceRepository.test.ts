@@ -21,9 +21,8 @@ const structure = {
   adId: true,
   countryId: true,
   value: true,
-  dispatchFrom: true,
+  amazonDispatch: true,
   createdAt: true,
-  updatedAt: true,
   country: {
     select: {
       tld: true,

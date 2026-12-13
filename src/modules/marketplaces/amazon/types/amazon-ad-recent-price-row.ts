@@ -6,9 +6,8 @@ export interface AmazonAdRecentPriceRow {
   adId: number;
   countryId: number;
   value: Prisma.Decimal;
-  dispatchFrom: string | null;
+  amazonDispatch: number | boolean;
   createdAt: Date;
-  updatedAt: Date;
   tld: string;
   active: boolean | number;
   countryName: string;

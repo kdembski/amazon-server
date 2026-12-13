@@ -66,7 +66,7 @@ describe("AmazonAdController", () => {
   it("update forwards id and prices", async () => {
     const { service, controller } = setup();
     const { response, json } = fakeResponse();
-    const prices = [{ value: 1, adId: 2, countryId: 3, dispatchFrom: "Amazon" }];
+    const prices = [{ value: 1, adId: 2, countryId: 3, amazonDispatch: true }];
 
     await controller.update(
       fakeRequest({ params: { id: "2" }, body: { prices } }),

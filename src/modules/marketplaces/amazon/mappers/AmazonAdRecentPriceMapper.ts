@@ -18,9 +18,8 @@ export class AmazonAdRecentPriceMapper {
       adId: row.adId,
       countryId: row.countryId,
       value: row.value,
-      dispatchFrom: row.dispatchFrom,
+      amazonDispatch: Boolean(row.amazonDispatch),
       createdAt: row.createdAt,
-      updatedAt: row.updatedAt,
       country: {
         tld: row.tld,
         active: Boolean(row.active),

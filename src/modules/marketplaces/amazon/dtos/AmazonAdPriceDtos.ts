@@ -5,7 +5,7 @@ export interface AmazonAdPriceCreateDto {
   value: number;
   adId: number;
   countryId: number;
-  dispatchFrom: string | undefined;
+  amazonDispatch?: boolean;
 }
 
 export type AmazonAdPriceSelectDto = NonNullable<

@@ -113,8 +113,8 @@ export async function seedPrice(
   return prisma.amazonAdPrice.create({
     data: {
       value: 100,
-      dispatchFrom: "Amazon",
-      ...stamps(),
+      amazonDispatch: true,
+      createdAt: FIXED_DATE,
       ...overrides,
       adId,
       countryId,
