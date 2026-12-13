@@ -11,7 +11,7 @@ beforeAll(() => {
 });
 
 describe("/amazon/ads/prices", () => {
-  it("POST / creates, PUT /:id changes the value and DELETE /:id removes the price", async () => {
+  it("POST / creates and DELETE /:id removes the price", async () => {
     const ad = await seedAd();
     const { countryId } = await seedAmazonCountry();
 
@@ -30,9 +30,11 @@ describe("/amazon/ads/prices", () => {
     await request(app)
       .put(`/amazon/ads/prices/${created.body.id}`)
       .send({ value: 49.5, adId: ad.id, countryId })
-      .expect(200);
-    const updated = await prisma.amazonAdPrice.findUniqueOrThrow({ where: { id: created.body.id } });
-    expect(updated.value.toString()).toBe("49.5");
+      .expect(404);
+    await request(app)
+      .patch(`/amazon/ads/prices/${created.body.id}`)
+      .send({ value: 49.5 })
+      .expect(404);
 
     await request(app).delete(`/amazon/ads/prices/${created.body.id}`).expect(200);
     expect(await prisma.amazonAdPrice.count()).toBe(0);

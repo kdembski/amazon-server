@@ -71,19 +71,14 @@ describe("AmazonAdPriceRepository", () => {
     expect(mapper.toCountryGroups).toHaveBeenCalledWith(rows);
   });
 
-  it("create, update and delete delegate to prisma", async () => {
+  it("create and delete delegate to prisma", async () => {
     const { repository, delegate } = setup();
     const data = { value: 1 } as Prisma.AmazonAdPriceCreateInput;
 
     await repository.create(data);
-    await repository.update(3, { value: 2 });
     await repository.delete(4);
 
     expect(delegate.create).toHaveBeenCalledWith({ data });
-    expect(delegate.update).toHaveBeenCalledWith({
-      where: { id: 3 },
-      data: { value: 2 },
-    });
     expect(delegate.delete).toHaveBeenCalledWith({ where: { id: 4 } });
   });
 

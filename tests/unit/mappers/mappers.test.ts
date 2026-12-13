@@ -10,7 +10,6 @@ import { AmazonAdCreateMapper } from "@/modules/marketplaces/amazon/mappers/Amaz
 import { AmazonAdUpdateMapper } from "@/modules/marketplaces/amazon/mappers/AmazonAdUpdateMapper";
 import { AmazonAdPriceCreateMapper } from "@/modules/marketplaces/amazon/mappers/AmazonAdPriceCreateMapper";
 import { AmazonAdMissingCreateMapper } from "@/modules/marketplaces/amazon/mappers/AmazonAdMissingCreateMapper";
-import { AmazonAdPriceUpdateMapper } from "@/modules/marketplaces/amazon/mappers/AmazonAdPriceUpdateMapper";
 import { AmazonAdListingPriceMapper } from "@/modules/marketplaces/amazon/mappers/AmazonAdListingPriceMapper";
 import { AmazonAdRecentPriceMapper } from "@/modules/marketplaces/amazon/mappers/AmazonAdRecentPriceMapper";
 import { AmazonAdPriceSelectDto } from "@/modules/marketplaces/amazon/dtos/AmazonAdPriceDtos";
@@ -294,12 +293,6 @@ describe("update mappers", () => {
       map: (dto: any) => new AmazonAdUpdateMapper().toUpdateInput(dto),
       dto: { categoryId: 1, name: "Drill", image: "img", prices: [] },
       expected: { name: "Drill", image: "img", updatedAt: NOW },
-    },
-    {
-      name: "AmazonAdPriceUpdateMapper",
-      map: (dto: any) => new AmazonAdPriceUpdateMapper().toUpdateInput(dto),
-      dto: { value: 1.5, countryId: 1, adId: 2 },
-      expected: { value: 1.5, updatedAt: NOW },
     },
     {
       name: "AmazonCountryUpdateMapper",

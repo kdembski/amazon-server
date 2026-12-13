@@ -9,7 +9,6 @@ const setup = () => {
     getComparisonByAd: vi.fn().mockResolvedValue([]),
     create: vi.fn().mockResolvedValue({}),
     createMany: vi.fn().mockResolvedValue(1),
-    update: vi.fn().mockResolvedValue({}),
     delete: vi.fn().mockResolvedValue({}),
     deleteOlderThan: vi.fn().mockResolvedValue(3),
   };
@@ -34,7 +33,7 @@ describe("AmazonAdPriceService", () => {
     expect(repository.deleteOlderThan).toHaveBeenCalledWith(date);
   });
 
-  it("wires creatable, updatable and deletable to the repository", async () => {
+  it("wires creatable and deletable to the repository", async () => {
     const { service, repository } = setup();
 
     await service.creatable.create({
@@ -43,7 +42,6 @@ describe("AmazonAdPriceService", () => {
       countryId: 2,
       dispatchFrom: "Amazon",
     });
-    await service.updatable.update(7, { value: 6, adId: 1, countryId: 2 });
     await service.deletable.delete(9);
 
     expect(repository.create).toHaveBeenCalledWith(
@@ -53,10 +51,6 @@ describe("AmazonAdPriceService", () => {
         country: { connect: { countryId: 2 } },
         createdAt: expect.any(Date),
       })
-    );
-    expect(repository.update).toHaveBeenCalledWith(
-      7,
-      expect.objectContaining({ value: 6, updatedAt: expect.any(Date) })
     );
     expect(repository.delete).toHaveBeenCalledWith(9);
   });

@@ -88,10 +88,6 @@ export class AmazonAdPriceRepository {
     return count;
   }
 
-  update(id: number, data: Prisma.AmazonAdPriceUpdateInput) {
-    return this.delegate.update({ where: { id }, data });
-  }
-
   delete(id: number) {
     return this.delegate.delete({ where: { id } });
   }

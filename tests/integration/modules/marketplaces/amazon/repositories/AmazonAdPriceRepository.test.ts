@@ -97,12 +97,9 @@ describe("AmazonAdPriceRepository (MySQL)", () => {
     expect((await repository.getById(rounded.id))?.value.toString()).toBe("10.01");
   });
 
-  it("getById returns null for a missing id and update/delete work", async () => {
+  it("getById returns null for a missing id and delete work", async () => {
     expect(await repository.getById(999)).toBeNull();
     const price = await seedPrice({ value: 5 });
-
-    await repository.update(price.id, { value: 7.5 });
-    expect((await repository.getById(price.id))?.value.toString()).toBe("7.5");
 
     await repository.delete(price.id);
     expect(await prisma.amazonAdPrice.count()).toBe(0);
