@@ -9,7 +9,6 @@ const setup = () => {
     getComparisonByAd: vi.fn().mockResolvedValue([]),
     create: vi.fn().mockResolvedValue({}),
     createMany: vi.fn().mockResolvedValue(1),
-    update: vi.fn().mockResolvedValue({}),
     delete: vi.fn().mockResolvedValue({}),
     deleteOlderThan: vi.fn().mockResolvedValue(3),
   };
@@ -34,16 +33,15 @@ describe("AmazonAdPriceService", () => {
     expect(repository.deleteOlderThan).toHaveBeenCalledWith(date);
   });
 
-  it("wires creatable, updatable and deletable to the repository", async () => {
+  it("wires creatable and deletable to the repository", async () => {
     const { service, repository } = setup();
 
     await service.creatable.create({
       value: 5,
       adId: 1,
       countryId: 2,
-      dispatchFrom: "Amazon",
+      shippedByAmazon: true,
     });
-    await service.updatable.update(7, { value: 6, adId: 1, countryId: 2 });
     await service.deletable.delete(9);
 
     expect(repository.create).toHaveBeenCalledWith(
@@ -54,17 +52,13 @@ describe("AmazonAdPriceService", () => {
         createdAt: expect.any(Date),
       })
     );
-    expect(repository.update).toHaveBeenCalledWith(
-      7,
-      expect.objectContaining({ value: 6, updatedAt: expect.any(Date) })
-    );
     expect(repository.delete).toHaveBeenCalledWith(9);
   });
 
   it("maps the prices for createMany", async () => {
     const { service, repository } = setup();
 
-    await service.createMany([{ value: 5, adId: 1, countryId: 2, dispatchFrom: "Amazon" }]);
+    await service.createMany([{ value: 5, adId: 1, countryId: 2, shippedByAmazon: true }]);
 
     expect(repository.createMany).toHaveBeenCalledWith([
       expect.objectContaining({ value: 5, adId: 1, countryId: 2, createdAt: expect.any(Date) }),
@@ -73,7 +67,7 @@ describe("AmazonAdPriceService", () => {
 });
 
 describe("AmazonAdPriceService.store", () => {
-  const price = (adId: number, countryId = 1) => ({ value: 1, adId, countryId, dispatchFrom: "Amazon" });
+  const price = (adId: number, countryId = 1) => ({ value: 1, adId, countryId, shippedByAmazon: true });
 
   it("stores all prices with one INSERT", async () => {
     const { service, repository } = setup();

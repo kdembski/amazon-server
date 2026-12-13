@@ -12,8 +12,7 @@ export class AmazonAdPriceCreateMapper
   toCreateInput(dto: AmazonAdPriceCreateDto) {
     return {
       value: dto.value,
-      // AmazonAdPrice.dispatchFrom is VARCHAR(63)
-      dispatchFrom: dto.dispatchFrom?.slice(0, 63),
+      shippedByAmazon: dto.shippedByAmazon === true,
       country: {
         connect: { countryId: dto.countryId },
       },
@@ -21,18 +20,16 @@ export class AmazonAdPriceCreateMapper
         connect: { id: dto.adId },
       },
       createdAt: new Date(Date.now()),
-      updatedAt: new Date(Date.now()),
     };
   }
 
   toCreateManyInput(dto: AmazonAdPriceCreateDto): Prisma.AmazonAdPriceCreateManyInput {
     return {
       value: dto.value,
-      dispatchFrom: dto.dispatchFrom?.slice(0, 63),
+      shippedByAmazon: dto.shippedByAmazon === true,
       countryId: dto.countryId,
       adId: dto.adId,
       createdAt: new Date(Date.now()),
-      updatedAt: new Date(Date.now()),
     };
   }
 }

@@ -134,7 +134,7 @@ describe("AmazonAdService.createMany", () => {
 });
 
 describe("AmazonAdService.applyBatch with an idempotency key", () => {
-  const price = { value: 1, adId: 1, countryId: 1, dispatchFrom: "Amazon" };
+  const price = { value: 1, adId: 1, countryId: 1, shippedByAmazon: true };
   const batch = { prices: [{ id: 1, prices: [price] }], deleted: [5] };
 
   const setupBatch = () => {
@@ -203,7 +203,7 @@ describe("AmazonAdService.applyBatch anomaly checks", () => {
     });
     const recent = ids.map(() => deferred<never[]>());
     ids.forEach((_id, i) => priceService.getComparisonByAd.mockReturnValueOnce(recent[i].promise));
-    const price = (adId: number) => ({ value: 1, adId, countryId: 1, dispatchFrom: "Amazon" });
+    const price = (adId: number) => ({ value: 1, adId, countryId: 1, shippedByAmazon: true });
 
     await service.applyBatch({
       prices: ids.map((id) => ({ id, prices: [price(id)] })),
@@ -242,7 +242,7 @@ describe("AmazonAdService.applyBatch", () => {
     value: 1,
     adId,
     countryId,
-    dispatchFrom: "Amazon",
+    shippedByAmazon: true,
   });
 
   const setupBatch = (adIds: number[]) => {
@@ -367,8 +367,8 @@ describe("AmazonAdService.updatePrices", () => {
     const ad = buildAd({ id: 9, asin: "B0SCRAPED" });
     repository.getById.mockResolvedValue(ad);
     const dtos = [
-      { value: 1, adId: 9, countryId: 1, dispatchFrom: "Amazon" },
-      { value: 2, adId: 9, countryId: 2, dispatchFrom: "Amazon" },
+      { value: 1, adId: 9, countryId: 1, shippedByAmazon: true },
+      { value: 2, adId: 9, countryId: 2, shippedByAmazon: true },
     ];
 
     await service.updatePrices(9, dtos);
@@ -395,7 +395,7 @@ describe("AmazonAdService.updatePrices", () => {
     priceService.getComparisonByAd.mockResolvedValue(countryPrices);
 
     await service.updatePrices(9, [
-      { value: 1, adId: 9, countryId: 1, dispatchFrom: "Amazon" },
+      { value: 1, adId: 9, countryId: 1, shippedByAmazon: true },
     ]);
 
     await vi.waitFor(() => expect(anomalyManager.check).toHaveBeenCalled());
@@ -412,7 +412,7 @@ describe("AmazonAdService.updatePrices", () => {
     priceService.getComparisonByAd.mockRejectedValue(error);
 
     await service.updatePrices(9, [
-      { value: 1, adId: 9, countryId: 3, dispatchFrom: "Amazon" },
+      { value: 1, adId: 9, countryId: 3, shippedByAmazon: true },
     ]);
 
     await vi.waitFor(() =>
@@ -430,7 +430,7 @@ describe("AmazonAdService.updatePrices", () => {
 
     await expect(
       service.updatePrices(1, [
-        { value: 1, adId: 1, countryId: 1, dispatchFrom: "Amazon" },
+        { value: 1, adId: 1, countryId: 1, shippedByAmazon: true },
       ])
     ).rejects.toThrow("No AmazonAd found");
 

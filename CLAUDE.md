@@ -39,7 +39,7 @@ npm run test:integration  # tests/integration, needs Docker running
 - Error messages in English.
 - Methods that read and return data start with `get`.
 - Prisma models in `prisma/schema/<module>.prisma`; `generator`, `datasource`, shared enums in `main.prisma`.
-- Set `createdAt`/`updatedAt` in mappers. No Prisma migrations or column defaults.
+- Set `createdAt`/`updatedAt` in mappers (`AmazonAdPrice` has only `createdAt`). No Prisma migrations or column defaults.
 - Env vars only from the runtime environment, never `.env` files.
 
 ## Architecture
@@ -66,6 +66,7 @@ npm run test:integration  # tests/integration, needs Docker running
 - Controllers answer via `respond()`; throw `HttpError(status, message)` for 4xx.
 - Exclusion rules: syntax in `ExclusionRuleParser`, matching in JS (`ScopedExclusionRuleMatcher`), not SQL (skill
   `exclusion-rules`).
+- Never run `prisma db push` against production; production `AmazonAdPrice` has no `countryId` foreign key.
 - Never delete `AmazonCountry` rows; set `scraped = false`.
 - Deal checks (`dealCheck` rules): two `claude -p` stages (product, valuation) only through `ClaudeCliService`, without
   tools; pages are fetched by the server (`AmazonDealCheckAnalyzer`, `MarketResearchService`).

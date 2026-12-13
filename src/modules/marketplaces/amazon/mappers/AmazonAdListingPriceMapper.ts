@@ -31,7 +31,7 @@ export class AmazonAdListingPriceMapper {
       value: price.value,
       createdAt: price.createdAt,
       scraped,
-      reportable: scraped && price.dispatchFrom === "Amazon",
+      reportable: scraped && price.shippedByAmazon,
       url: `https://www.amazon.${tld}/dp/${asin}`,
       country: { id, name, code, active, currencyId, currencyCode: currency.code },
     };

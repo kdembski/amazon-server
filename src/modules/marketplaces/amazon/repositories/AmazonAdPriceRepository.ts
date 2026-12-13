@@ -14,9 +14,8 @@ export class AmazonAdPriceRepository {
     adId: true,
     countryId: true,
     value: true,
-    dispatchFrom: true,
+    shippedByAmazon: true,
     createdAt: true,
-    updatedAt: true,
     country: {
       select: {
         tld: true,
@@ -56,7 +55,7 @@ export class AmazonAdPriceRepository {
   // entry of the (adId, countryId, createdAt) or (adId, countryId, value, createdAt) index.
   async getComparisonByAd(adId: number) {
     const rows = await this.prisma.$queryRaw<AmazonAdRecentPriceRow[]>`
-      SELECT p.id, p.adId, p.countryId, p.value, p.dispatchFrom, p.createdAt, p.updatedAt,
+      SELECT p.id, p.adId, p.countryId, p.value, p.shippedByAmazon, p.createdAt,
         ac.tld, ac.active, c.name AS countryName, c.code AS countryCode, c.currencyId,
         cu.name AS currencyName, cu.code AS currencyCode, cu.symbol AS currencySymbol,
         cu.createdAt AS currencyCreatedAt, cu.updatedAt AS currencyUpdatedAt
@@ -64,11 +63,11 @@ export class AmazonAdPriceRepository {
       JOIN Country c ON c.id = ac.countryId
       JOIN Currency cu ON cu.id = c.currencyId
       CROSS JOIN LATERAL (
-        (SELECT id, adId, countryId, value, dispatchFrom, createdAt, updatedAt FROM AmazonAdPrice
+        (SELECT id, adId, countryId, value, shippedByAmazon, createdAt FROM AmazonAdPrice
           WHERE adId = ${adId} AND countryId = ac.countryId
           ORDER BY createdAt DESC LIMIT 1)
         UNION ALL
-        (SELECT id, adId, countryId, value, dispatchFrom, createdAt, updatedAt FROM AmazonAdPrice
+        (SELECT id, adId, countryId, value, shippedByAmazon, createdAt FROM AmazonAdPrice
           WHERE adId = ${adId} AND countryId = ac.countryId
             AND createdAt < (
               SELECT MAX(createdAt) FROM AmazonAdPrice WHERE adId = ${adId} AND countryId = ac.countryId
@@ -86,10 +85,6 @@ export class AmazonAdPriceRepository {
   async createMany(data: Prisma.AmazonAdPriceCreateManyInput[]) {
     const { count } = await this.delegate.createMany({ data });
     return count;
-  }
-
-  update(id: number, data: Prisma.AmazonAdPriceUpdateInput) {
-    return this.delegate.update({ where: { id }, data });
   }
 
   delete(id: number) {

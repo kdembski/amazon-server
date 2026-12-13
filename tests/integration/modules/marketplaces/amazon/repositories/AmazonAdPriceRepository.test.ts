@@ -16,18 +16,18 @@ describe("AmazonAdPriceRepository (MySQL)", () => {
     await seedAmazonCountry({ countryId: pl.id, tld: "pl", active: false });
     await seedAmazonCountry({ countryId: de.id });
     await seedAmazonCountry({ countryId: se.id });
-    const rows: [number, number, number, string | null][] = [
-      [se.id, 30, 1, "Amazon"],
-      [pl.id, 50, 1, "Amazon"],
-      [pl.id, 5, 2, null],
-      [de.id, 20, 3, "Amazon"],
-      [pl.id, 40, 3, "Amazon"],
-      [pl.id, 60, 4, "Amazon"],
-      [de.id, 21, 5, "Amazon"],
-      [pl.id, 45, 6, "Amazon"],
+    const rows: [number, number, number, boolean][] = [
+      [se.id, 30, 1, true],
+      [pl.id, 50, 1, true],
+      [pl.id, 5, 2, false],
+      [de.id, 20, 3, true],
+      [pl.id, 40, 3, true],
+      [pl.id, 60, 4, true],
+      [de.id, 21, 5, true],
+      [pl.id, 45, 6, true],
     ];
-    for (const [countryId, value, at, dispatchFrom] of rows) {
-      await seedPrice({ adId: ad.id, countryId, value, dispatchFrom, createdAt: minute(at) });
+    for (const [countryId, value, at, shippedByAmazon] of rows) {
+      await seedPrice({ adId: ad.id, countryId, value, shippedByAmazon, createdAt: minute(at) });
     }
 
     const groups = await repository.getComparisonByAd(ad.id);
@@ -97,12 +97,9 @@ describe("AmazonAdPriceRepository (MySQL)", () => {
     expect((await repository.getById(rounded.id))?.value.toString()).toBe("10.01");
   });
 
-  it("getById returns null for a missing id and update/delete work", async () => {
+  it("getById returns null for a missing id and delete work", async () => {
     expect(await repository.getById(999)).toBeNull();
     const price = await seedPrice({ value: 5 });
-
-    await repository.update(price.id, { value: 7.5 });
-    expect((await repository.getById(price.id))?.value.toString()).toBe("7.5");
 
     await repository.delete(price.id);
     expect(await prisma.amazonAdPrice.count()).toBe(0);
@@ -111,7 +108,7 @@ describe("AmazonAdPriceRepository (MySQL)", () => {
   it("createMany stores all prices, or none when a row is invalid", async () => {
     const ad = await seedAd();
     const { countryId } = await seedAmazonCountry();
-    const price = { adId: ad.id, countryId, value: 5, createdAt: FIXED_DATE, updatedAt: FIXED_DATE };
+    const price = { adId: ad.id, countryId, value: 5, shippedByAmazon: true, createdAt: FIXED_DATE };
 
     expect(await repository.createMany([price, { ...price, value: 6 }])).toBe(2);
     await expect(

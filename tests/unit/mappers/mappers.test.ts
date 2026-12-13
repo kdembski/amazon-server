@@ -10,7 +10,6 @@ import { AmazonAdCreateMapper } from "@/modules/marketplaces/amazon/mappers/Amaz
 import { AmazonAdUpdateMapper } from "@/modules/marketplaces/amazon/mappers/AmazonAdUpdateMapper";
 import { AmazonAdPriceCreateMapper } from "@/modules/marketplaces/amazon/mappers/AmazonAdPriceCreateMapper";
 import { AmazonAdMissingCreateMapper } from "@/modules/marketplaces/amazon/mappers/AmazonAdMissingCreateMapper";
-import { AmazonAdPriceUpdateMapper } from "@/modules/marketplaces/amazon/mappers/AmazonAdPriceUpdateMapper";
 import { AmazonAdListingPriceMapper } from "@/modules/marketplaces/amazon/mappers/AmazonAdListingPriceMapper";
 import { AmazonAdRecentPriceMapper } from "@/modules/marketplaces/amazon/mappers/AmazonAdRecentPriceMapper";
 import { AmazonAdPriceSelectDto } from "@/modules/marketplaces/amazon/dtos/AmazonAdPriceDtos";
@@ -111,40 +110,13 @@ describe("create mappers", () => {
     {
       name: "AmazonAdPriceCreateMapper",
       map: (dto: any) => new AmazonAdPriceCreateMapper().toCreateInput(dto),
-      dto: { value: 9.99, adId: 3, countryId: 4, dispatchFrom: "Amazon" },
+      dto: { value: 9.99, adId: 3, countryId: 4, shippedByAmazon: true },
       expected: {
         value: 9.99,
-        dispatchFrom: "Amazon",
+        shippedByAmazon: true,
         country: { connect: { countryId: 4 } },
         ad: { connect: { id: 3 } },
         createdAt: NOW,
-        updatedAt: NOW,
-      },
-    },
-    {
-      name: "AmazonAdPriceCreateMapper (long dispatchFrom)",
-      map: (dto: any) => new AmazonAdPriceCreateMapper().toCreateInput(dto),
-      dto: { value: 9.99, adId: 3, countryId: 4, dispatchFrom: "a".repeat(100) },
-      expected: {
-        value: 9.99,
-        dispatchFrom: "a".repeat(63),
-        country: { connect: { countryId: 4 } },
-        ad: { connect: { id: 3 } },
-        createdAt: NOW,
-        updatedAt: NOW,
-      },
-    },
-    {
-      name: "AmazonAdPriceCreateMapper (many)",
-      map: (dto: any) => new AmazonAdPriceCreateMapper().toCreateManyInput(dto),
-      dto: { value: 9.99, adId: 3, countryId: 4, dispatchFrom: "a".repeat(100) },
-      expected: {
-        value: 9.99,
-        dispatchFrom: "a".repeat(63),
-        countryId: 4,
-        adId: 3,
-        createdAt: NOW,
-        updatedAt: NOW,
       },
     },
     {
@@ -296,12 +268,6 @@ describe("update mappers", () => {
       expected: { name: "Drill", image: "img", updatedAt: NOW },
     },
     {
-      name: "AmazonAdPriceUpdateMapper",
-      map: (dto: any) => new AmazonAdPriceUpdateMapper().toUpdateInput(dto),
-      dto: { value: 1.5, countryId: 1, adId: 2 },
-      expected: { value: 1.5, updatedAt: NOW },
-    },
-    {
       name: "AmazonCountryUpdateMapper",
       map: (dto: any) => new AmazonCountryUpdateMapper().toUpdateInput(dto),
       dto: { tld: "com.be", scraped: false, active: false },
@@ -342,6 +308,45 @@ describe("update mappers", () => {
   });
 });
 
+describe("AmazonAdPriceCreateMapper shippedByAmazon", () => {
+  const cases: [object, boolean][] = [
+    [{ shippedByAmazon: true }, true],
+    [{ shippedByAmazon: false }, false],
+    [{}, false],
+    [{ shippedByAmazon: "true" }, false],
+    [{ shippedByAmazon: 1 }, false],
+  ];
+
+  it.each(cases)("toCreateManyInput maps %o to %s", (extra, expected) => {
+    const input = new AmazonAdPriceCreateMapper().toCreateManyInput({
+      value: 5,
+      adId: 1,
+      countryId: 2,
+      ...extra,
+    } as any);
+
+    expect(input).toStrictEqual({
+      value: 5,
+      adId: 1,
+      countryId: 2,
+      shippedByAmazon: expected,
+      createdAt: NOW,
+    });
+  });
+
+  it.each(cases)("toCreateInput maps %o to %s", (extra, expected) => {
+    const input = new AmazonAdPriceCreateMapper().toCreateInput({
+      value: 5,
+      adId: 1,
+      countryId: 2,
+      ...extra,
+    } as any);
+
+    expect(input).toMatchObject({ shippedByAmazon: expected });
+    expect(input).not.toHaveProperty("updatedAt");
+  });
+});
+
 // A row of AmazonAdPriceRepository.getComparisonByAd; MySQL returns `active` as 0/1
 const toRecentPriceRow = ({
   country: { tld, active, country },
@@ -351,6 +356,7 @@ const toRecentPriceRow = ({
     ...price,
     tld,
     active: Number(active),
+    shippedByAmazon: Number(price.shippedByAmazon),
     countryName: country.name,
     countryCode: country.code,
     currencyId: country.currencyId,
@@ -367,7 +373,7 @@ describe("AmazonAdRecentPriceMapper", () => {
     const pl = buildPriceCountry({ id: 1 });
     const de = buildPriceCountry({ id: 2, active: false });
     const pl1 = buildPrice({ country: pl });
-    const de1 = buildPrice({ country: de, dispatchFrom: null });
+    const de1 = buildPrice({ country: de, shippedByAmazon: false });
     const pl2 = buildPrice({ country: pl });
 
     const groups = new AmazonAdRecentPriceMapper().toCountryGroups(
@@ -375,6 +381,7 @@ describe("AmazonAdRecentPriceMapper", () => {
     );
 
     expect(groups).toEqual([[pl1, pl2], [de1]]);
+    expect(groups[0][0]).not.toHaveProperty("updatedAt");
   });
 
   it("returns no groups without rows", () => {
@@ -385,7 +392,7 @@ describe("AmazonAdRecentPriceMapper", () => {
 describe("AmazonAdListingPriceMapper", () => {
   const mapper = new AmazonAdListingPriceMapper();
 
-  it("marks only Amazon-dispatched prices of scraped countries as reportable", () => {
+  it("marks only shippedByAmazon prices of scraped countries as reportable", () => {
     const pl = buildPriceCountry({ id: 1 });
     const de = buildPriceCountry({ id: 2 });
     const se = buildPriceCountry({ id: 3 });
@@ -393,11 +400,11 @@ describe("AmazonAdListingPriceMapper", () => {
       "B0X",
       [
         [
-          buildPrice({ country: pl, dispatchFrom: "Amazon" }),
-          buildPrice({ country: pl, dispatchFrom: "Seller" }),
+          buildPrice({ country: pl, shippedByAmazon: true }),
+          buildPrice({ country: pl, shippedByAmazon: false }),
         ],
-        [buildPrice({ country: de, dispatchFrom: null })],
-        [buildPrice({ country: se, dispatchFrom: "Amazon" })],
+        [buildPrice({ country: de, shippedByAmazon: false })],
+        [buildPrice({ country: se, shippedByAmazon: true })],
       ],
       [1, 2]
     );

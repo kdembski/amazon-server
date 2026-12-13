@@ -74,7 +74,7 @@ describe("PUT /amazon/ads/:id", () => {
 
     await request(app)
       .put(`/amazon/ads/${ad.id}`)
-      .send({ prices: [{ adId: ad.id, countryId, value: 40, dispatchFrom: "Amazon" }] })
+      .send({ prices: [{ adId: ad.id, countryId, value: 40, shippedByAmazon: true }] })
       .expect(200);
 
     expect(await prisma.amazonAdPrice.count({ where: { adId: ad.id } })).toBe(2);
@@ -101,7 +101,7 @@ describe("POST /amazon/ads/batch", () => {
         prices: [
           {
             id: scraped.id,
-            prices: [{ adId: scraped.id, countryId, value: 40, dispatchFrom: "Amazon" }],
+            prices: [{ adId: scraped.id, countryId, value: 40, shippedByAmazon: true }],
           },
         ],
         deleted: [gone.id],
@@ -133,7 +133,7 @@ describe("POST /amazon/ads/batch", () => {
       prices: [
         {
           id: scraped.id,
-          prices: [{ adId: scraped.id, countryId, value: 40, dispatchFrom: "Amazon" }],
+          prices: [{ adId: scraped.id, countryId, value: 40, shippedByAmazon: true }],
         },
       ],
       deleted: [],
@@ -161,7 +161,7 @@ describe("POST /amazon/ads/batch", () => {
         adId: ad.id,
         countryId,
         value: 40,
-        dispatchFrom: "Amazon",
+        shippedByAmazon: true,
       })),
     }));
     expect(JSON.stringify({ prices, deleted: [] }).length).toBeGreaterThan(100 * 1024);

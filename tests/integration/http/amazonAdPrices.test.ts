@@ -11,28 +11,30 @@ beforeAll(() => {
 });
 
 describe("/amazon/ads/prices", () => {
-  it("POST / creates, PUT /:id changes the value and DELETE /:id removes the price", async () => {
+  it("POST / creates and DELETE /:id removes the price", async () => {
     const ad = await seedAd();
     const { countryId } = await seedAmazonCountry();
 
     const created = await request(app)
       .post("/amazon/ads/prices")
-      .send({ adId: ad.id, countryId, value: 99.99, dispatchFrom: "Amazon" })
+      .send({ adId: ad.id, countryId, value: 99.99, shippedByAmazon: true })
       .expect(200);
     // Decimal serialises to a string in JSON.
     expect(created.body).toMatchObject({
       adId: ad.id,
       countryId,
       value: "99.99",
-      dispatchFrom: "Amazon",
+      shippedByAmazon: true,
     });
 
     await request(app)
       .put(`/amazon/ads/prices/${created.body.id}`)
       .send({ value: 49.5, adId: ad.id, countryId })
-      .expect(200);
-    const updated = await prisma.amazonAdPrice.findUniqueOrThrow({ where: { id: created.body.id } });
-    expect(updated.value.toString()).toBe("49.5");
+      .expect(404);
+    await request(app)
+      .patch(`/amazon/ads/prices/${created.body.id}`)
+      .send({ value: 49.5 })
+      .expect(404);
 
     await request(app).delete(`/amazon/ads/prices/${created.body.id}`).expect(200);
     expect(await prisma.amazonAdPrice.count()).toBe(0);
@@ -43,7 +45,7 @@ describe("/amazon/ads/prices", () => {
 
     const res = await request(app)
       .post("/amazon/ads/prices")
-      .send({ adId: ad.id, countryId: 999, value: 1, dispatchFrom: "Amazon" })
+      .send({ adId: ad.id, countryId: 999, value: 1, shippedByAmazon: true })
       .expect(500);
 
     expect(res.text).toContain("P2025");
