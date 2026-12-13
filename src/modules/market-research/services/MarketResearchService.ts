@@ -1,3 +1,4 @@
+import { CeneoFetcher } from "@/modules/market-research/services/CeneoFetcher";
 import { CeneoSearchParser } from "@/modules/market-research/services/CeneoSearchParser";
 import { SkapiecSearchParser } from "@/modules/market-research/services/SkapiecSearchParser";
 import { MarketOffer, MarketOffers } from "@/modules/market-research/types/market-offer";
@@ -7,34 +8,34 @@ import { SystemLogService } from "@/shared/logging/services/SystemLogService";
 interface Site {
   name: string;
   getUrl(query: string): string;
+  fetcher: { getHtml(url: string): Promise<string> };
   parser: { getOffers(html: string): MarketOffer[] };
-  isBlocked?(html: string): boolean;
 }
 
 // Searches Polish price comparison sites for consumer prices in PLN.
 export class MarketResearchService {
-  private fetcher;
   private logger;
   private ceneo: Site;
   private skapiec: Site;
 
   constructor(
     fetcher = new BrowserFetcher(),
+    ceneoFetcher = new CeneoFetcher(),
     ceneoParser = new CeneoSearchParser(),
     skapiecParser = new SkapiecSearchParser(),
     logger = SystemLogService.getInstance()
   ) {
-    this.fetcher = fetcher;
     this.logger = logger;
     this.ceneo = {
       name: "Ceneo",
       getUrl: (query) => `https://www.ceneo.pl/;szukaj-${query}`,
+      fetcher: ceneoFetcher,
       parser: ceneoParser,
-      isBlocked: (html) => ceneoParser.isBlocked(html),
     };
     this.skapiec = {
       name: "Skąpiec",
       getUrl: (query) => `https://www.skapiec.pl/szukaj?query=${query}`,
+      fetcher,
       parser: skapiecParser,
     };
   }
@@ -52,7 +53,7 @@ export class MarketResearchService {
     let failures = 0;
     for (const query of queries) {
       try {
-        const html = await this.fetcher.getHtml(site.getUrl(this.encode(query)), site.isBlocked);
+        const html = await site.fetcher.getHtml(site.getUrl(this.encode(query)));
         const offers = site.parser.getOffers(html);
         if (offers.length) return offers;
       } catch (error) {
