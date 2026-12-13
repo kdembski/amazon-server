@@ -356,6 +356,7 @@ const toRecentPriceRow = ({
     ...price,
     tld,
     active: Number(active),
+    amazonDispatch: Number(price.amazonDispatch),
     countryName: country.name,
     countryCode: country.code,
     currencyId: country.currencyId,
