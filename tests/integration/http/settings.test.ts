@@ -94,8 +94,8 @@ describe("/settings", () => {
       .put(`/amazon/ads/${ad.id}`)
       .send({
         prices: [
-          { adId: ad.id, countryId: de.countryId, value: 20, amazonDispatch: true },
-          { adId: ad.id, countryId: fr.countryId, value: 40, amazonDispatch: true },
+          { adId: ad.id, countryId: de.countryId, value: 20, shippedByAmazon: true },
+          { adId: ad.id, countryId: fr.countryId, value: 40, shippedByAmazon: true },
         ],
       })
       .expect(200);
@@ -124,7 +124,7 @@ describe("/settings", () => {
 
     await request(app)
       .put(`/amazon/ads/${ad.id}`)
-      .send({ prices: [{ adId: ad.id, countryId, value: 70, amazonDispatch: true }] })
+      .send({ prices: [{ adId: ad.id, countryId, value: 70, shippedByAmazon: true }] })
       .expect(200);
 
     await vi.waitFor(() => expect(messagesSentToToken(discordChannelToken(2))).toHaveLength(1));
@@ -139,7 +139,7 @@ describe("/settings", () => {
 
     await request(app)
       .put(`/amazon/ads/${ad.id}`)
-      .send({ prices: [{ adId: ad.id, countryId, value: 10, amazonDispatch: true }] })
+      .send({ prices: [{ adId: ad.id, countryId, value: 10, shippedByAmazon: true }] })
       .expect(200);
 
     await vi.waitFor(async () => {

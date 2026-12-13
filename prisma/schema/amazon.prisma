@@ -33,7 +33,7 @@ model AmazonAdPrice {
   adId         Int
   countryId    Int
   value        Decimal  @db.Decimal(9, 2)
-  amazonDispatch Boolean
+  shippedByAmazon Boolean
   createdAt    DateTime @db.Timestamp(2)
   ad           AmazonAd      @relation(fields: [adId], references: [id], onDelete: Cascade, map: "amazon_ad_price_ad_id_fk")
   country      AmazonCountry @relation(fields: [countryId], references: [countryId], onDelete: Cascade, map: "amazon_ad_price_amazon_country_id_fk")

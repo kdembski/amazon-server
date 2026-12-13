@@ -99,7 +99,7 @@ export const buildPrice = (
     adId: 1,
     countryId: resolvedCountry.country.id,
     value: new Decimal(value ?? 100),
-    amazonDispatch: true,
+    shippedByAmazon: true,
     createdAt: FIXED_DATE,
     country: resolvedCountry,
     ...rest,

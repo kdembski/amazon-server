@@ -51,7 +51,7 @@ describe("AmazonAdService (MySQL)", () => {
       await seedPrice({ adId: ad.id, countryId, value: 100, createdAt: new Date(Date.now() - 3_600_000) });
 
       await service.updatePrices(ad.id, [
-        { adId: ad.id, countryId, value: 40, amazonDispatch: true },
+        { adId: ad.id, countryId, value: 40, shippedByAmazon: true },
       ]);
 
       expect(await prisma.amazonAdPrice.count({ where: { adId: ad.id } })).toBe(2);
@@ -77,8 +77,8 @@ describe("AmazonAdService (MySQL)", () => {
       const { countryId } = await seedAmazonCountry();
 
       await service.updatePrices(ad.id, [
-        { adId: ad.id, countryId, value: 40, amazonDispatch: true },
-        { adId: ad.id, countryId: 999, value: 50, amazonDispatch: true },
+        { adId: ad.id, countryId, value: 40, shippedByAmazon: true },
+        { adId: ad.id, countryId: 999, value: 50, shippedByAmazon: true },
       ]);
 
       const prices = await prisma.amazonAdPrice.findMany({ where: { adId: ad.id } });
@@ -102,10 +102,10 @@ describe("AmazonAdService (MySQL)", () => {
       const gb = await seedMarket({ countryCode: "gb", currencyCode: "GBP", rateToPln: 5 });
 
       await service.updatePrices(ad.id, [
-        { adId: ad.id, countryId: pl.country.id, value: 1000, amazonDispatch: true },
-        { adId: ad.id, countryId: de.country.id, value: 300, amazonDispatch: true },
-        { adId: ad.id, countryId: se.country.id, value: 100, amazonDispatch: true },
-        { adId: ad.id, countryId: gb.country.id, value: 400, amazonDispatch: true },
+        { adId: ad.id, countryId: pl.country.id, value: 1000, shippedByAmazon: true },
+        { adId: ad.id, countryId: de.country.id, value: 300, shippedByAmazon: true },
+        { adId: ad.id, countryId: se.country.id, value: 100, shippedByAmazon: true },
+        { adId: ad.id, countryId: gb.country.id, value: 400, shippedByAmazon: true },
       ]);
 
       // 40 PLN (se) vs the median 1290 PLN (de): channel 3 (90 %) and channel 4 (0-50 PLN).
@@ -147,7 +147,7 @@ describe("AmazonAdService (MySQL)", () => {
       const se = await seedMarket({ countryCode: "se", currencyCode: "SEK", rateToPln: 0.4 });
       const gb = await seedMarket({ countryCode: "gb", currencyCode: "GBP", rateToPln: 5 });
       const price = (market: typeof pl, value: number) => {
-        return { adId: ad.id, countryId: market.country.id, value, amazonDispatch: true };
+        return { adId: ad.id, countryId: market.country.id, value, shippedByAmazon: true };
       };
       const reported = () => prisma.amazonCountryOutlierReport.findMany();
 
@@ -181,9 +181,9 @@ describe("AmazonAdService (MySQL)", () => {
       // 40 PLN (se) is 96 % below the weighted median of pl and ch (1000 PLN); de, fr and it
       // (43, 50 and 60 PLN) would bring it under 50 % if they were compared.
       await service.updatePrices(ad.id, [
-        { adId: ad.id, countryId: pl.country.id, value: 1000, amazonDispatch: true },
-        { adId: ad.id, countryId: se.country.id, value: 100, amazonDispatch: true },
-        { adId: ad.id, countryId: ch.country.id, value: 300, amazonDispatch: true },
+        { adId: ad.id, countryId: pl.country.id, value: 1000, shippedByAmazon: true },
+        { adId: ad.id, countryId: se.country.id, value: 100, shippedByAmazon: true },
+        { adId: ad.id, countryId: ch.country.id, value: 300, shippedByAmazon: true },
       ]);
 
       await vi.waitFor(() => expect(conversion.send).toHaveBeenCalledTimes(2));
@@ -200,9 +200,9 @@ describe("AmazonAdService (MySQL)", () => {
       await seedPrice({ adId: ad.id, countryId: de.country.id, value: 100, createdAt: new Date(Date.now() - 3_600_000) });
 
       await service.updatePrices(ad.id, [
-        { adId: ad.id, countryId: pl.country.id, value: 500, amazonDispatch: true },
-        { adId: ad.id, countryId: de.country.id, value: 40, amazonDispatch: true },
-        { adId: ad.id, countryId: se.country.id, value: 1000, amazonDispatch: true },
+        { adId: ad.id, countryId: pl.country.id, value: 500, shippedByAmazon: true },
+        { adId: ad.id, countryId: de.country.id, value: 40, shippedByAmazon: true },
+        { adId: ad.id, countryId: se.country.id, value: 1000, shippedByAmazon: true },
       ]);
 
       await vi.waitFor(() => expect(pricing.send).toHaveBeenCalledTimes(1));
@@ -278,7 +278,7 @@ describe("AmazonAdService (MySQL)", () => {
             adId: ad.id,
             countryId,
             value: 40,
-            amazonDispatch: true,
+            shippedByAmazon: true,
           })),
         })),
         deleted: [],
@@ -301,13 +301,13 @@ describe("AmazonAdService (MySQL)", () => {
           {
             id: broken.id,
             prices: [
-              { adId: broken.id, countryId, value: 40, amazonDispatch: true },
-              { adId: broken.id, countryId: 999, value: 50, amazonDispatch: true },
+              { adId: broken.id, countryId, value: 40, shippedByAmazon: true },
+              { adId: broken.id, countryId: 999, value: 50, shippedByAmazon: true },
             ],
           },
           {
             id: valid.id,
-            prices: [{ adId: valid.id, countryId, value: 30, amazonDispatch: true }],
+            prices: [{ adId: valid.id, countryId, value: 30, shippedByAmazon: true }],
           },
         ],
         deleted: [],
@@ -353,8 +353,8 @@ describe("AmazonAdService (MySQL)", () => {
 
       await service.applyBatch({
         prices: [
-          { id: dropped.id, prices: [{ adId: dropped.id, countryId, value: 40, amazonDispatch: true }] },
-          { id: steady.id, prices: [{ adId: steady.id, countryId, value: 100, amazonDispatch: true }] },
+          { id: dropped.id, prices: [{ adId: dropped.id, countryId, value: 40, shippedByAmazon: true }] },
+          { id: steady.id, prices: [{ adId: steady.id, countryId, value: 100, shippedByAmazon: true }] },
         ],
         deleted: [],
       });

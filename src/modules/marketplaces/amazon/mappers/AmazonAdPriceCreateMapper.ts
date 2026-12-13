@@ -12,7 +12,7 @@ export class AmazonAdPriceCreateMapper
   toCreateInput(dto: AmazonAdPriceCreateDto) {
     return {
       value: dto.value,
-      amazonDispatch: dto.amazonDispatch === true,
+      shippedByAmazon: dto.shippedByAmazon === true,
       country: {
         connect: { countryId: dto.countryId },
       },
@@ -26,7 +26,7 @@ export class AmazonAdPriceCreateMapper
   toCreateManyInput(dto: AmazonAdPriceCreateDto): Prisma.AmazonAdPriceCreateManyInput {
     return {
       value: dto.value,
-      amazonDispatch: dto.amazonDispatch === true,
+      shippedByAmazon: dto.shippedByAmazon === true,
       countryId: dto.countryId,
       adId: dto.adId,
       createdAt: new Date(Date.now()),

@@ -17,14 +17,14 @@ describe("/amazon/ads/prices", () => {
 
     const created = await request(app)
       .post("/amazon/ads/prices")
-      .send({ adId: ad.id, countryId, value: 99.99, amazonDispatch: true })
+      .send({ adId: ad.id, countryId, value: 99.99, shippedByAmazon: true })
       .expect(200);
     // Decimal serialises to a string in JSON.
     expect(created.body).toMatchObject({
       adId: ad.id,
       countryId,
       value: "99.99",
-      amazonDispatch: true,
+      shippedByAmazon: true,
     });
 
     await request(app)
@@ -45,7 +45,7 @@ describe("/amazon/ads/prices", () => {
 
     const res = await request(app)
       .post("/amazon/ads/prices")
-      .send({ adId: ad.id, countryId: 999, value: 1, amazonDispatch: true })
+      .send({ adId: ad.id, countryId: 999, value: 1, shippedByAmazon: true })
       .expect(500);
 
     expect(res.text).toContain("P2025");

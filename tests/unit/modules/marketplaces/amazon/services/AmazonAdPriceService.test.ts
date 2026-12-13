@@ -40,7 +40,7 @@ describe("AmazonAdPriceService", () => {
       value: 5,
       adId: 1,
       countryId: 2,
-      amazonDispatch: true,
+      shippedByAmazon: true,
     });
     await service.deletable.delete(9);
 
@@ -58,7 +58,7 @@ describe("AmazonAdPriceService", () => {
   it("maps the prices for createMany", async () => {
     const { service, repository } = setup();
 
-    await service.createMany([{ value: 5, adId: 1, countryId: 2, amazonDispatch: true }]);
+    await service.createMany([{ value: 5, adId: 1, countryId: 2, shippedByAmazon: true }]);
 
     expect(repository.createMany).toHaveBeenCalledWith([
       expect.objectContaining({ value: 5, adId: 1, countryId: 2, createdAt: expect.any(Date) }),
@@ -67,7 +67,7 @@ describe("AmazonAdPriceService", () => {
 });
 
 describe("AmazonAdPriceService.store", () => {
-  const price = (adId: number, countryId = 1) => ({ value: 1, adId, countryId, amazonDispatch: true });
+  const price = (adId: number, countryId = 1) => ({ value: 1, adId, countryId, shippedByAmazon: true });
 
   it("stores all prices with one INSERT", async () => {
     const { service, repository } = setup();

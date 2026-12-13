@@ -110,10 +110,10 @@ describe("create mappers", () => {
     {
       name: "AmazonAdPriceCreateMapper",
       map: (dto: any) => new AmazonAdPriceCreateMapper().toCreateInput(dto),
-      dto: { value: 9.99, adId: 3, countryId: 4, amazonDispatch: true },
+      dto: { value: 9.99, adId: 3, countryId: 4, shippedByAmazon: true },
       expected: {
         value: 9.99,
-        amazonDispatch: true,
+        shippedByAmazon: true,
         country: { connect: { countryId: 4 } },
         ad: { connect: { id: 3 } },
         createdAt: NOW,
@@ -308,13 +308,13 @@ describe("update mappers", () => {
   });
 });
 
-describe("AmazonAdPriceCreateMapper amazonDispatch", () => {
+describe("AmazonAdPriceCreateMapper shippedByAmazon", () => {
   const cases: [object, boolean][] = [
-    [{ amazonDispatch: true }, true],
-    [{ amazonDispatch: false }, false],
+    [{ shippedByAmazon: true }, true],
+    [{ shippedByAmazon: false }, false],
     [{}, false],
-    [{ amazonDispatch: "true" }, false],
-    [{ amazonDispatch: 1 }, false],
+    [{ shippedByAmazon: "true" }, false],
+    [{ shippedByAmazon: 1 }, false],
   ];
 
   it.each(cases)("toCreateManyInput maps %o to %s", (extra, expected) => {
@@ -329,7 +329,7 @@ describe("AmazonAdPriceCreateMapper amazonDispatch", () => {
       value: 5,
       adId: 1,
       countryId: 2,
-      amazonDispatch: expected,
+      shippedByAmazon: expected,
       createdAt: NOW,
     });
   });
@@ -342,7 +342,7 @@ describe("AmazonAdPriceCreateMapper amazonDispatch", () => {
       ...extra,
     } as any);
 
-    expect(input).toMatchObject({ amazonDispatch: expected });
+    expect(input).toMatchObject({ shippedByAmazon: expected });
     expect(input).not.toHaveProperty("updatedAt");
   });
 });
@@ -356,7 +356,7 @@ const toRecentPriceRow = ({
     ...price,
     tld,
     active: Number(active),
-    amazonDispatch: Number(price.amazonDispatch),
+    shippedByAmazon: Number(price.shippedByAmazon),
     countryName: country.name,
     countryCode: country.code,
     currencyId: country.currencyId,
@@ -373,7 +373,7 @@ describe("AmazonAdRecentPriceMapper", () => {
     const pl = buildPriceCountry({ id: 1 });
     const de = buildPriceCountry({ id: 2, active: false });
     const pl1 = buildPrice({ country: pl });
-    const de1 = buildPrice({ country: de, amazonDispatch: false });
+    const de1 = buildPrice({ country: de, shippedByAmazon: false });
     const pl2 = buildPrice({ country: pl });
 
     const groups = new AmazonAdRecentPriceMapper().toCountryGroups(
@@ -392,7 +392,7 @@ describe("AmazonAdRecentPriceMapper", () => {
 describe("AmazonAdListingPriceMapper", () => {
   const mapper = new AmazonAdListingPriceMapper();
 
-  it("marks only amazonDispatch prices of scraped countries as reportable", () => {
+  it("marks only shippedByAmazon prices of scraped countries as reportable", () => {
     const pl = buildPriceCountry({ id: 1 });
     const de = buildPriceCountry({ id: 2 });
     const se = buildPriceCountry({ id: 3 });
@@ -400,11 +400,11 @@ describe("AmazonAdListingPriceMapper", () => {
       "B0X",
       [
         [
-          buildPrice({ country: pl, amazonDispatch: true }),
-          buildPrice({ country: pl, amazonDispatch: false }),
+          buildPrice({ country: pl, shippedByAmazon: true }),
+          buildPrice({ country: pl, shippedByAmazon: false }),
         ],
-        [buildPrice({ country: de, amazonDispatch: false })],
-        [buildPrice({ country: se, amazonDispatch: true })],
+        [buildPrice({ country: de, shippedByAmazon: false })],
+        [buildPrice({ country: se, shippedByAmazon: true })],
       ],
       [1, 2]
     );

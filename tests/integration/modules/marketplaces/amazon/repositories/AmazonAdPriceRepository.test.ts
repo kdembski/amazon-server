@@ -26,8 +26,8 @@ describe("AmazonAdPriceRepository (MySQL)", () => {
       [de.id, 21, 5, true],
       [pl.id, 45, 6, true],
     ];
-    for (const [countryId, value, at, amazonDispatch] of rows) {
-      await seedPrice({ adId: ad.id, countryId, value, amazonDispatch, createdAt: minute(at) });
+    for (const [countryId, value, at, shippedByAmazon] of rows) {
+      await seedPrice({ adId: ad.id, countryId, value, shippedByAmazon, createdAt: minute(at) });
     }
 
     const groups = await repository.getComparisonByAd(ad.id);
@@ -108,7 +108,7 @@ describe("AmazonAdPriceRepository (MySQL)", () => {
   it("createMany stores all prices, or none when a row is invalid", async () => {
     const ad = await seedAd();
     const { countryId } = await seedAmazonCountry();
-    const price = { adId: ad.id, countryId, value: 5, amazonDispatch: true, createdAt: FIXED_DATE };
+    const price = { adId: ad.id, countryId, value: 5, shippedByAmazon: true, createdAt: FIXED_DATE };
 
     expect(await repository.createMany([price, { ...price, value: 6 }])).toBe(2);
     await expect(
