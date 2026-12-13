@@ -25,7 +25,7 @@ The same listing costs much less in one country than in the others once all pric
 2. It loads per country of the listing the newest price and the last seen lowest older price of any seller (180-day retention),
    newest first.
 3. Its `ListingPrice` mapper sets `scraped` for prices of countries in this scrape and `reportable` only for those the
-   marketplace considers reportable (Amazon: `dispatchFrom === "Amazon"`).
+   marketplace considers reportable (Amazon: `amazonDispatch`, the shipper contains "amazon").
 4. It calls `AnomalyManager` with its `CountryOutlierManager` and `PriceDropManager`; both get the same prices.
    Keep `.claude/rules/anomalies/price-drop.md` in sync when changing this input.
 
