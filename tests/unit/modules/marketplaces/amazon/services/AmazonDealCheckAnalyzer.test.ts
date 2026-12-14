@@ -38,8 +38,9 @@ const setup = (
   details: string | null = "Tytuł: Logitech MX Master 3S"
 ) => {
   const run = vi.fn();
-  run.mockResolvedValueOnce({ output: outputs[0], usage: productUsage });
-  run.mockResolvedValueOnce({ output: outputs[1], usage: valuationUsage });
+  outputs.forEach((output, index) => {
+    run.mockResolvedValueOnce({ output, usage: index ? valuationUsage : productUsage });
+  });
   const getHtml = page instanceof Error ? vi.fn().mockRejectedValue(page) : vi.fn().mockResolvedValue(page);
   const getDetails = vi.fn().mockReturnValue(details);
   const getOffers = vi.fn().mockResolvedValue(productOffers);
@@ -195,15 +196,35 @@ describe("AmazonDealCheckAnalyzer", () => {
     ["a price not a number", valuationOutput({ price: ["299"] })],
     ["no estimate", valuationOutput({ estimate: undefined })],
     ["no reasoning", valuationOutput({ reasoning: undefined })],
+    ["a placeholder reasoning", valuationOutput({ reasoning: " placeholder " })],
+    ["a two-word reasoning", valuationOutput({ reasoning: "Brak ofert." })],
     ["null", null],
-  ])("returns undefined when the valuation stage returns %s", async (_, invalid) => {
-    const { analyzer, logger } = setup([productOutput(), invalid]);
+  ])("returns undefined when the valuation stage returns %s twice", async (_, invalid) => {
+    const { analyzer, run, logger } = setup([productOutput(), invalid, invalid]);
 
     await expect(analyzer.getAnalysis(ad)).resolves.toBeUndefined();
+    expect(run).toHaveBeenCalledTimes(3);
     expect(logger.error).toHaveBeenCalledWith("AmazonDealCheckAnalyzer", "Deal check of B000TEST01 returned no answer", {
       asin: "B000TEST01",
       stage: "valuation",
       answer: invalid,
     });
+  });
+
+  it("retries the valuation stage once with the same prompt when its answer is invalid", async () => {
+    const invalid = valuationOutput({ reasoning: "placeholder" });
+    const { analyzer, run, logger } = setup([productOutput(), invalid, valuationOutput()]);
+
+    await expect(analyzer.getAnalysis(ad)).resolves.toEqual(
+      expect.objectContaining({ output: expect.objectContaining(valuationOutput()) })
+    );
+    expect(run).toHaveBeenCalledTimes(3);
+    expect(run.mock.calls[2]).toEqual(run.mock.calls[1]);
+    expect(logger.warn).toHaveBeenCalledWith(
+      "AmazonDealCheckAnalyzer",
+      "Deal check of B000TEST01 retried the valuation stage",
+      { asin: "B000TEST01", answer: invalid }
+    );
+    expect(logger.error).not.toHaveBeenCalled();
   });
 });
