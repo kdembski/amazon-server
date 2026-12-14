@@ -18,12 +18,10 @@ const SECTIONS: [string, string][] = [
   ["productDescription", "Opis"],
 ];
 
-// The product facts of an Amazon product page as labelled lines; null for a page without a product (captcha).
+// The product facts of an Amazon product page as labelled lines.
 export class AmazonProductPageParser {
-  getDetails(html: string): string | null {
+  getDetails(html: string) {
     const root = parse(html);
-    if (!root.querySelector("#productTitle, #title")) return null;
-
     const lines = SECTIONS.flatMap(([id, label]) => {
       const section = root.querySelector(`#${id}`);
       const text = section && this.getText(section);

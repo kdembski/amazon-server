@@ -4,10 +4,6 @@ import { AmazonProductPageParser, MAX_DETAILS_LENGTH } from "@/modules/marketpla
 describe("AmazonProductPageParser", () => {
   const parser = new AmazonProductPageParser();
 
-  it("returns null without a title", () => {
-    expect(parser.getDetails("<html><form action='/errors/validateCaptcha'></form></html>")).toBeNull();
-  });
-
   it("recognises a product page by its title", () => {
     expect(parser.isProductPage('<span id="productTitle">A</span>')).toBe(true);
     expect(parser.isProductPage("<h1 id='title'>A</h1>")).toBe(true);

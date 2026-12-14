@@ -84,8 +84,11 @@ export class AmazonDealCheckService {
       const commission = await this.settings.get("dealCheck.commissionPercent");
       if (commission === undefined) return;
 
-      const analysis = await this.analyzer.getAnalysis(ad, prices);
-      if (analysis) return { answer: this.calculator.getAnswer(analysis.output, commission), analysis };
+      const analysis = await this.analyzer.getAnalysis(ad);
+      if (!analysis) return;
+
+      const cost = await this.calculator.getCost(prices);
+      return { answer: this.calculator.getAnswer(analysis.output, cost, commission), analysis };
     } catch (error) {
       this.logger.error("AmazonDealCheckService", `Deal check of ${ad.asin} failed`, { asin: ad.asin, error });
     }
