@@ -36,7 +36,7 @@ describe("AmazonPriceDropReporter.checkDeal", () => {
     expect(discord.buildEmbed).toHaveBeenCalledWith(ad, countryPrices);
     expect(dealCheck.check).toHaveBeenCalledWith(
       ad,
-      [{ value: "10.00", currency: "EUR" }],
+      [{ value: 10, currency: "EUR" }],
       { title: "alert" },
       9
     );

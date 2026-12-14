@@ -29,7 +29,7 @@ export class AmazonCountryOutlierReporter
   // The prices are in PLN already.
   async checkDeal(ad: AmazonAdSelectDto, prices: ListingPrice[], channelId: number, difference?: number) {
     const dealPrices = prices.map((price) => ({
-      value: price.value.toFixed(2),
+      value: price.value.toNumber(),
       currency: "PLN",
     }));
     const alert = this.discordService.buildEmbed(ad, prices, difference);

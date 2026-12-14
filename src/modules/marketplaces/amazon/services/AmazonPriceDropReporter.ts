@@ -25,7 +25,7 @@ export class AmazonPriceDropReporter
   // The newest price of each matched country, in its own currency.
   async checkDeal(ad: AmazonAdSelectDto, countryPrices: ListingPrice[][], channelId: number) {
     const dealPrices = countryPrices.map(([newest]) => ({
-      value: newest.value.toFixed(2),
+      value: newest.value.toNumber(),
       currency: newest.country.currencyCode,
     }));
     const alert = this.discordService.buildEmbed(ad, countryPrices);

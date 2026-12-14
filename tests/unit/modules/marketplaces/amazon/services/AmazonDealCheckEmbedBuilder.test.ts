@@ -4,9 +4,9 @@ import { DealCheckAnswer } from "@/modules/marketplaces/amazon/types/deal-check"
 
 const answer = (overrides: Partial<DealCheckAnswer> = {}): DealCheckAnswer => ({
   verdict: "KUPUJ",
-  query: "bosch gsr",
+  listingQuery: "bosch gsr",
   attributes: "Bosch GSR",
-  queries: ["bosch gsr"],
+  marketQueries: ["bosch gsr"],
   price: [289, 299.9],
   estimate: [280],
   sale: 289,
@@ -53,13 +53,13 @@ describe("AmazonDealCheckEmbedBuilder", () => {
   });
 
   it("encodes the query in the Allegro listing and the Google search links", () => {
-    expect(builder.build({}, answer({ query: " Bateria [AA] (4) " })).description).toBe(
+    expect(builder.build({}, answer({ listingQuery: " Bateria [AA] (4) " })).description).toBe(
       links("Bateria+%5BAA%5D+%284%29")
     );
   });
 
   it("truncates the query to 200 characters", () => {
-    expect(builder.build({}, answer({ query: "b".repeat(300) })).description).toBe(links("b".repeat(200)));
+    expect(builder.build({}, answer({ listingQuery: "b".repeat(300) })).description).toBe(links("b".repeat(200)));
   });
 
   it.each([

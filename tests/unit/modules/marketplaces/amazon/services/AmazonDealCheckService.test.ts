@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
+import { AmazonDealCheckCalculator } from "@/modules/marketplaces/amazon/services/AmazonDealCheckCalculator";
 import { AmazonDealCheckService } from "@/modules/marketplaces/amazon/services/AmazonDealCheckService";
 import { SettingKey, Settings } from "@/modules/settings/types/settings";
 import { ConcurrencyQueue } from "@/shared/utils/ConcurrencyQueue";
@@ -27,7 +28,8 @@ const setup = (output: object | Error | undefined, settings: { [K in SettingKey]
     log.service,
     logger.service,
     queue as unknown as ConcurrencyQueue,
-    fakeSettingService(settings).service
+    fakeSettingService(settings).service,
+    new AmazonDealCheckCalculator({ getPlnRates: vi.fn().mockResolvedValue([]) } as never)
   );
   return { service, run, log, discord, logger, flush: () => Promise.all(tasks) };
 };
@@ -37,17 +39,16 @@ const sources = { details: null, offers: { ceneo: [], skapiec: null } };
 const ad = buildAd({ asin: "B000TEST01", name: "Bosch drill" });
 const alert = { title: "Bosch drill" };
 const prices = [
-  { value: "50", currency: "PLN" },
-  { value: "200", currency: "PLN" },
+  { value: 89.4, currency: "PLN" },
+  { value: 200, currency: "PLN" },
 ];
 const output = (overrides: object = {}) => ({
-  query: "bosch gsr 12v-15",
+  listingQuery: "bosch gsr 12v-15",
   attributes: "Bosch GSR 12V-15 wkrętarka 12V",
-  queries: ["Bosch GSR 12V-15"],
+  marketQueries: ["Bosch GSR 12V-15"],
   price: [289, 299.9],
   estimate: [280],
   sale: 289,
-  cost: 89.4,
   reasoning: "Cena z Allegro zgodna z szacunkiem.",
   ...overrides,
 });
@@ -59,7 +60,7 @@ describe("AmazonDealCheckService", () => {
     service.check(ad, prices, alert, 5);
     await flush();
 
-    const computed = { verdict: "KUPUJ", profit: 167.81, roi: 187.7, commission: 11 };
+    const computed = { verdict: "KUPUJ", cost: 89.4, profit: 167.81, roi: 187.7, commission: 11 };
     expect(log.create).toHaveBeenCalledWith({
       type: "deal_check_done",
       marketplace: "amazon",
@@ -84,7 +85,7 @@ describe("AmazonDealCheckService", () => {
   });
 
   it("logs the answer and sends nothing when the verdict is NIE", async () => {
-    const { service, log, discord, flush } = setup(output({ cost: 280 }));
+    const { service, log, discord, flush } = setup(output({ sale: 100 }));
 
     service.check(ad, prices, alert, 5);
     await flush();
@@ -112,7 +113,7 @@ describe("AmazonDealCheckService", () => {
     service.check(ad, prices, alert, 5);
     await flush();
 
-    expect(run).toHaveBeenCalledWith(ad, prices);
+    expect(run).toHaveBeenCalledWith(ad);
     expect(log.create).not.toHaveBeenCalled();
     expect(discord.send).toHaveBeenCalledWith(5, { embeds: [alert] }, { asin: "B000TEST01" });
   });

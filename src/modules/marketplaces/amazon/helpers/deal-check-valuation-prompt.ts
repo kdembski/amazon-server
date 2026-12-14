@@ -11,7 +11,6 @@ danych”.
 ## Kroki
 
 1. **Cena z wyników.** Cena lub przedział z ofert produktu z wejścia. Zasady:
-   - tylko ceny w zł; nigdy przeliczonych z innej waluty;
    - tylko ten sam wariant: marka, model, numer katalogowy, typ, wersja, wielkość opakowania; nigdy zamiennika ani
      innego zestawu; oferta, którą w \`reasoning\` nazywasz innym lub niepewnym wariantem, nie trafia do \`price\`;
    - cenę, którą uznajesz za zawyżoną lub odstającą od pozostałych, pomiń w \`price\`.
