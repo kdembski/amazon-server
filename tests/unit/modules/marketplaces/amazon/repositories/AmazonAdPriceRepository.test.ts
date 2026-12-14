@@ -15,43 +15,7 @@ const setup = () => {
   };
 };
 
-// AmazonAdPriceSelectDto is derived from this select; keep it in sync on purpose.
-const structure = {
-  id: true,
-  adId: true,
-  countryId: true,
-  value: true,
-  shippedByAmazon: true,
-  createdAt: true,
-  country: {
-    select: {
-      tld: true,
-      active: true,
-      country: {
-        select: {
-          id: true,
-          name: true,
-          code: true,
-          currencyId: true,
-          currency: true,
-        },
-      },
-    },
-  },
-};
-
 describe("AmazonAdPriceRepository", () => {
-  it("getById selects the full price structure with country and currency", async () => {
-    const { repository, delegate } = setup();
-
-    await repository.getById(1);
-
-    expect(delegate.findUnique).toHaveBeenCalledWith({
-      where: { id: 1 },
-      select: structure,
-    });
-  });
-
   it("getComparisonByAd queries the ad and returns the rows grouped by the mapper", async () => {
     const db = fakePrisma();
     const groups = [[buildPrice()]];
@@ -60,7 +24,7 @@ describe("AmazonAdPriceRepository", () => {
       db.prisma,
       mapper as unknown as AmazonAdRecentPriceMapper
     );
-    const rows = [{ id: 1 }];
+    const rows = [{ adId: 9 }];
     db.$queryRaw.mockResolvedValue(rows);
 
     expect(await repository.getComparisonByAd(9)).toBe(groups);
@@ -70,15 +34,13 @@ describe("AmazonAdPriceRepository", () => {
     expect(mapper.toCountryGroups).toHaveBeenCalledWith(rows);
   });
 
-  it("create and delete delegate to prisma", async () => {
+  it("create delegates to prisma", async () => {
     const { repository, delegate } = setup();
     const data = { value: 1 } as Prisma.AmazonAdPriceCreateInput;
 
     await repository.create(data);
-    await repository.delete(4);
 
     expect(delegate.create).toHaveBeenCalledWith({ data });
-    expect(delegate.delete).toHaveBeenCalledWith({ where: { id: 4 } });
   });
 
   it("createMany inserts the prices and returns their count", async () => {

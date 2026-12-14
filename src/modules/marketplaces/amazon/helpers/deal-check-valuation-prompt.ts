@@ -11,8 +11,11 @@ danych”.
 ## Kroki
 
 1. **Cena z wyników.** Cena lub przedział z ofert produktu z wejścia. Zasady:
-   - tylko ten sam wariant: marka, model, numer katalogowy, typ, wersja, wielkość opakowania; nigdy zamiennika ani
-     innego zestawu; oferta, którą w \`reasoning\` nazywasz innym lub niepewnym wariantem, nie trafia do \`price\`;
+   - tylko ten sam wariant: marka, model, numer katalogowy, typ, wersja; nigdy zamiennika ani innego zestawu; oferta,
+     którą w \`reasoning\` nazywasz innym lub niepewnym wariantem, nie trafia do \`price\`;
+   - ten sam produkt w innym opakowaniu (inna liczba sztuk, pojemność, waga) przelicz proporcjonalnie na wielkość
+     opakowania produktu, gdy obie wielkości są pewne; przeliczoną cenę wpisz do \`price\` i podaj przeliczenie w
+     \`reasoning\`;
    - cenę, którą uznajesz za zawyżoną lub odstającą od pozostałych, pomiń w \`price\`.
 2. **Szacunek.** Zawsze oszacuj typową cenę sprzedaży w Polsce z wiedzy o produkcie, marce i kategorii: cena lub
    przedział.

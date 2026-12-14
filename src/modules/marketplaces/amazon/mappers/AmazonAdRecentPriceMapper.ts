@@ -14,7 +14,6 @@ export class AmazonAdRecentPriceMapper {
 
   private toPrice(row: AmazonAdRecentPriceRow): AmazonAdPriceSelectDto {
     return {
-      id: row.id,
       adId: row.adId,
       countryId: row.countryId,
       value: row.value,

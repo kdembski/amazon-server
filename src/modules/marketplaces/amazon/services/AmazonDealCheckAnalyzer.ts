@@ -20,6 +20,7 @@ import { AmazonProductPageFetcher } from "@/modules/marketplaces/amazon/services
 import { SystemLogService } from "@/shared/logging/services/SystemLogService";
 
 const MAX_QUERIES = 3;
+const MIN_REASONING_WORDS = 3;
 const NO_DATA = "brak danych";
 
 // Two `claude -p` stages: the product stage reads the Amazon product page and returns search queries, the server
@@ -61,11 +62,15 @@ export class AmazonDealCheckAnalyzer {
 
     const queries = [...new Set(productOutput.marketQueries.map((query) => query.trim()).filter(Boolean))];
     const offers = await this.marketResearch.getOffers(queries.slice(0, MAX_QUERIES));
-    const valuation = await this.claude.run(
-      this.getValuationPrompt(productOutput, offers),
-      AMAZON_DEAL_CHECK_VALUATION_PROMPT,
-      AMAZON_DEAL_CHECK_VALUATION_SCHEMA
-    );
+    const valuationPrompt = this.getValuationPrompt(productOutput, offers);
+    let valuation = await this.runValuation(valuationPrompt);
+    if (!this.isValuationOutput(valuation.output)) {
+      this.logger.warn("AmazonDealCheckAnalyzer", `Deal check of ${ad.asin} retried the valuation stage`, {
+        asin: ad.asin,
+        answer: valuation.output,
+      });
+      valuation = await this.runValuation(valuationPrompt);
+    }
     if (!this.isValuationOutput(valuation.output)) {
       this.logNoAnswer(ad, "valuation", valuation.output);
       return;
@@ -76,6 +81,10 @@ export class AmazonDealCheckAnalyzer {
       usage: { product: product.usage, valuation: valuation.usage },
       sources: { details, offers },
     };
+  }
+
+  private runValuation(prompt: string) {
+    return this.claude.run(prompt, AMAZON_DEAL_CHECK_VALUATION_PROMPT, AMAZON_DEAL_CHECK_VALUATION_SCHEMA);
   }
 
   // From the server only amazon.pl with a mobile user agent answers with the product page.
@@ -107,8 +116,14 @@ export class AmazonDealCheckAnalyzer {
       this.isArrayOf(price, "number") &&
       this.isArrayOf(estimate, "number") &&
       (sale === null || typeof sale === "number") &&
-      typeof reasoning === "string"
+      typeof reasoning === "string" &&
+      this.isSentence(reasoning)
     );
+  }
+
+  // The valuation stage sometimes answers with a placeholder reasoning ("placeholder", "x", "Brak.") and a broken sale.
+  private isSentence(text: string) {
+    return text.trim().split(/\s+/).length >= MIN_REASONING_WORDS;
   }
 
   private isArrayOf(value: unknown, type: "string" | "number") {

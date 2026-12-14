@@ -2,18 +2,15 @@ import { describe, expect, it } from "vitest";
 import { AmazonAdPriceController } from "@/modules/marketplaces/amazon/controllers/AmazonAdPriceController";
 import { AmazonAdPriceService } from "@/modules/marketplaces/amazon/services/AmazonAdPriceService";
 import { CreatableController } from "@/shared/crud/controllers/CreatableController";
-import { DeletableController } from "@/shared/crud/controllers/DeletableController";
 
 describe("AmazonAdPriceController", () => {
-  it("composes creatable and deletable controllers", () => {
+  it("composes the creatable controller", () => {
     const service = {
       creatable: {},
-      deletable: {},
     } as unknown as AmazonAdPriceService;
 
     const controller = new AmazonAdPriceController(service);
 
     expect(controller.creatable).toBeInstanceOf(CreatableController);
-    expect(controller.deletable).toBeInstanceOf(DeletableController);
   });
 });

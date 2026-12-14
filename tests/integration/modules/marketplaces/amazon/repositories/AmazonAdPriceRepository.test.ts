@@ -48,7 +48,7 @@ describe("AmazonAdPriceRepository (MySQL)", () => {
       },
     });
     for (const price of groups.flat()) {
-      expect(price).toEqual(await repository.getById(price.id));
+      expect(price).not.toHaveProperty("id");
     }
   });
 
@@ -90,19 +90,11 @@ describe("AmazonAdPriceRepository (MySQL)", () => {
   });
 
   it("stores Decimal(9,2) exactly and rounds extra fractional digits", async () => {
-    const exact = await seedPrice({ value: "1234567.89" });
-    const rounded = await seedPrice({ value: "10.005" });
+    await seedPrice({ value: "1234567.89", createdAt: minute(0) });
+    await seedPrice({ value: "10.005", createdAt: minute(1) });
 
-    expect((await repository.getById(exact.id))?.value.toString()).toBe("1234567.89");
-    expect((await repository.getById(rounded.id))?.value.toString()).toBe("10.01");
-  });
-
-  it("getById returns null for a missing id and delete work", async () => {
-    expect(await repository.getById(999)).toBeNull();
-    const price = await seedPrice({ value: 5 });
-
-    await repository.delete(price.id);
-    expect(await prisma.amazonAdPrice.count()).toBe(0);
+    const prices = await prisma.amazonAdPrice.findMany({ orderBy: { createdAt: "asc" } });
+    expect(prices.map((price) => price.value.toString())).toEqual(["1234567.89", "10.01"]);
   });
 
   it("createMany stores all prices, or none when a row is invalid", async () => {
@@ -110,25 +102,35 @@ describe("AmazonAdPriceRepository (MySQL)", () => {
     const { countryId } = await seedAmazonCountry();
     const price = { adId: ad.id, countryId, value: 5, shippedByAmazon: true, createdAt: FIXED_DATE };
 
-    expect(await repository.createMany([price, { ...price, value: 6 }])).toBe(2);
+    expect(await repository.createMany([price, { ...price, value: 6, createdAt: minute(1) }])).toBe(2);
     await expect(
-      repository.createMany([price, { ...price, countryId: 999 }])
+      repository.createMany([{ ...price, createdAt: minute(2) }, { ...price, countryId: 999 }])
     ).rejects.toMatchObject({ code: "P2003" });
 
     expect(await prisma.amazonAdPrice.count()).toBe(2);
+  });
+
+  it("rejects a second price with the same ad, country and createdAt", async () => {
+    const ad = await seedAd();
+    const { countryId } = await seedAmazonCountry();
+    const price = { adId: ad.id, countryId, value: 5, shippedByAmazon: true, createdAt: FIXED_DATE };
+
+    await repository.createMany([price]);
+    await expect(repository.createMany([{ ...price, value: 6 }])).rejects.toMatchObject({ code: "P2002" });
+
+    const prices = await prisma.amazonAdPrice.findMany();
+    expect(prices.map((row) => row.value.toNumber())).toEqual([5]);
   });
 
   it("deleteOlderThan removes rows strictly before the date across batches", async () => {
     await seedPrice({ createdAt: minute(0) });
     await seedPrice({ createdAt: minute(1) });
     await seedPrice({ createdAt: minute(2) });
-    const boundary = await seedPrice({ createdAt: minute(3) });
-    const later = await seedPrice({ createdAt: minute(4) });
+    await seedPrice({ createdAt: minute(3) });
+    await seedPrice({ createdAt: minute(4) });
 
     expect(await repository.deleteOlderThan(minute(3), 2)).toBe(3);
-    expect((await prisma.amazonAdPrice.findMany()).map((r) => r.id)).toEqual([
-      boundary.id,
-      later.id,
-    ]);
+    const remaining = await prisma.amazonAdPrice.findMany({ orderBy: { createdAt: "asc" } });
+    expect(remaining.map((r) => r.createdAt)).toEqual([minute(3), minute(4)]);
   });
 });
