@@ -3,7 +3,6 @@ import { AmazonAdPriceCreateMapper } from "@/modules/marketplaces/amazon/mappers
 import { AmazonAdPriceRepository } from "@/modules/marketplaces/amazon/repositories/AmazonAdPriceRepository";
 import { AmazonAdPriceCreateDto } from "@/modules/marketplaces/amazon/dtos/AmazonAdPriceDtos";
 import { CreatableService } from "@/shared/crud/services/CreatableService";
-import { DeletableService } from "@/shared/crud/services/DeletableService";
 import { isDatabaseUnavailable } from "@/shared/http/isDatabaseUnavailable";
 import { SystemLogService } from "@/shared/logging/services/SystemLogService";
 
@@ -11,19 +10,16 @@ export class AmazonAdPriceService {
   private repository;
   private createMapper;
   private logger;
-  deletable;
   creatable;
 
   constructor(
     repository = new AmazonAdPriceRepository(),
     createMapper = new AmazonAdPriceCreateMapper(),
-    deletable = new DeletableService(repository),
     creatable = new CreatableService(repository, createMapper),
     logger = SystemLogService.getInstance()
   ) {
     this.repository = repository;
     this.createMapper = createMapper;
-    this.deletable = deletable;
     this.creatable = creatable;
     this.logger = logger;
   }

@@ -2,7 +2,6 @@ import { Prisma } from "@prisma/client";
 
 // A row of AmazonAdPriceRepository.getComparisonByAd; MySQL returns `active` of a raw query as 0/1
 export interface AmazonAdRecentPriceRow {
-  id: number;
   adId: number;
   countryId: number;
   value: Prisma.Decimal;

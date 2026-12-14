@@ -9,29 +9,6 @@ export class AmazonAdPriceRepository {
   private delegate;
   private prisma;
   private recentPriceMapper;
-  private structure = {
-    id: true,
-    adId: true,
-    countryId: true,
-    value: true,
-    shippedByAmazon: true,
-    createdAt: true,
-    country: {
-      select: {
-        tld: true,
-        active: true,
-        country: {
-          select: {
-            id: true,
-            name: true,
-            code: true,
-            currencyId: true,
-            currency: true,
-          },
-        },
-      },
-    },
-  };
 
   constructor(
     prisma = PrismaClient.getInstance(),
@@ -44,18 +21,11 @@ export class AmazonAdPriceRepository {
     this.recentPriceMapper = recentPriceMapper;
   }
 
-  getById(id: number) {
-    return this.delegate.findUnique({
-      where: { id },
-      select: this.structure,
-    });
-  }
-
   // Per country the newest price and the last seen lowest older one, newest first; each LATERAL part reads the
-  // (adId, countryId, createdAt, value) index.
+  // primary key (adId, countryId, createdAt).
   async getComparisonByAd(adId: number) {
     const rows = await this.prisma.$queryRaw<AmazonAdRecentPriceRow[]>`
-      SELECT p.id, p.adId, p.countryId, p.value, p.shippedByAmazon, p.createdAt,
+      SELECT p.adId, p.countryId, p.value, p.shippedByAmazon, p.createdAt,
         ac.tld, ac.active, c.name AS countryName, c.code AS countryCode, c.currencyId,
         cu.name AS currencyName, cu.code AS currencyCode, cu.symbol AS currencySymbol,
         cu.createdAt AS currencyCreatedAt, cu.updatedAt AS currencyUpdatedAt
@@ -63,11 +33,11 @@ export class AmazonAdPriceRepository {
       JOIN Country c ON c.id = ac.countryId
       JOIN Currency cu ON cu.id = c.currencyId
       CROSS JOIN LATERAL (
-        (SELECT id, adId, countryId, value, shippedByAmazon, createdAt FROM AmazonAdPrice
+        (SELECT adId, countryId, value, shippedByAmazon, createdAt FROM AmazonAdPrice
           WHERE adId = ${adId} AND countryId = ac.countryId
           ORDER BY createdAt DESC LIMIT 1)
         UNION ALL
-        (SELECT id, adId, countryId, value, shippedByAmazon, createdAt FROM AmazonAdPrice
+        (SELECT adId, countryId, value, shippedByAmazon, createdAt FROM AmazonAdPrice
           WHERE adId = ${adId} AND countryId = ac.countryId
             AND createdAt < (
               SELECT MAX(createdAt) FROM AmazonAdPrice WHERE adId = ${adId} AND countryId = ac.countryId
@@ -85,10 +55,6 @@ export class AmazonAdPriceRepository {
   async createMany(data: Prisma.AmazonAdPriceCreateManyInput[]) {
     const { count } = await this.delegate.createMany({ data });
     return count;
-  }
-
-  delete(id: number) {
-    return this.delegate.delete({ where: { id } });
   }
 
   deleteOlderThan(date: Date, batchSize = 10_000) {

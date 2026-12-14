@@ -153,11 +153,11 @@ describe("POST /amazon/ads/batch", () => {
   });
 
   it("accepts a body over 100 kB", async () => {
-    const { countryId } = await seedAmazonCountry();
+    const countries = await Promise.all(Array.from({ length: 6 }, () => seedAmazonCountry()));
     const ads = await Promise.all(Array.from({ length: 300 }, () => seedAd()));
     const prices = ads.map((ad) => ({
       id: ad.id,
-      prices: Array.from({ length: 6 }, () => ({
+      prices: countries.map(({ countryId }) => ({
         adId: ad.id,
         countryId,
         value: 40,

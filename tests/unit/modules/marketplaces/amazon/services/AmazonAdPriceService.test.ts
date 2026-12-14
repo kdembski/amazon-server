@@ -5,11 +5,9 @@ import { AmazonAdPriceRepository } from "@/modules/marketplaces/amazon/repositor
 
 const setup = () => {
   const repository = {
-    getById: vi.fn(),
     getComparisonByAd: vi.fn().mockResolvedValue([]),
     create: vi.fn().mockResolvedValue({}),
     createMany: vi.fn().mockResolvedValue(1),
-    delete: vi.fn().mockResolvedValue({}),
     deleteOlderThan: vi.fn().mockResolvedValue(3),
   };
   const service = new AmazonAdPriceService(
@@ -33,7 +31,7 @@ describe("AmazonAdPriceService", () => {
     expect(repository.deleteOlderThan).toHaveBeenCalledWith(date);
   });
 
-  it("wires creatable and deletable to the repository", async () => {
+  it("wires creatable to the repository", async () => {
     const { service, repository } = setup();
 
     await service.creatable.create({
@@ -42,7 +40,6 @@ describe("AmazonAdPriceService", () => {
       countryId: 2,
       shippedByAmazon: true,
     });
-    await service.deletable.delete(9);
 
     expect(repository.create).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -52,7 +49,6 @@ describe("AmazonAdPriceService", () => {
         createdAt: expect.any(Date),
       })
     );
-    expect(repository.delete).toHaveBeenCalledWith(9);
   });
 
   it("maps the prices for createMany", async () => {

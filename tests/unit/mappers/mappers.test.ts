@@ -347,6 +347,18 @@ describe("AmazonAdPriceCreateMapper shippedByAmazon", () => {
   });
 });
 
+describe("AmazonAdPriceCreateMapper createdAt", () => {
+  it("truncates createdAt to the 10 ms the TIMESTAMP(2) column stores", () => {
+    vi.setSystemTime(new Date("2026-03-04T05:06:07.129Z"));
+    const mapper = new AmazonAdPriceCreateMapper();
+    const dto = { value: 5, adId: 1, countryId: 2 };
+    const expected = new Date("2026-03-04T05:06:07.120Z");
+
+    expect(mapper.toCreateInput(dto).createdAt).toEqual(expected);
+    expect(mapper.toCreateManyInput(dto).createdAt).toEqual(expected);
+  });
+});
+
 // A row of AmazonAdPriceRepository.getComparisonByAd; MySQL returns `active` as 0/1
 const toRecentPriceRow = ({
   country: { tld, active, country },

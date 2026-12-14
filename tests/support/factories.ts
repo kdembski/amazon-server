@@ -95,7 +95,6 @@ export const buildPrice = (
   const { value, country, ...rest } = overrides;
   const resolvedCountry = country ?? buildPriceCountry();
   return {
-    id: nextId(),
     adId: 1,
     countryId: resolvedCountry.country.id,
     value: new Decimal(value ?? 100),

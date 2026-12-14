@@ -19,7 +19,7 @@ export class AmazonAdPriceCreateMapper
       ad: {
         connect: { id: dto.adId },
       },
-      createdAt: new Date(Date.now()),
+      createdAt: this.getCreatedAt(),
     };
   }
 
@@ -29,7 +29,12 @@ export class AmazonAdPriceCreateMapper
       shippedByAmazon: dto.shippedByAmazon === true,
       countryId: dto.countryId,
       adId: dto.adId,
-      createdAt: new Date(Date.now()),
+      createdAt: this.getCreatedAt(),
     };
+  }
+
+  // TIMESTAMP(2) rounds milliseconds; a key with them would not find the row Prisma reads back after an insert
+  private getCreatedAt() {
+    return new Date(Math.floor(Date.now() / 10) * 10);
   }
 }

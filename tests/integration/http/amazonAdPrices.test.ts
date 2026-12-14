@@ -11,7 +11,7 @@ beforeAll(() => {
 });
 
 describe("/amazon/ads/prices", () => {
-  it("POST / creates and DELETE /:id removes the price", async () => {
+  it("POST / creates the price without an id", async () => {
     const ad = await seedAd();
     const { countryId } = await seedAmazonCountry();
 
@@ -27,17 +27,14 @@ describe("/amazon/ads/prices", () => {
       shippedByAmazon: true,
     });
 
-    await request(app)
-      .put(`/amazon/ads/prices/${created.body.id}`)
-      .send({ value: 49.5, adId: ad.id, countryId })
-      .expect(404);
-    await request(app)
-      .patch(`/amazon/ads/prices/${created.body.id}`)
-      .send({ value: 49.5 })
-      .expect(404);
+    expect(created.body).not.toHaveProperty("id");
+    expect(await prisma.amazonAdPrice.count()).toBe(1);
+  });
 
-    await request(app).delete(`/amazon/ads/prices/${created.body.id}`).expect(200);
-    expect(await prisma.amazonAdPrice.count()).toBe(0);
+  it("PUT, PATCH and DELETE /:id are not routed", async () => {
+    await request(app).put("/amazon/ads/prices/1").send({ value: 49.5 }).expect(404);
+    await request(app).patch("/amazon/ads/prices/1").send({ value: 49.5 }).expect(404);
+    await request(app).delete("/amazon/ads/prices/1").expect(404);
   });
 
   it("POST / with an unknown country answers 500 with the Prisma code", async () => {
