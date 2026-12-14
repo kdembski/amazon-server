@@ -51,8 +51,8 @@ export class AmazonAdPriceRepository {
     });
   }
 
-  // Per country the newest price and the last seen lowest older one, newest first; each LATERAL part reads one
-  // entry of the (adId, countryId, createdAt) or (adId, countryId, value, createdAt) index.
+  // Per country the newest price and the last seen lowest older one, newest first; each LATERAL part reads the
+  // (adId, countryId, createdAt, value) index.
   async getComparisonByAd(adId: number) {
     const rows = await this.prisma.$queryRaw<AmazonAdRecentPriceRow[]>`
       SELECT p.id, p.adId, p.countryId, p.value, p.shippedByAmazon, p.createdAt,
