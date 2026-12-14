@@ -36,7 +36,10 @@ export class CeneoFetcher {
 
   private async unlock(html: string) {
     const token = parse(html).querySelector('input[name="__RequestVerificationToken"]')?.getAttribute("value");
-    if (!token) throw new Error("The Ceneo block page has no verification token");
+    if (!token) {
+      const snippet = html.replace(/\s+/g, " ").slice(0, 2000);
+      throw new Error(`The Ceneo block page has no verification token: ${snippet}`);
+    }
 
     const response = await this.session.fetch(UNLOCK_URL, {
       method: "POST",

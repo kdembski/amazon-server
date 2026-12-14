@@ -67,7 +67,7 @@ describe("CeneoFetcher", () => {
   it("throws when the block page has no token", async () => {
     const { fetcher, fetchFn } = setup(response("<html></html>"));
 
-    await expect(fetcher.getHtml(SEARCH_URL)).rejects.toThrow("The Ceneo block page has no verification token");
+    await expect(fetcher.getHtml(SEARCH_URL)).rejects.toThrow("The Ceneo block page has no verification token: <html></html>");
     expect(fetchFn).toHaveBeenCalledTimes(1);
   });
 
