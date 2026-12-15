@@ -12,8 +12,8 @@ describe("ScraperMetricRepository (MySQL)", () => {
   it("createMany stores rows with and without labels", async () => {
     const base = {
       scraper: "amazon-pdp",
-      marketplace: "amazon" as const,
-      flow: "pdp",
+      site: "amazon" as const,
+      type: "pdp",
       periodStart: minute(0),
       createdAt: minute(1),
     };
@@ -119,7 +119,7 @@ describe("ScraperMetricRepository (MySQL)", () => {
 
     expect(await prisma.scraperMetricHourly.count()).toBe(3);
     expect(await prisma.scraperMetricHourly.findFirst({ where: { country: "de" } })).toMatchObject({
-      marketplace: "amazon",
+      site: "amazon",
       value: 7,
     });
     expect(await repository.getRolledUpUntil()).toEqual(minute(60));

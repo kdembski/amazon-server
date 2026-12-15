@@ -1,0 +1,54 @@
+import { OnDemandResult } from "@/modules/on-demand/dtos/OnDemandDtos";
+import { OnDemandType } from "@/modules/on-demand/types/on-demand-type";
+import { HttpError } from "@/shared/http/HttpError";
+
+export class OnDemandResultValidator {
+  // A bad output fails only its item, so the other results of the batch still reach their deal checks.
+  validateBatch(type: OnDemandType, body: unknown): OnDemandResult[] {
+    const results = this.isRecord(body) ? body.results : undefined;
+    if (!Array.isArray(results)) {
+      throw new HttpError(400, "results must be an array");
+    }
+    return results.map((item) => this.validateResult(type, item));
+  }
+
+  private validateResult(type: OnDemandType, item: unknown): OnDemandResult {
+    if (!this.isRecord(item) || typeof item.id !== "string") {
+      throw this.itemError();
+    }
+    const { id, status } = item;
+    if (status === "failed" && typeof item.error === "string") {
+      return { id, status, error: item.error };
+    }
+    if (status !== "ok") {
+      throw this.itemError();
+    }
+    const isValid = type === "details" ? this.isDetails(item.output) : this.isSearch(item.output);
+    return isValid ? { id, status, output: item.output } : { id, status: "failed", error: "parse_error" };
+  }
+
+  private isDetails(output: unknown) {
+    return this.isRecord(output) && typeof output.details === "string";
+  }
+
+  private isSearch(output: unknown) {
+    return this.isRecord(output) && Array.isArray(output.offers) && output.offers.every((offer) => this.isOffer(offer));
+  }
+
+  private isOffer(offer: unknown) {
+    return (
+      this.isRecord(offer) &&
+      typeof offer.name === "string" &&
+      typeof offer.price === "number" &&
+      (offer.offers === undefined || typeof offer.offers === "number")
+    );
+  }
+
+  private isRecord(value: unknown): value is Record<string, unknown> {
+    return typeof value === "object" && value !== null && !Array.isArray(value);
+  }
+
+  private itemError() {
+    return new HttpError(400, "results must contain { id, status: ok | failed }");
+  }
+}

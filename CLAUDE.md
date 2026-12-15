@@ -45,7 +45,7 @@ npm run test:integration  # tests/integration, needs Docker running
 ## Architecture
 
 - `src/shared/` holds cross-cutting code, `src/modules/` the modules (`settings`, `currency`, `monitoring`,
-  `exclusion-rules`, `anomalies`, `market-research`, `marketplaces/<name>`). No other top-level `src/` folders.
+  `exclusion-rules`, `anomalies`, `on-demand`, `marketplaces/<name>`). No other top-level `src/` folders.
 - Module layers: `routes/` → `controllers/` → `services/` → `repositories/`, plus `mappers/`, `dtos/`, `interfaces/`,
   `types/`, `cron/`. Generic CRUD from `src/shared/crud`. Specific routes before generic ones.
 - Prefer interfaces and classes; `type` only for unions, function types and types derived from others.
@@ -69,7 +69,7 @@ npm run test:integration  # tests/integration, needs Docker running
 - Never run `prisma db push` against production; production `AmazonAdPrice` has no `countryId` foreign key.
 - Never delete `AmazonCountry` rows; set `scraped = false`.
 - Deal checks (`dealCheck` rules): two `claude -p` stages (product, valuation) only through `ClaudeCliService`, without
-  tools; pages are fetched by the server (`AmazonDealCheckAnalyzer`, `MarketResearchService`).
+  tools; pages come from the scrapers through `OnDemandQueue` (`on-demand`), the server fetches no pages.
 - Every route requires `Authorization: Bearer <API_TOKEN>`.
 - Log errors and significant actions via `SystemLogService.getInstance()`, never `console.*`. `BusinessLog` only for
   `ad_scraped`/`*_sent`/`deal_check_done`.

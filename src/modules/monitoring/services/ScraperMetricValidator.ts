@@ -1,4 +1,4 @@
-import { Marketplace } from "@prisma/client";
+import { Site } from "@prisma/client";
 import {
   ScraperBreakdownKey,
   ScraperMetricDto,
@@ -7,7 +7,7 @@ import {
 import { HttpError } from "@/shared/http/HttpError";
 
 const MAX_METRICS = 1000;
-const BREAKDOWN_KEYS: unknown[] = ["country", "flow"];
+const BREAKDOWN_KEYS: unknown[] = ["country", "type"];
 const MIN_PERIOD_START = Date.parse("1970-01-01T00:00:01.000Z");
 const MAX_PERIOD_START = Date.parse("2038-01-19T03:14:07.000Z");
 
@@ -21,7 +21,7 @@ export class ScraperMetricValidator {
 
   validateBreakdownKey(value: unknown): ScraperBreakdownKey {
     if (!BREAKDOWN_KEYS.includes(value)) {
-      throw new HttpError(400, "by must be one of: country, flow");
+      throw new HttpError(400, "by must be one of: country, type");
     }
     return value as ScraperBreakdownKey;
   }
@@ -30,9 +30,10 @@ export class ScraperMetricValidator {
     if (!this.isRecord(body)) {
       throw new HttpError(400, "body must be an object");
     }
-    const { marketplace, flow, periodStart, metrics } = body;
-    if (!this.isMarketplace(marketplace)) {
-      throw new HttpError(400, `marketplace must be one of: ${Object.values(Marketplace).join(", ")}`);
+    // shortcut: accepts marketplace/flow from scrapers deployed before site/type, remove once every scraper sends site/type
+    const { site = body.marketplace, type = body.flow, periodStart, metrics } = body;
+    if (!this.isSite(site)) {
+      throw new HttpError(400, `site must be one of: ${Object.values(Site).join(", ")}`);
     }
     if (!this.isValidPeriodStart(periodStart)) {
       throw new HttpError(
@@ -44,8 +45,8 @@ export class ScraperMetricValidator {
       throw new HttpError(400, `metrics must be an array of at most ${MAX_METRICS} items`);
     }
     return {
-      marketplace,
-      flow: this.requireString(flow, "flow", 1, 15),
+      site,
+      type: this.requireString(type, "type", 1, 15),
       periodStart,
       metrics: metrics.map((item) => this.validateMetric(item)),
     };
@@ -81,8 +82,8 @@ export class ScraperMetricValidator {
     return value === undefined ? undefined : this.requireString(value, field, 0, max);
   }
 
-  private isMarketplace(value: unknown): value is Marketplace {
-    return Object.values<unknown>(Marketplace).includes(value);
+  private isSite(value: unknown): value is Site {
+    return Object.values<unknown>(Site).includes(value);
   }
 
   private isValidPeriodStart(value: unknown): value is string {

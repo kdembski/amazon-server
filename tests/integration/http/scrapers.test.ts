@@ -10,8 +10,8 @@ beforeAll(() => {
 });
 
 const body = () => ({
-  marketplace: "amazon",
-  flow: "pdp",
+  site: "amazon",
+  type: "pdp",
   periodStart: "2026-10-18T10:00:00.000Z",
   metrics: [
     { metric: "requests", country: "de", outcome: "ok", value: 120 },
@@ -31,8 +31,8 @@ describe("/scrapers", () => {
     expect(rows).toMatchObject([
       {
         scraper: "amazon-pdp",
-        marketplace: "amazon",
-        flow: "pdp",
+        site: "amazon",
+        type: "pdp",
         metric: "requests",
         country: "de",
         outcome: "ok",
@@ -123,7 +123,7 @@ describe("/scrapers", () => {
     ]);
   });
 
-  it("GET /breakdown sums the metrics of the range per country and per flow", async () => {
+  it("GET /breakdown sums the metrics of the range per country and per type", async () => {
     await request(app)
       .post("/scrapers/amazon-pdp/metrics")
       .send({
@@ -141,16 +141,16 @@ describe("/scrapers", () => {
       .get("/scrapers/breakdown")
       .query({ ...range, by: "country" })
       .expect(200);
-    const flows = await request(app)
+    const types = await request(app)
       .get("/scrapers/breakdown")
-      .query({ ...range, by: "flow" })
+      .query({ ...range, by: "type" })
       .expect(200);
 
     expect(countries.body).toEqual([
       expect.objectContaining({ scraper: "amazon-pdp", group: "de", requests: 90, bytesIn: 0 }),
       expect.objectContaining({ scraper: "amazon-pdp", group: "pl", requests: 10 }),
     ]);
-    expect(flows.body).toEqual([
+    expect(types.body).toEqual([
       expect.objectContaining({ scraper: "amazon-pdp", group: "pdp", requests: 100, bytesIn: 2048 }),
     ]);
   });

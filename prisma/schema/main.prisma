@@ -9,3 +9,9 @@ datasource db {
 enum Marketplace {
   amazon
 }
+
+enum Site {
+  amazon
+  ceneo
+  skapiec
+}

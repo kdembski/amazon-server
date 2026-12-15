@@ -8,8 +8,8 @@ import {
 } from "../../../../support/fakes";
 
 const body = {
-  marketplace: "amazon",
-  flow: "pdp",
+  site: "amazon",
+  type: "pdp",
   periodStart: "2026-10-18T10:00:00.000Z",
   metrics: [{ metric: "requests", value: 1 }],
 };
@@ -153,7 +153,7 @@ describe("ScraperMetricController", () => {
     await controller.getBreakdown(fakeRequest({ query: { ...query, by: "x" } }), response);
 
     expect(status).toHaveBeenCalledWith(400);
-    expect(send).toHaveBeenCalledWith("by must be one of: country, flow");
+    expect(send).toHaveBeenCalledWith("by must be one of: country, type");
     expect(getBreakdown).not.toHaveBeenCalled();
   });
 

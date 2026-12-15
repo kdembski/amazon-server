@@ -1,0 +1,12 @@
+import { OnDemandRouter } from "@/modules/on-demand/routes/OnDemandRouter";
+import { AppModule } from "@/shared/types/app-module";
+
+export function createOnDemandModule(): AppModule {
+  return {
+    routers: [
+      new OnDemandRouter("amazon", "details"),
+      new OnDemandRouter("ceneo", "search"),
+      new OnDemandRouter("skapiec", "search"),
+    ],
+  };
+}

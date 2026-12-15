@@ -6,8 +6,8 @@ const validator = new ScraperMetricValidator();
 const parseScraperMetrics = (body: unknown) => validator.validateMetrics(body);
 
 const valid = () => ({
-  marketplace: "amazon",
-  flow: "pdp",
+  site: "amazon",
+  type: "pdp",
   periodStart: "2026-10-18T10:00:00.000Z",
   metrics: [
     { metric: "requests", country: "de", outcome: "ok", value: 120 },
@@ -34,6 +34,23 @@ describe("parseScraperMetrics", () => {
     }
   );
 
+  it("accepts site ceneo and skapiec", () => {
+    expect(parseScraperMetrics({ ...valid(), site: "ceneo", type: "search" })).toMatchObject({ site: "ceneo", type: "search" });
+    expect(parseScraperMetrics({ ...valid(), site: "skapiec" }).site).toBe("skapiec");
+  });
+
+  it("still accepts the old marketplace and flow fields", () => {
+    const { site: _site, type: _type, ...rest } = valid();
+
+    expect(parseScraperMetrics({ ...rest, marketplace: "amazon", flow: "pdp" })).toEqual(valid());
+  });
+
+  it("names the sites when the site is unknown", () => {
+    expect(() => parseScraperMetrics({ ...valid(), site: "allegro" })).toThrow(
+      "site must be one of: amazon, ceneo, skapiec"
+    );
+  });
+
   it("accepts an empty metrics array", () => {
     const body = { ...valid(), metrics: [] };
 
@@ -43,7 +60,7 @@ describe("parseScraperMetrics", () => {
   it("accepts the maximum lengths and 1000 metrics", () => {
     const body = {
       ...valid(),
-      flow: "f".repeat(15),
+      type: "f".repeat(15),
       metrics: Array.from({ length: 1000 }, () => ({
         metric: "m".repeat(63),
         country: "c".repeat(7),
@@ -64,11 +81,11 @@ describe("parseScraperMetrics", () => {
       { ...valid(), metrics: Array(1001).fill({ metric: "m", value: 1 }) },
     ],
     ["null metric item", { ...valid(), metrics: [null] }],
-    ["empty marketplace", { ...valid(), marketplace: "" }],
-    ["unknown marketplace", { ...valid(), marketplace: "zalando" }],
-    ["non-string marketplace", { ...valid(), marketplace: 1 }],
-    ["empty flow", { ...valid(), flow: "" }],
-    ["16 char flow", { ...valid(), flow: "f".repeat(16) }],
+    ["empty site", { ...valid(), site: "" }],
+    ["unknown site", { ...valid(), site: "zalando" }],
+    ["non-string site", { ...valid(), site: 1 }],
+    ["empty type", { ...valid(), type: "" }],
+    ["16 char type", { ...valid(), type: "f".repeat(16) }],
     ["invalid periodStart", { ...valid(), periodStart: "yesterday" }],
     ["non-string periodStart", { ...valid(), periodStart: 5 }],
     ["numeric string periodStart", { ...valid(), periodStart: "5" }],
@@ -110,11 +127,15 @@ describe("ScraperMetricValidator.validateName", () => {
 });
 
 describe("ScraperMetricValidator.validateBreakdownKey", () => {
-  it.each(["country", "flow"])("accepts %s", (key) => {
+  it.each(["country", "type"])("accepts %s", (key) => {
     expect(validator.validateBreakdownKey(key)).toBe(key);
   });
 
-  it.each([undefined, "", "scraper", ["country"]])("rejects %j with a 400 error", (value) => {
+  it.each([undefined, "", "scraper", "flow", ["country"]])("rejects %j with a 400 error", (value) => {
     expect(() => validator.validateBreakdownKey(value)).toThrow(expect.objectContaining({ status: 400 }));
+  });
+
+  it("names the keys when the key is unknown", () => {
+    expect(() => validator.validateBreakdownKey("flow")).toThrow("by must be one of: country, type");
   });
 });

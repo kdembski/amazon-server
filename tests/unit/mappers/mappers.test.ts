@@ -471,8 +471,8 @@ describe("AmazonAdListingPriceMapper", () => {
 describe("ScraperMetricCreateMapper", () => {
   it("maps every metric to a row and fills missing labels with null", () => {
     const rows = new ScraperMetricCreateMapper().toCreateInputs("amazon-pdp", {
-      marketplace: "amazon",
-      flow: "pdp",
+      site: "amazon",
+      type: "pdp",
       periodStart: "2026-10-18T10:00:00.000Z",
       metrics: [
         { metric: "requests", country: "de", outcome: "ok", value: 120 },
@@ -482,8 +482,8 @@ describe("ScraperMetricCreateMapper", () => {
 
     const base = {
       scraper: "amazon-pdp",
-      marketplace: "amazon",
-      flow: "pdp",
+      site: "amazon",
+      type: "pdp",
       periodStart: new Date("2026-10-18T10:00:00.000Z"),
       createdAt: NOW,
     };

@@ -7,42 +7,36 @@ import {
   AMAZON_DEAL_CHECK_VALUATION_PROMPT,
   AMAZON_DEAL_CHECK_VALUATION_SCHEMA,
 } from "@/modules/marketplaces/amazon/helpers/deal-check-valuation-prompt";
-import { AmazonProductPageParser } from "@/modules/marketplaces/amazon/services/AmazonProductPageParser";
 import {
   DealCheckAnalysis,
   DealCheckProductOutput,
   DealCheckValuationOutput,
 } from "@/modules/marketplaces/amazon/types/deal-check";
-import { MarketResearchService } from "@/modules/market-research/services/MarketResearchService";
-import { MarketOffer, MarketOffers } from "@/modules/market-research/types/market-offer";
+import { OnDemandQueue } from "@/modules/on-demand/services/OnDemandQueue";
+import { AmazonDetailsOutput, SearchOutput } from "@/modules/on-demand/types/on-demand-output";
+import { SearchOffer, SearchOffers } from "@/modules/on-demand/types/search-offer";
 import { ClaudeCliService } from "@/shared/claude/ClaudeCliService";
-import { AmazonProductPageFetcher } from "@/modules/marketplaces/amazon/services/AmazonProductPageFetcher";
 import { SystemLogService } from "@/shared/logging/services/SystemLogService";
 
 const MAX_QUERIES = 3;
 const MIN_REASONING_WORDS = 3;
 const NO_DATA = "brak danych";
 
-// Two `claude -p` stages: the product stage reads the Amazon product page and returns search queries, the server
-// searches the price comparison sites with them, and the valuation stage prices the product from the offers found.
+// Two `claude -p` stages: the product stage reads the Amazon product page and returns search queries, the scrapers
+// search the price comparison sites with them, and the valuation stage prices the product from the offers found.
+// Pages come from the scrapers' on-demand processes through OnDemandQueue.
 export class AmazonDealCheckAnalyzer {
   private claude;
-  private fetcher;
-  private pageParser;
-  private marketResearch;
+  private queue;
   private logger;
 
   constructor(
     claude = new ClaudeCliService(),
-    fetcher = new AmazonProductPageFetcher(),
-    pageParser = new AmazonProductPageParser(),
-    marketResearch = new MarketResearchService(),
+    queue = OnDemandQueue.getInstance(),
     logger = SystemLogService.getInstance()
   ) {
     this.claude = claude;
-    this.fetcher = fetcher;
-    this.pageParser = pageParser;
-    this.marketResearch = marketResearch;
+    this.queue = queue;
     this.logger = logger;
   }
 
@@ -61,7 +55,7 @@ export class AmazonDealCheckAnalyzer {
     const productOutput = product.output;
 
     const queries = [...new Set(productOutput.marketQueries.map((query) => query.trim()).filter(Boolean))];
-    const offers = await this.marketResearch.getOffers(queries.slice(0, MAX_QUERIES));
+    const offers = await this.getOffers(queries.slice(0, MAX_QUERIES));
     const valuationPrompt = this.getValuationPrompt(productOutput, offers);
     let valuation = await this.runValuation(valuationPrompt);
     if (!this.isValuationOutput(valuation.output)) {
@@ -87,20 +81,19 @@ export class AmazonDealCheckAnalyzer {
     return this.claude.run(prompt, AMAZON_DEAL_CHECK_VALUATION_PROMPT, AMAZON_DEAL_CHECK_VALUATION_SCHEMA);
   }
 
-  // From the server only amazon.pl with a mobile user agent answers with the product page.
+  // "" when the product page was missing
   private async getDetails(ad: AmazonAdSelectDto) {
-    const url = `https://www.amazon.pl/dp/${ad.asin}`;
-    try {
-      const html = await this.fetcher.getHtml(url);
-      return this.pageParser.getDetails(html);
-    } catch (error) {
-      this.logger.warn("AmazonDealCheckAnalyzer", "Fetching the Amazon product page failed", {
-        asin: ad.asin,
-        url,
-        error,
-      });
-      return null;
-    }
+    const output = await this.queue.request<AmazonDetailsOutput>("amazon", "details", { asin: ad.asin, tld: "pl" });
+    return output?.details || null;
+  }
+
+  private async getOffers(queries: string[]): Promise<SearchOffers> {
+    if (queries.length === 0) return { ceneo: [], skapiec: [] };
+    const [ceneo, skapiec] = await Promise.all([
+      this.queue.request<SearchOutput>("ceneo", "search", { queries }),
+      this.queue.request<SearchOutput>("skapiec", "search", { queries }),
+    ]);
+    return { ceneo: ceneo?.offers ?? null, skapiec: skapiec?.offers ?? null };
   }
 
   private isProductOutput(output: unknown): output is DealCheckProductOutput {
@@ -148,7 +141,7 @@ export class AmazonDealCheckAnalyzer {
     ].join("\n");
   }
 
-  private getValuationPrompt(product: DealCheckProductOutput, { ceneo, skapiec }: MarketOffers) {
+  private getValuationPrompt(product: DealCheckProductOutput, { ceneo, skapiec }: SearchOffers) {
     return [
       `Parametry: ${product.attributes}`,
       "Oferty produktu:",
@@ -159,7 +152,7 @@ export class AmazonDealCheckAnalyzer {
     ].join("\n");
   }
 
-  private getSiteLines(offers: MarketOffer[] | null) {
+  private getSiteLines(offers: SearchOffer[] | null) {
     if (!offers) return [NO_DATA];
     if (!offers.length) return ["brak wyników"];
     return offers.map(({ name, price, offers }) => `- ${name}: ${price} zł${offers ? ` (${offers} ofert)` : ""}`);

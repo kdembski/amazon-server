@@ -11,8 +11,8 @@ export class ScraperMetricCreateMapper {
 
     return dto.metrics.map((item) => ({
       scraper,
-      marketplace: dto.marketplace,
-      flow: dto.flow,
+      site: dto.site,
+      type: dto.type,
       metric: item.metric,
       country: item.country ?? null,
       outcome: item.outcome ?? null,

@@ -161,8 +161,8 @@ export function seedScraperMetric(
   return prisma.scraperMetric.create({
     data: {
       scraper: "amazon-pdp",
-      marketplace: "amazon",
-      flow: "pdp",
+      site: "amazon",
+      type: "pdp",
       metric: "requests",
       value: 1,
       periodStart: FIXED_DATE,
