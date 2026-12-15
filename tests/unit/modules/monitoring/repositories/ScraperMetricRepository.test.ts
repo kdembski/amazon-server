@@ -10,8 +10,8 @@ describe("ScraperMetricRepository", () => {
     const data = [
       {
         scraper: "amazon-pdp",
-        marketplace: "amazon" as const,
-        flow: "pdp",
+        site: "amazon" as const,
+        type: "pdp",
         metric: "requests",
         value: 1,
         periodStart: new Date(0),
@@ -50,7 +50,7 @@ describe("ScraperMetricRepository", () => {
     const repository = new ScraperMetricRepository(db.prisma);
 
     await repository.sumByScraper(new Date(0), new Date(10), true);
-    await repository.sumByScraperAnd("flow", new Date(0), new Date(10), true);
+    await repository.sumByScraperAnd("type", new Date(0), new Date(10), true);
     await repository.getSumByScraperAndHour(new Date(0), new Date(10), true);
 
     expect(db.scraperMetricHourly.groupBy).toHaveBeenCalledTimes(2);

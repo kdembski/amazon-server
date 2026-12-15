@@ -1,4 +1,4 @@
-import { Marketplace } from "@prisma/client";
+import { Site } from "@prisma/client";
 
 export interface ScraperMetricDto {
   metric: string;
@@ -8,15 +8,15 @@ export interface ScraperMetricDto {
 }
 
 export interface ScraperMetricsDto {
-  marketplace: Marketplace;
-  flow: string;
+  site: Site;
+  type: string;
   periodStart: string;
   metrics: ScraperMetricDto[];
 }
 
 export type ScraperCountKey = "scraper" | "country";
 
-export type ScraperBreakdownKey = "country" | "flow";
+export type ScraperBreakdownKey = "country" | "type";
 
 export interface ScraperMetrics {
   itemsPerSecond: number;
