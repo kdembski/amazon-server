@@ -8,7 +8,7 @@ import {
   AMAZON_DEAL_CHECK_VALUATION_PROMPT,
   AMAZON_DEAL_CHECK_VALUATION_SCHEMA,
 } from "@/modules/marketplaces/amazon/helpers/deal-check-valuation-prompt";
-import { MarketOffers } from "@/modules/market-research/types/market-offer";
+import { SearchOffers } from "@/modules/on-demand/types/search-offer";
 import { buildAd } from "../../../../../support/factories";
 import { fakeSystemLogService } from "../../../../../support/fakes";
 
@@ -27,44 +27,35 @@ const valuationOutput = (overrides: object = {}) => ({
 });
 const productUsage = { turns: 1 };
 const valuationUsage = { turns: 2 };
-const productOffers: MarketOffers = {
+const productOffers: SearchOffers = {
   ceneo: [{ name: "Logitech MX Master 3S Grafitowy", price: 299 }],
   skapiec: [{ name: "Logitech MX Master 3S Grafitowy 910-007501", price: 299, offers: 16 }],
 };
 
-const setup = (
-  outputs: unknown[] = [productOutput(), valuationOutput()],
-  page: string | Error = "<html>",
-  details: string | null = "Tytuł: Logitech MX Master 3S"
-) => {
+type Outputs = { details?: unknown; ceneo?: unknown; skapiec?: unknown };
+
+const setup = (outputs: unknown[] = [productOutput(), valuationOutput()], results: Outputs = {}) => {
   const run = vi.fn();
   outputs.forEach((output, index) => {
     run.mockResolvedValueOnce({ output, usage: index ? valuationUsage : productUsage });
   });
-  const getHtml = page instanceof Error ? vi.fn().mockRejectedValue(page) : vi.fn().mockResolvedValue(page);
-  const getDetails = vi.fn().mockReturnValue(details);
-  const getOffers = vi.fn().mockResolvedValue(productOffers);
+  const { details = { details: "Tytuł: Logitech MX Master 3S" } } = results;
+  const { ceneo = { offers: productOffers.ceneo }, skapiec = { offers: productOffers.skapiec } } = results;
+  const request = vi.fn(async (site: string) => ({ amazon: details, ceneo, skapiec })[site]);
   const logger = fakeSystemLogService();
-  const analyzer = new AmazonDealCheckAnalyzer(
-    { run } as never,
-    { getHtml } as never,
-    { getDetails } as never,
-    { getOffers } as never,
-    logger.service
-  );
-  return { analyzer, run, getHtml, getDetails, getOffers, logger };
+  const analyzer = new AmazonDealCheckAnalyzer({ run } as never, { request } as never, logger.service);
+  return { analyzer, run, request, logger };
 };
 
 const ad = buildAd({ asin: "B000TEST01", name: "Logitech MX Master 3S" });
 
 describe("AmazonDealCheckAnalyzer", () => {
-  it("fetches the amazon.pl product page and sends its text, title, category and image to the product stage", async () => {
-    const { analyzer, run, getHtml, getDetails } = setup();
+  it("asks the queue for the amazon.pl details and sends them with title, category and image to the product stage", async () => {
+    const { analyzer, run, request } = setup();
 
     await analyzer.getAnalysis(ad);
 
-    expect(getHtml).toHaveBeenCalledWith("https://www.amazon.pl/dp/B000TEST01");
-    expect(getDetails).toHaveBeenCalledWith("<html>");
+    expect(request).toHaveBeenCalledWith("amazon", "details", { asin: "B000TEST01", tld: "pl" });
     const [prompt, systemPrompt, schema, imageUrl] = run.mock.calls[0];
     expect(prompt).toBe(
       [
@@ -88,37 +79,33 @@ describe("AmazonDealCheckAnalyzer", () => {
     expect(run.mock.calls[0][3]).toBeUndefined();
   });
 
-  it("uses brak danych and logs a warning when the product page fails", async () => {
-    const error = new Error("503");
-    const { analyzer, run, logger } = setup(undefined, error);
-
-    await analyzer.getAnalysis(ad);
-
-    expect(run.mock.calls[0][0]).toContain("Strona produktu Amazon:\nbrak danych");
-    expect(logger.warn).toHaveBeenCalledWith("AmazonDealCheckAnalyzer", "Fetching the Amazon product page failed", {
-      asin: "B000TEST01",
-      url: "https://www.amazon.pl/dp/B000TEST01",
-      error,
-    });
-  });
-
-  it("uses brak danych when the page has no product", async () => {
-    const { analyzer, run } = setup(undefined, "<captcha>", null);
+  it("uses brak danych when the details request gives no data", async () => {
+    const { analyzer, run } = setup(undefined, { details: null });
 
     await analyzer.getAnalysis(ad);
 
     expect(run.mock.calls[0][0]).toContain("Strona produktu Amazon:\nbrak danych");
   });
 
-  it("searches with the cleaned queries", async () => {
-    const { analyzer, getOffers } = setup([
+  it("uses brak danych and stores null details when the product page was missing", async () => {
+    const { analyzer, run } = setup(undefined, { details: { details: "" } });
+
+    const analysis = await analyzer.getAnalysis(ad);
+
+    expect(run.mock.calls[0][0]).toContain("Strona produktu Amazon:\nbrak danych");
+    expect(analysis?.sources.details).toBeNull();
+  });
+
+  it("asks Ceneo and Skąpiec with the cleaned queries", async () => {
+    const { analyzer, request } = setup([
       productOutput({ marketQueries: [" A ", "", "A", "B", "C", "D"] }),
       valuationOutput(),
     ]);
 
     await analyzer.getAnalysis(ad);
 
-    expect(getOffers.mock.calls).toEqual([[["A", "B", "C"]]]);
+    expect(request).toHaveBeenCalledWith("ceneo", "search", { queries: ["A", "B", "C"] });
+    expect(request).toHaveBeenCalledWith("skapiec", "search", { queries: ["A", "B", "C"] });
   });
 
   it("sends the attributes and the offers to the valuation stage without the image", async () => {
@@ -143,8 +130,7 @@ describe("AmazonDealCheckAnalyzer", () => {
   });
 
   it("sends brak wyników and brak danych per site", async () => {
-    const { analyzer, run, getOffers } = setup();
-    getOffers.mockResolvedValue({ ceneo: [], skapiec: null });
+    const { analyzer, run } = setup(undefined, { ceneo: { offers: [] }, skapiec: null });
 
     await analyzer.getAnalysis(ad);
 
@@ -170,11 +156,11 @@ describe("AmazonDealCheckAnalyzer", () => {
     ["no object", "Nie wiem"],
     ["null", null],
   ])("returns undefined and skips the valuation when the product stage returns %s", async (_, invalid) => {
-    const { analyzer, run, getOffers, logger } = setup([invalid]);
+    const { analyzer, run, request, logger } = setup([invalid]);
 
     await expect(analyzer.getAnalysis(ad)).resolves.toBeUndefined();
     expect(run).toHaveBeenCalledTimes(1);
-    expect(getOffers).not.toHaveBeenCalled();
+    expect(request).toHaveBeenCalledTimes(1);
     expect(logger.error).toHaveBeenCalledWith("AmazonDealCheckAnalyzer", "Deal check of B000TEST01 returned no answer", {
       asin: "B000TEST01",
       stage: "product",

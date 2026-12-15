@@ -1,5 +1,5 @@
 import { APIEmbed } from "discord.js";
-import { MarketOffers } from "@/modules/market-research/types/market-offer";
+import { SearchOffers } from "@/modules/on-demand/types/search-offer";
 import { ClaudeCliRun } from "@/shared/claude/ClaudeCliService";
 
 export interface DealCheckPrice {
@@ -34,7 +34,7 @@ export interface DealCheckAnalysis {
 // offers.
 export interface DealCheckSources {
   details: string | null;
-  offers: MarketOffers;
+  offers: SearchOffers;
 }
 
 export type DealCheckVerdict = "KUPUJ" | "MOŻE" | "NIE";
