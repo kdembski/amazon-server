@@ -1,0 +1,57 @@
+import { describe, expect, it } from "vitest";
+import { OnDemandResultValidator } from "@/modules/on-demand/services/OnDemandResultValidator";
+
+const validator = new OnDemandResultValidator();
+const offer = { name: "Transcend SDXC 128GB", price: 313.22, offers: 14 };
+
+describe("OnDemandResultValidator", () => {
+  it.each([null, {}, { results: {} }, []])("rejects %j without a results array", (body) => {
+    expect(() => validator.validateBatch("search", body)).toThrow(
+      expect.objectContaining({ status: 400, message: "results must be an array" })
+    );
+  });
+
+  it.each([
+    [null],
+    [{ status: "ok", output: { offers: [] } }],
+    [{ id: 1, status: "ok", output: { offers: [] } }],
+    [{ id: "r1", status: "done" }],
+    [{ id: "r1", status: "failed" }],
+  ])("rejects the item %j", (item) => {
+    expect(() => validator.validateBatch("search", { results: [item] })).toThrow(
+      expect.objectContaining({ status: 400, message: "results must contain { id, status: ok | failed }" })
+    );
+  });
+
+  it("keeps a failed item with its error", () => {
+    const results = [{ id: "r1", status: "failed", error: "turnstile" }];
+
+    expect(validator.validateBatch("search", { results })).toEqual(results);
+  });
+
+  it("keeps details and search outputs of the right shape", () => {
+    const details = [{ id: "r1", status: "ok", output: { details: "Tytuł: x" } }];
+    const search = [
+      { id: "r2", status: "ok", output: { offers: [offer, { name: "b", price: 1 }] } },
+      { id: "r3", status: "ok", output: { offers: [] } },
+    ];
+
+    expect(validator.validateBatch("details", { results: details })).toEqual(details);
+    expect(validator.validateBatch("search", { results: search })).toEqual(search);
+  });
+
+  it.each([
+    ["search", { offers: "x" }],
+    ["search", { offers: [{ name: "a", price: "1" }] }],
+    ["search", { offers: [{ name: 1, price: 1 }] }],
+    ["search", { offers: [{ name: "a", price: 1, offers: "2" }] }],
+    ["search", { offers: [null] }],
+    ["search", null],
+    ["details", { details: 1 }],
+    ["details", { offers: [] }],
+  ] as const)("turns a %s item with the output %j into failed parse_error", (type, output) => {
+    expect(validator.validateBatch(type, { results: [{ id: "r1", status: "ok", output }] })).toEqual([
+      { id: "r1", status: "failed", error: "parse_error" },
+    ]);
+  });
+});
