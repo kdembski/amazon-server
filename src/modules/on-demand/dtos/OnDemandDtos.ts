@@ -6,7 +6,3 @@ export interface OnDemandRequestDto {
 export type OnDemandResult =
   | { id: string; status: "ok"; output: unknown }
   | { id: string; status: "failed"; error: string };
-
-export interface OnDemandBatchDto {
-  results: OnDemandResult[];
-}

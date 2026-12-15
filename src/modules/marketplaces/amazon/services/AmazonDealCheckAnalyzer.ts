@@ -88,6 +88,7 @@ export class AmazonDealCheckAnalyzer {
   }
 
   private async getOffers(queries: string[]): Promise<SearchOffers> {
+    if (queries.length === 0) return { ceneo: [], skapiec: [] };
     const [ceneo, skapiec] = await Promise.all([
       this.queue.request<SearchOutput>("ceneo", "search", { queries }),
       this.queue.request<SearchOutput>("skapiec", "search", { queries }),

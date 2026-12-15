@@ -129,6 +129,15 @@ describe("AmazonDealCheckAnalyzer", () => {
     expect(imageUrl).toBeUndefined();
   });
 
+  it("asks no site and sends brak wyników when every query is blank", async () => {
+    const { analyzer, run, request } = setup([productOutput({ marketQueries: [" ", ""] }), valuationOutput()]);
+
+    await analyzer.getAnalysis(ad);
+
+    expect(request).toHaveBeenCalledTimes(1);
+    expect(run.mock.calls[1][0]).toContain("Ceneo:\nbrak wyników\nSkąpiec:\nbrak wyników");
+  });
+
   it("sends brak wyników and brak danych per site", async () => {
     const { analyzer, run } = setup(undefined, { ceneo: { offers: [] }, skapiec: null });
 
