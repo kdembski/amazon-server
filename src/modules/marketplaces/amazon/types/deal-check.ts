@@ -11,7 +11,13 @@ export interface DealCheckPrice {
 export interface DealCheckProductOutput {
   listingQuery: string;
   attributes: string;
-  marketQueries: string[];
+  marketQueries: DealCheckMarketQuery[];
+}
+
+// A price comparison search: offers whose names lack any of the required words are dropped by the scrapers.
+export interface DealCheckMarketQuery {
+  query: string;
+  requiredWords: string[];
 }
 
 // The answer of the valuation stage of `claude -p`.

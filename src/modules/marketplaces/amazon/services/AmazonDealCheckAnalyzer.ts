@@ -9,6 +9,7 @@ import {
 } from "@/modules/marketplaces/amazon/helpers/deal-check-valuation-prompt";
 import {
   DealCheckAnalysis,
+  DealCheckMarketQuery,
   DealCheckProductOutput,
   DealCheckValuationOutput,
 } from "@/modules/marketplaces/amazon/types/deal-check";
@@ -22,7 +23,7 @@ const MAX_QUERIES = 3;
 const MIN_REASONING_WORDS = 3;
 const NO_DATA = "brak danych";
 
-// Two `claude -p` stages: the product stage reads the Amazon product page and returns search queries, the scrapers
+// Two `claude -p` stages: the product stage reads the Amazon product details and returns search queries, the scrapers
 // search the price comparison sites with them, and the valuation stage prices the product from the offers found.
 // Pages come from the scrapers' on-demand processes through OnDemandQueue.
 export class AmazonDealCheckAnalyzer {
@@ -54,8 +55,7 @@ export class AmazonDealCheckAnalyzer {
     }
     const productOutput = product.output;
 
-    const queries = [...new Set(productOutput.marketQueries.map((query) => query.trim()).filter(Boolean))];
-    const offers = await this.getOffers(queries.slice(0, MAX_QUERIES));
+    const offers = await this.getOffers(this.getSearches(productOutput.marketQueries));
     const valuationPrompt = this.getValuationPrompt(productOutput, offers);
     let valuation = await this.runValuation(valuationPrompt);
     if (!this.isValuationOutput(valuation.output)) {
@@ -87,11 +87,23 @@ export class AmazonDealCheckAnalyzer {
     return output?.details || null;
   }
 
-  private async getOffers(queries: string[]): Promise<SearchOffers> {
-    if (queries.length === 0) return { ceneo: [], skapiec: [] };
+  // Trimmed, without blank or repeated queries and words
+  private getSearches(marketQueries: DealCheckMarketQuery[]) {
+    const searches = new Map<string, DealCheckMarketQuery>();
+    for (const { query, requiredWords } of marketQueries) {
+      const text = query.trim();
+      if (!text || searches.has(text)) continue;
+      const words = [...new Set(requiredWords.map((word) => word.trim()).filter(Boolean))];
+      searches.set(text, { query: text, requiredWords: words });
+    }
+    return [...searches.values()].slice(0, MAX_QUERIES);
+  }
+
+  private async getOffers(searches: DealCheckMarketQuery[]): Promise<SearchOffers> {
+    if (searches.length === 0) return { ceneo: [], skapiec: [] };
     const [ceneo, skapiec] = await Promise.all([
-      this.queue.request<SearchOutput>("ceneo", "search", { queries }),
-      this.queue.request<SearchOutput>("skapiec", "search", { queries }),
+      this.queue.request<SearchOutput>("ceneo", "search", { searches }),
+      this.queue.request<SearchOutput>("skapiec", "search", { searches }),
     ]);
     return { ceneo: ceneo?.offers ?? null, skapiec: skapiec?.offers ?? null };
   }
@@ -99,8 +111,16 @@ export class AmazonDealCheckAnalyzer {
   private isProductOutput(output: unknown): output is DealCheckProductOutput {
     const { listingQuery, attributes, marketQueries } = (output ?? {}) as Partial<DealCheckProductOutput>;
     return (
-      typeof listingQuery === "string" && typeof attributes === "string" && this.isArrayOf(marketQueries, "string")
+      typeof listingQuery === "string" &&
+      typeof attributes === "string" &&
+      Array.isArray(marketQueries) &&
+      marketQueries.every((item) => this.isMarketQuery(item))
     );
+  }
+
+  private isMarketQuery(item: unknown): item is DealCheckMarketQuery {
+    const { query, requiredWords } = (item ?? {}) as Partial<DealCheckMarketQuery>;
+    return typeof query === "string" && this.isArrayOf(requiredWords, "string");
   }
 
   private isValuationOutput(output: unknown): output is DealCheckValuationOutput {
@@ -136,7 +156,7 @@ export class AmazonDealCheckAnalyzer {
       `Tytuł: ${ad.name}`,
       `ASIN: ${ad.asin}`,
       `Kategoria: ${ad.category.name}`,
-      "Strona produktu Amazon:",
+      "Szczegóły produktu z Amazona:",
       details ?? NO_DATA,
     ].join("\n");
   }
