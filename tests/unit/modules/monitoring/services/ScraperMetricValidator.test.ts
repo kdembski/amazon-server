@@ -39,10 +39,12 @@ describe("parseScraperMetrics", () => {
     expect(parseScraperMetrics({ ...valid(), site: "skapiec" }).site).toBe("skapiec");
   });
 
-  it("still accepts the old marketplace and flow fields", () => {
+  it("rejects the old marketplace and flow fields", () => {
     const { site: _site, type: _type, ...rest } = valid();
 
-    expect(parseScraperMetrics({ ...rest, marketplace: "amazon", flow: "pdp" })).toEqual(valid());
+    expect(() => parseScraperMetrics({ ...rest, marketplace: "amazon", flow: "pdp" })).toThrow(
+      "site must be one of: amazon, ceneo, skapiec"
+    );
   });
 
   it("names the sites when the site is unknown", () => {

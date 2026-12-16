@@ -30,8 +30,7 @@ export class ScraperMetricValidator {
     if (!this.isRecord(body)) {
       throw new HttpError(400, "body must be an object");
     }
-    // shortcut: accepts marketplace/flow from scrapers deployed before site/type, remove once every scraper sends site/type
-    const { site = body.marketplace, type = body.flow, periodStart, metrics } = body;
+    const { site, type, periodStart, metrics } = body;
     if (!this.isSite(site)) {
       throw new HttpError(400, `site must be one of: ${Object.values(Site).join(", ")}`);
     }
