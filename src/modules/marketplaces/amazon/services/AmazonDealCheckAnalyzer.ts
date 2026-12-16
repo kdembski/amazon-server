@@ -23,7 +23,7 @@ const MAX_QUERIES = 3;
 const MIN_REASONING_WORDS = 3;
 const NO_DATA = "brak danych";
 
-// Two `claude -p` stages: the product stage reads the Amazon product page and returns search queries, the scrapers
+// Two `claude -p` stages: the product stage reads the Amazon product details and returns search queries, the scrapers
 // search the price comparison sites with them, and the valuation stage prices the product from the offers found.
 // Pages come from the scrapers' on-demand processes through OnDemandQueue.
 export class AmazonDealCheckAnalyzer {
@@ -156,7 +156,7 @@ export class AmazonDealCheckAnalyzer {
       `Tytuł: ${ad.name}`,
       `ASIN: ${ad.asin}`,
       `Kategoria: ${ad.category.name}`,
-      "Strona produktu Amazon:",
+      "Szczegóły produktu z Amazona:",
       details ?? NO_DATA,
     ].join("\n");
   }

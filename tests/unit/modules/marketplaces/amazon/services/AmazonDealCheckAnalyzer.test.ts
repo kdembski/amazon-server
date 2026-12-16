@@ -62,7 +62,7 @@ describe("AmazonDealCheckAnalyzer", () => {
         "Tytuł: Logitech MX Master 3S",
         "ASIN: B000TEST01",
         `Kategoria: ${ad.category.name}`,
-        "Strona produktu Amazon:",
+        "Szczegóły produktu z Amazona:",
         "Tytuł: Logitech MX Master 3S",
       ].join("\n")
     );
@@ -84,7 +84,7 @@ describe("AmazonDealCheckAnalyzer", () => {
 
     await analyzer.getAnalysis(ad);
 
-    expect(run.mock.calls[0][0]).toContain("Strona produktu Amazon:\nbrak danych");
+    expect(run.mock.calls[0][0]).toContain("Szczegóły produktu z Amazona:\nbrak danych");
   });
 
   it("uses brak danych and stores null details when the product page was missing", async () => {
@@ -92,7 +92,7 @@ describe("AmazonDealCheckAnalyzer", () => {
 
     const analysis = await analyzer.getAnalysis(ad);
 
-    expect(run.mock.calls[0][0]).toContain("Strona produktu Amazon:\nbrak danych");
+    expect(run.mock.calls[0][0]).toContain("Szczegóły produktu z Amazona:\nbrak danych");
     expect(analysis?.sources.details).toBeNull();
   });
 
