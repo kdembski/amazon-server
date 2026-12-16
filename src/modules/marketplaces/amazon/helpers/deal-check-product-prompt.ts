@@ -17,9 +17,8 @@ Zdjęcie (gdy jest), tytuł, ASIN, kategoria, tekst strony produktu Amazona albo
    zmienia motywu, koloru ani marki. Markę wpisz tylko z tytułu, strony Amazona albo z czytelnego napisu na zdjęciu.
    Liczbę sztuk, którą faktycznie kupujemy, ustal z tytułu i szczegółów strony Amazona; dotyczy produktu, nie akcesoriów;
    wpisz ją dosłownie, nawet gdy zdjęcie pokazuje mniej. Parametry wpisz do \`attributes\` bez podziału na źródła.
-2. **Zapytania.** \`marketQueries\`: 2-3 zapytania do polskich porównywarek, od najdokładniejszego. Porównywarki zwracają
-   tylko oferty zawierające wszystkie słowa zapytania, więc każde słowo zawęża wyniki. Pierwsze: marka + model lub numer
-   katalogowy. Środkowe (opcjonalne): marka + nazwa produktu po polsku. Ostatnie: 2-4 słowa, typ produktu po polsku i
+2. **Zapytania.** \`marketQueries\`: 2-3 zapytania do polskich porównywarek, od najdokładniejszego. Pierwsze: marka + model
+   lub numer katalogowy. Środkowe (opcjonalne): marka + nazwa produktu po polsku. Ostatnie: 2-4 słowa, typ produktu po polsku i
    najwyżej jeden kluczowy parametr (rozmiar, pojemność, model urządzenia, do którego pasuje); bez koloru, liczby sztuk,
    materiału i marki, chyba że marka jest znana i ma własne oferty w Polsce. Bez nazw serwisów, bez słów w obcym języku
    poza nazwami własnymi.
