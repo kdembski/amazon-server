@@ -15,7 +15,7 @@ import { fakeSystemLogService } from "../../../../../support/fakes";
 const productOutput = (overrides: object = {}) => ({
   listingQuery: "logitech mx master 3s",
   attributes: "Logitech MX Master 3S mysz grafitowa 1 szt",
-  marketQueries: ["Logitech 910-006559"],
+  marketQueries: [{ query: "Logitech 910-006559", requiredWords: ["Logitech"] }],
   ...overrides,
 });
 const valuationOutput = (overrides: object = {}) => ({
@@ -96,16 +96,27 @@ describe("AmazonDealCheckAnalyzer", () => {
     expect(analysis?.sources.details).toBeNull();
   });
 
-  it("asks Ceneo and Skąpiec with the cleaned queries", async () => {
+  it("asks Ceneo and Skąpiec with the cleaned queries and their required words", async () => {
+    const search = (query: string, requiredWords: string[] = ["x"]) => ({ query, requiredWords });
     const { analyzer, request } = setup([
-      productOutput({ marketQueries: [" A ", "", "A", "B", "C", "D"] }),
+      productOutput({
+        marketQueries: [
+          search(" A ", [" x ", "", "x", "y"]),
+          search(""),
+          search("A", ["z"]),
+          search("B"),
+          search("C", []),
+          search("D"),
+        ],
+      }),
       valuationOutput(),
     ]);
 
     await analyzer.getAnalysis(ad);
 
-    expect(request).toHaveBeenCalledWith("ceneo", "search", { queries: ["A", "B", "C"] });
-    expect(request).toHaveBeenCalledWith("skapiec", "search", { queries: ["A", "B", "C"] });
+    const input = { searches: [search("A", ["x", "y"]), search("B"), search("C", [])] };
+    expect(request).toHaveBeenCalledWith("ceneo", "search", input);
+    expect(request).toHaveBeenCalledWith("skapiec", "search", input);
   });
 
   it("sends the attributes and the offers to the valuation stage without the image", async () => {
@@ -130,7 +141,8 @@ describe("AmazonDealCheckAnalyzer", () => {
   });
 
   it("asks no site and sends brak wyników when every query is blank", async () => {
-    const { analyzer, run, request } = setup([productOutput({ marketQueries: [" ", ""] }), valuationOutput()]);
+    const marketQueries = [" ", ""].map((query) => ({ query, requiredWords: [] }));
+    const { analyzer, run, request } = setup([productOutput({ marketQueries }), valuationOutput()]);
 
     await analyzer.getAnalysis(ad);
 
@@ -159,7 +171,9 @@ describe("AmazonDealCheckAnalyzer", () => {
   it.each([
     ["no market queries", { listingQuery: "x", attributes: "" }],
     ["market queries not an array", productOutput({ marketQueries: "a" })],
-    ["a market query not a string", productOutput({ marketQueries: [1] })],
+    ["a market query not an object", productOutput({ marketQueries: [null] })],
+    ["a market query without text", productOutput({ marketQueries: [{ query: 1, requiredWords: [] }] })],
+    ["a market query without required words", productOutput({ marketQueries: [{ query: "a" }] })],
     ["no listing query", productOutput({ listingQuery: undefined })],
     ["no attributes", productOutput({ attributes: 1 })],
     ["no object", "Nie wiem"],

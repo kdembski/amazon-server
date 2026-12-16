@@ -99,7 +99,14 @@ export class AmazonDealCheckService {
       await this.businessLogService.creatable.create({
         type: "deal_check_done",
         marketplace: "amazon",
-        data: { asin: ad.asin, name: ad.name, ...answer, usage, sources: sources as unknown as Prisma.InputJsonObject },
+        data: {
+          asin: ad.asin,
+          name: ad.name,
+          ...answer,
+          marketQueries: answer.marketQueries as unknown as Prisma.InputJsonArray,
+          usage,
+          sources: sources as unknown as Prisma.InputJsonObject,
+        },
       });
     } catch (error) {
       this.logger.error("AmazonDealCheckService", `Logging the deal check of ${ad.asin} failed`, {
