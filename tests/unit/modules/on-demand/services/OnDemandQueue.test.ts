@@ -34,6 +34,14 @@ describe("OnDemandQueue", () => {
     expect(queue.getForScraping("amazon", "details", 5)).toHaveLength(1);
   });
 
+  it("hands out each request with the time left until its timeout", async () => {
+    const { queue } = setup();
+    void queue.request("ceneo", "search", search);
+    await vi.advanceTimersByTimeAsync(4000);
+
+    expect(queue.getForScraping("ceneo", "search", 1)[0].timeoutMs).toBe(ON_DEMAND_TIMEOUT_MS - 4000);
+  });
+
   it("hands out nothing for a site and type without requests", () => {
     expect(setup().queue.getForScraping("skapiec", "search", 5)).toEqual([]);
   });

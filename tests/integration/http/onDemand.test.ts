@@ -23,7 +23,9 @@ describe("on-demand endpoints", () => {
     const pending = queue().request("ceneo", "search", { queries: ["Transcend SDC500S"] });
 
     const scrap = await request(app).get("/ceneo/search/scrap").query({ batchSize: 5 }).expect(200);
-    expect(scrap.body).toEqual([{ id: expect.any(String), input: { queries: ["Transcend SDC500S"] } }]);
+    expect(scrap.body).toEqual([
+      { id: expect.any(String), input: { queries: ["Transcend SDC500S"] }, timeoutMs: expect.any(Number) },
+    ]);
 
     const batch = await request(app)
       .post("/ceneo/search/batch")

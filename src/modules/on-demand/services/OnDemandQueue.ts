@@ -13,11 +13,17 @@ interface Waiting {
   timer: ReturnType<typeof setTimeout>;
 }
 
+interface Queued {
+  id: string;
+  input: unknown;
+  expiresAt: number;
+}
+
 // Requests for the scrapers' on-demand processes, kept in memory of the api process; each resolves with the
 // scraper's output, or null when it failed or no scraper answered in time.
 export class OnDemandQueue {
   private static instance: OnDemandQueue;
-  private queued = new Map<string, OnDemandRequestDto[]>();
+  private queued = new Map<string, Queued[]>();
   private waiting = new Map<string, Waiting>();
   private logger;
 
@@ -44,14 +50,17 @@ export class OnDemandQueue {
         resolve(null);
       }, ON_DEMAND_TIMEOUT_MS);
       this.waiting.set(id, { key, input, resolve: (output) => resolve(output as T | null), timer });
-      this.queued.set(key, [...(this.queued.get(key) ?? []), { id, input }]);
+      const expiresAt = Date.now() + ON_DEMAND_TIMEOUT_MS;
+      this.queued.set(key, [...(this.queued.get(key) ?? []), { id, input, expiresAt }]);
     });
   }
 
-  getForScraping(site: Site, type: OnDemandType, batchSize: number) {
+  getForScraping(site: Site, type: OnDemandType, batchSize: number): OnDemandRequestDto[] {
     const requests = this.queued.get(`${site}/${type}`) ?? [];
 
-    return requests.splice(0, batchSize);
+    return requests
+      .splice(0, batchSize)
+      .map(({ id, input, expiresAt }) => ({ id, input, timeoutMs: expiresAt - Date.now() }));
   }
 
   applyResults(site: Site, type: OnDemandType, results: OnDemandResult[]) {
