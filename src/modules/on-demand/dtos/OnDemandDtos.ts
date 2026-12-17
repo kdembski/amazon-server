@@ -1,6 +1,7 @@
 export interface OnDemandRequestDto {
   id: string;
   input: unknown;
+  timeoutMs: number;
 }
 
 export type OnDemandResult =
