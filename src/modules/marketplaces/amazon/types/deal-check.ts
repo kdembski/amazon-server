@@ -1,4 +1,5 @@
 import { APIEmbed } from "discord.js";
+import { AmazonDetailsOutput } from "@/modules/on-demand/types/on-demand-output";
 import { SearchOffers } from "@/modules/on-demand/types/search-offer";
 import { ClaudeCliRun } from "@/shared/claude/ClaudeCliService";
 
@@ -36,10 +37,10 @@ export interface DealCheckAnalysis {
   sources: DealCheckSources;
 }
 
-// What the server fetched for the prompts: the parsed Amazon product page (null when fetching it failed) and the raw
-// offers.
+// What the server fetched for the prompts: the Amazon product attributes (null when fetching them failed or the page
+// was missing) and the raw offers.
 export interface DealCheckSources {
-  details: string | null;
+  details: AmazonDetailsOutput | null;
   offers: SearchOffers;
 }
 

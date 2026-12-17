@@ -4,6 +4,19 @@ import { OnDemandResultValidator } from "@/modules/on-demand/services/OnDemandRe
 const validator = new OnDemandResultValidator();
 const offer = { name: "Transcend SDXC 128GB", price: 313.22, offers: 14 };
 
+const detailsOutput = {
+  brand: "Logitech",
+  model: "MX Master 3S",
+  quantity: 1,
+  used: false,
+  color: null,
+  size: null,
+  weight: null,
+  capacity: null,
+  gtin: null,
+  other: "",
+};
+
 describe("OnDemandResultValidator", () => {
   it.each([null, {}, { results: {} }, []])("rejects %j without a results array", (body) => {
     expect(() => validator.validateBatch("search", body)).toThrow(
@@ -30,7 +43,10 @@ describe("OnDemandResultValidator", () => {
   });
 
   it("keeps details and search outputs of the right shape", () => {
-    const details = [{ id: "r1", status: "ok", output: { details: "Tytuł: x" } }];
+    const details = [
+      { id: "r1", status: "ok", output: detailsOutput },
+      { id: "r4", status: "ok", output: { ...detailsOutput, brand: null, quantity: null, used: true } },
+    ];
     const search = [
       { id: "r2", status: "ok", output: { offers: [offer, { name: "b", price: 1 }] } },
       { id: "r3", status: "ok", output: { offers: [] } },
@@ -47,8 +63,13 @@ describe("OnDemandResultValidator", () => {
     ["search", { offers: [{ name: "a", price: 1, offers: "2" }] }],
     ["search", { offers: [null] }],
     ["search", null],
-    ["details", { details: 1 }],
+    ["details", { details: "Tytuł: x" }],
     ["details", { offers: [] }],
+    ["details", { ...detailsOutput, brand: 1 }],
+    ["details", { ...detailsOutput, gtin: undefined }],
+    ["details", { ...detailsOutput, quantity: "1" }],
+    ["details", { ...detailsOutput, used: null }],
+    ["details", { ...detailsOutput, other: null }],
   ] as const)("turns a %s item with the output %j into failed parse_error", (type, output) => {
     expect(validator.validateBatch(type, { results: [{ id: "r1", status: "ok", output }] })).toEqual([
       { id: "r1", status: "failed", error: "parse_error" },
