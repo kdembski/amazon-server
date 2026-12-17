@@ -19,7 +19,7 @@ import { SearchOffer, SearchOffers } from "@/modules/on-demand/types/search-offe
 import { ClaudeCliService } from "@/shared/claude/ClaudeCliService";
 import { SystemLogService } from "@/shared/logging/services/SystemLogService";
 
-const MAX_QUERIES = 3;
+const MAX_QUERIES = 2;
 const MIN_REASONING_WORDS = 3;
 const NO_DATA = "brak danych";
 

@@ -114,7 +114,7 @@ describe("AmazonDealCheckAnalyzer", () => {
 
     await analyzer.getAnalysis(ad);
 
-    const input = { searches: [search("A", ["x", "y"]), search("B"), search("C", [])] };
+    const input = { searches: [search("A", ["x", "y"]), search("B")] };
     expect(request).toHaveBeenCalledWith("ceneo", "search", input);
     expect(request).toHaveBeenCalledWith("skapiec", "search", input);
   });

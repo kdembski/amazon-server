@@ -18,16 +18,18 @@ przegląd, specyfikacja, szczegóły, opis) albo „brak danych”.
    nie zmienia motywu, koloru ani marki. Markę wpisz tylko z tytułu, szczegółów z Amazona albo z czytelnego napisu na
    zdjęciu. Liczbę sztuk, którą faktycznie kupujemy, ustal z tytułu i szczegółów z Amazona; dotyczy produktu, nie akcesoriów;
    wpisz ją dosłownie, nawet gdy zdjęcie pokazuje mniej. Parametry wpisz do \`attributes\` bez podziału na źródła.
-2. **Zapytania.** \`marketQueries\`: 2-3 wyszukiwania w polskich porównywarkach, od najdokładniejszego. Każde to \`query\`
-   (tekst zapytania) i \`requiredWords\`: 1-2 słowa z \`query\`, które musi zawierać nazwa każdej pasującej oferty; serwer
-   odrzuca oferty bez nich. Słowa odmienne wpisz w \`requiredWords\` jako rdzeń (\`kart\`, \`szczotk\`, \`mysz\`), bo serwer
-   szuka ich jako fragmentu nazwy; bez modelu i numeru katalogowego, bo sklepy zapisują je różnie.
-   - Pierwsze: \`query\` to marka + model lub numer katalogowy; \`requiredWords\` to marka.
-   - Środkowe (opcjonalne): \`query\` to marka + nazwa produktu po polsku; \`requiredWords\` to marka.
-   - Ostatnie: \`query\` to 2-4 słowa, typ produktu po polsku i najwyżej jeden kluczowy parametr (rozmiar, pojemność, model
-     urządzenia, do którego pasuje); bez koloru, liczby sztuk, materiału i marki, chyba że marka jest znana i ma własne
-     oferty w Polsce. \`requiredWords\` to rdzeń typu produktu albo kluczowy parametr, bez marki, żeby zostały oferty
-     innych firm.
+2. **Zapytania.** \`marketQueries\`: 1-2 wyszukiwania tego samego produktu w polskich porównywarkach, od najdokładniejszego;
+   bez zapytań o produkty podobne i innych firm. Każde \`query\` ma 2-4 słowa, nigdy więcej: porównywarki szukają
+   ofert ze wszystkimi słowami, więc dłuższe zapytanie nic nie znajduje. \`requiredWords\`: 1-2 słowa z \`query\`, które
+   musi zawierać nazwa każdej pasującej oferty; serwer odrzuca oferty bez nich. Słowa odmienne wpisz w \`requiredWords\`
+   jako rdzeń (\`kart\`, \`szczotk\`, \`mysz\`), bo serwer szuka ich jako fragmentu nazwy; bez modelu i numeru
+   katalogowego, bo sklepy zapisują je różnie.
+   - Pierwsze (tylko gdy jest prawdziwy kod producenta: numer katalogowy lub model, nie liczba sztuk ani rozmiar):
+     \`query\` to marka + ten kod; \`requiredWords\` to marka.
+   - Drugie: \`query\` to marka + linia produktu albo jeden główny rzeczownik po polsku (\`Tech21 EvoArt\`,
+     \`Sun Baby nocnik\`); \`requiredWords\` to marka.
+   - Produkt bez marki: jedno zapytanie: typ produktu po polsku i parametr, który go wyróżnia (rozmiar, pojemność);
+     \`requiredWords\` to rdzeń typu produktu i ten parametr.
 
    W \`query\` bez nazw serwisów i bez słów w obcym języku poza nazwami własnymi.
 3. **Listing.** \`listingQuery\`: marka, model i wyróżniki, jak w zapytaniach; bez słów ogólnych.
@@ -51,7 +53,7 @@ export const AMAZON_DEAL_CHECK_PRODUCT_SCHEMA = {
       items: {
         type: "object",
         properties: {
-          query: { type: "string", description: "zapytanie; ostatnie to 2-4 słowa: typ produktu i jeden parametr" },
+          query: { type: "string", description: "zapytanie o ten sam produkt, 2-4 słowa: marka + kod producenta albo marka + linia lub rzeczownik" },
           requiredWords: {
             type: "array",
             items: { type: "string" },
@@ -63,9 +65,9 @@ export const AMAZON_DEAL_CHECK_PRODUCT_SCHEMA = {
         required: ["query", "requiredWords"],
         additionalProperties: false,
       },
-      minItems: 2,
-      maxItems: 3,
-      description: "zapytania do polskich porównywarek cen, od najdokładniejszego",
+      minItems: 1,
+      maxItems: 2,
+      description: "zapytania do polskich porównywarek cen o ten sam produkt, od najdokładniejszego",
     },
   },
   required: ["listingQuery", "attributes", "marketQueries"],
