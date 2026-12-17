@@ -23,6 +23,18 @@ const MAX_QUERIES = 2;
 const MIN_REASONING_WORDS = 3;
 const NO_DATA = "brak danych";
 
+const DETAILS_LABELS: [keyof AmazonDetailsOutput, string][] = [
+  ["brand", "Marka"],
+  ["model", "Model"],
+  ["quantity", "Liczba sztuk"],
+  ["color", "Kolor"],
+  ["size", "Rozmiar"],
+  ["weight", "Waga"],
+  ["capacity", "Pojemność"],
+  ["gtin", "GTIN"],
+  ["other", "Pozostałe"],
+];
+
 // Two `claude -p` stages: the product stage reads the Amazon product details and returns search queries, the scrapers
 // search the price comparison sites with them, and the valuation stage prices the product from the offers found.
 // Pages come from the scrapers' on-demand processes through OnDemandQueue.
@@ -81,10 +93,17 @@ export class AmazonDealCheckAnalyzer {
     return this.claude.run(prompt, AMAZON_DEAL_CHECK_VALUATION_PROMPT, AMAZON_DEAL_CHECK_VALUATION_SCHEMA);
   }
 
-  // "" when the product page was missing
+  // null when the request failed or the product page was missing
   private async getDetails(ad: AmazonAdSelectDto) {
     const output = await this.queue.request<AmazonDetailsOutput>("amazon", "details", { asin: ad.asin, tld: "pl" });
-    return output?.details || null;
+    return output && this.getDetailsLines(output).length ? output : null;
+  }
+
+  private getDetailsLines(details: AmazonDetailsOutput) {
+    return DETAILS_LABELS.flatMap(([key, label]) => {
+      const value = details[key];
+      return value === null || value === "" ? [] : [`${label}: ${value}`];
+    });
   }
 
   // Trimmed, without blank or repeated queries and words
@@ -151,13 +170,13 @@ export class AmazonDealCheckAnalyzer {
     });
   }
 
-  private getProductPrompt(ad: AmazonAdSelectDto, details: string | null) {
+  private getProductPrompt(ad: AmazonAdSelectDto, details: AmazonDetailsOutput | null) {
     return [
       `Tytuł: ${ad.name}`,
       `ASIN: ${ad.asin}`,
       `Kategoria: ${ad.category.name}`,
       "Szczegóły produktu z Amazona:",
-      details ?? NO_DATA,
+      ...(details ? [...this.getDetailsLines(details), `Stan: ${details.used ? "używany" : "nowy"}`] : [NO_DATA]),
     ].join("\n");
   }
 

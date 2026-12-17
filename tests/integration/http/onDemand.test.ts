@@ -12,6 +12,19 @@ beforeAll(() => {
 const queue = () => OnDemandQueue.getInstance();
 const offers = [{ name: "Transcend SDXC 128GB", price: 313.22 }];
 
+const detailsOutput = {
+  brand: "Logitech",
+  model: null,
+  quantity: null,
+  used: false,
+  color: null,
+  size: null,
+  weight: null,
+  capacity: null,
+  gtin: null,
+  other: "Kolor: czarny",
+};
+
 describe("on-demand endpoints", () => {
   beforeEach(() => {
     for (const [site, type] of [["amazon", "details"], ["ceneo", "search"], ["skapiec", "search"]] as const) {
@@ -47,13 +60,13 @@ describe("on-demand endpoints", () => {
       .send({
         results: [
           { id: first.id, status: "ok", output: { details: 1 } },
-          { id: second.id, status: "ok", output: { details: "Tytuł: x" } },
+          { id: second.id, status: "ok", output: detailsOutput },
         ],
       })
       .expect(200);
 
     await expect(bad).resolves.toBeNull();
-    await expect(good).resolves.toEqual({ details: "Tytuł: x" });
+    await expect(good).resolves.toEqual(detailsOutput);
   });
 
   it("POST /skapiec/search/batch answers 400 for a body without results", async () => {

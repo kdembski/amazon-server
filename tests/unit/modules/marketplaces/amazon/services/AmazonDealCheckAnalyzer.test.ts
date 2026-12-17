@@ -32,6 +32,32 @@ const productOffers: SearchOffers = {
   skapiec: [{ name: "Logitech MX Master 3S Grafitowy 910-007501", price: 299, offers: 16 }],
 };
 
+const details = {
+  brand: "Logitech",
+  model: "MX Master 3S",
+  quantity: 1,
+  used: false,
+  color: "Grafitowy",
+  size: null,
+  weight: "141 g",
+  capacity: null,
+  gtin: null,
+  other: "Producent: Logitech; Cicha mysz",
+};
+
+const noDetails = {
+  brand: null,
+  model: null,
+  quantity: null,
+  used: false,
+  color: null,
+  size: null,
+  weight: null,
+  capacity: null,
+  gtin: null,
+  other: "",
+};
+
 type Outputs = { details?: unknown; ceneo?: unknown; skapiec?: unknown };
 
 const setup = (outputs: unknown[] = [productOutput(), valuationOutput()], results: Outputs = {}) => {
@@ -39,9 +65,9 @@ const setup = (outputs: unknown[] = [productOutput(), valuationOutput()], result
   outputs.forEach((output, index) => {
     run.mockResolvedValueOnce({ output, usage: index ? valuationUsage : productUsage });
   });
-  const { details = { details: "Tytuł: Logitech MX Master 3S" } } = results;
+  const { details: amazon = details } = results;
   const { ceneo = { offers: productOffers.ceneo }, skapiec = { offers: productOffers.skapiec } } = results;
-  const request = vi.fn(async (site: string) => ({ amazon: details, ceneo, skapiec })[site]);
+  const request = vi.fn(async (site: string) => ({ amazon, ceneo, skapiec })[site]);
   const logger = fakeSystemLogService();
   const analyzer = new AmazonDealCheckAnalyzer({ run } as never, { request } as never, logger.service);
   return { analyzer, run, request, logger };
@@ -63,7 +89,13 @@ describe("AmazonDealCheckAnalyzer", () => {
         "ASIN: B000TEST01",
         `Kategoria: ${ad.category.name}`,
         "Szczegóły produktu z Amazona:",
-        "Tytuł: Logitech MX Master 3S",
+        "Marka: Logitech",
+        "Model: MX Master 3S",
+        "Liczba sztuk: 1",
+        "Kolor: Grafitowy",
+        "Waga: 141 g",
+        "Pozostałe: Producent: Logitech; Cicha mysz",
+        "Stan: nowy",
       ].join("\n")
     );
     expect(systemPrompt).toBe(AMAZON_DEAL_CHECK_PRODUCT_PROMPT);
@@ -79,6 +111,17 @@ describe("AmazonDealCheckAnalyzer", () => {
     expect(run.mock.calls[0][3]).toBeUndefined();
   });
 
+  it("sends the size, capacity and GTIN found and a used product", async () => {
+    const used = { ...noDetails, size: "M", capacity: "128 GB", gtin: "00697003831139", used: true };
+    const { analyzer, run } = setup(undefined, { details: used });
+
+    await analyzer.getAnalysis(ad);
+
+    expect(run.mock.calls[0][0]).toContain(
+      "Szczegóły produktu z Amazona:\nRozmiar: M\nPojemność: 128 GB\nGTIN: 00697003831139\nStan: używany"
+    );
+  });
+
   it("uses brak danych when the details request gives no data", async () => {
     const { analyzer, run } = setup(undefined, { details: null });
 
@@ -88,7 +131,7 @@ describe("AmazonDealCheckAnalyzer", () => {
   });
 
   it("uses brak danych and stores null details when the product page was missing", async () => {
-    const { analyzer, run } = setup(undefined, { details: { details: "" } });
+    const { analyzer, run } = setup(undefined, { details: noDetails });
 
     const analysis = await analyzer.getAnalysis(ad);
 
@@ -164,7 +207,7 @@ describe("AmazonDealCheckAnalyzer", () => {
     await expect(analyzer.getAnalysis(ad)).resolves.toEqual({
       output: { ...productOutput(), ...valuationOutput() },
       usage: { product: productUsage, valuation: valuationUsage },
-      sources: { details: "Tytuł: Logitech MX Master 3S", offers: productOffers },
+      sources: { details, offers: productOffers },
     });
   });
 
