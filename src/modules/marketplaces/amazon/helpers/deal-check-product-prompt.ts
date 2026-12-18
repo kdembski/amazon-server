@@ -1,7 +1,7 @@
-// The product stage of the deal check: `claude -p` without tools reads the product and returns the search queries.
+// The product stage of the deal check: `claude -p` without tools reads the product and returns the search query.
 export const AMAZON_DEAL_CHECK_PRODUCT_PROMPT = `# Deal check: produkt
 
-Odpowiadaj po polsku. Ustal, jaki dokładnie produkt kupujemy, i przygotuj zapytania do polskich porównywarek cen; ceny
+Odpowiadaj po polsku. Ustal, jaki dokładnie produkt kupujemy, i przygotuj zapytanie do polskich porównywarek cen; ceny
 wyszuka serwer.
 
 ## Wejście
@@ -18,21 +18,27 @@ przegląd, specyfikacja, szczegóły, opis) albo „brak danych”.
    nie zmienia motywu, koloru ani marki. Markę wpisz tylko z tytułu, szczegółów z Amazona albo z czytelnego napisu na
    zdjęciu. Liczbę sztuk, którą faktycznie kupujemy, ustal z tytułu i szczegółów z Amazona; dotyczy produktu, nie akcesoriów;
    wpisz ją dosłownie, nawet gdy zdjęcie pokazuje mniej. Parametry wpisz do \`attributes\` bez podziału na źródła.
-2. **Zapytania.** \`marketQueries\`: 1-2 wyszukiwania tego samego produktu w polskich porównywarkach, od najdokładniejszego;
-   bez zapytań o produkty podobne i innych firm. Każde \`query\` ma 2-4 słowa, nigdy więcej: porównywarki szukają
-   ofert ze wszystkimi słowami, więc dłuższe zapytanie nic nie znajduje. \`requiredWords\`: 1-2 słowa z \`query\`, które
-   musi zawierać nazwa każdej pasującej oferty; serwer odrzuca oferty bez nich. Słowa odmienne wpisz w \`requiredWords\`
-   jako rdzeń (\`kart\`, \`szczotk\`, \`mysz\`), bo serwer szuka ich jako fragmentu nazwy; bez modelu i numeru
-   katalogowego, bo sklepy zapisują je różnie.
-   - Pierwsze (tylko gdy jest prawdziwy kod producenta: numer katalogowy lub model, nie liczba sztuk ani rozmiar):
-     \`query\` to marka + ten kod; \`requiredWords\` to marka.
-   - Drugie: \`query\` to marka + linia produktu albo jeden główny rzeczownik po polsku (\`Tech21 EvoArt\`,
-     \`Sun Baby nocnik\`); \`requiredWords\` to marka.
-   - Produkt bez marki: jedno zapytanie: typ produktu po polsku i parametr, który go wyróżnia (rozmiar, pojemność);
-     \`requiredWords\` to rdzeń typu produktu i ten parametr.
+2. **Zapytanie.** \`marketQuery\`: jedno wyszukiwanie dokładnie tego produktu w polskich porównywarkach, nie podobnych
+   ani innych firm. \`query\` ma 2-4 słowa, nigdy więcej: porównywarki szukają ofert ze wszystkimi słowami, więc dłuższe
+   zapytanie nic nie znajduje. Bez nazw serwisów i bez słów w obcym języku poza nazwami własnymi.
+   - Jest prawdziwy kod producenta (numer katalogowy lub model, nie liczba sztuk ani rozmiar): \`query\` to marka + pełny
+     kod, bez rzeczownika (\`Makita DHP482RFJ\`); \`requiredWords\` to marka i ten kod.
+   - Jest marka bez kodu: \`query\` to marka + linia produktu albo jeden główny rzeczownik po polsku (\`Tech21 EvoArt\`,
+     \`Sun Baby nocnik\`); \`requiredWords\` to marka i ta linia albo rdzeń rzeczownika.
+   - Książka, gra, film lub produkt na licencji bez marki: \`query\` to najbardziej charakterystyczne słowa tytułu lub
+     nazwy własnej; \`requiredWords\` to 1-2 z nich. Gra na konsolę: platforma (\`Xbox\`, \`PS5\`) zawsze w \`query\` i w
+     \`requiredWords\` obok tytułu.
+   - Produkt bez marki i bez nazwy własnej: \`marketQuery\` = \`null\`. Nie szukaj po samym typie produktu.
 
-   W \`query\` bez nazw serwisów i bez słów w obcym języku poza nazwami własnymi.
-3. **Listing.** \`listingQuery\`: marka, model i wyróżniki, jak w zapytaniach; bez słów ogólnych.
+   \`requiredWords\`: słowa z \`query\`, które musi zawierać nazwa każdej pasującej oferty; serwer odrzuca oferty bez nich.
+   Wielkość liter, spacje i znaki w kodzie nie mają znaczenia. Słowa odmienne wpisz jako rdzeń (\`kart\`, \`szczotk\`,
+   \`mysz\`).
+
+   \`excludedWords\`: do 10 rdzeni słów z nazw akcesoriów, części i materiałów do tego produktu, które porównywarka
+   pokaże obok niego; serwer odrzuca oferty ze słowem zaczynającym się od takiego rdzenia. Słuchawki: \`etui\`, \`pokrow\`,
+   \`nauszn\`, \`pad\`; ekspres do kawy: \`filtr\`, \`pojemnik\`, \`tack\`, \`uszczelk\`. Nigdy słów, które mogą być w nazwie
+   samego produktu. Gdy kupujemy akcesorium, część albo akcesoriów nie ma: \`[]\`.
+3. **Listing.** \`listingQuery\`: marka, model i wyróżniki, jak w zapytaniu; bez słów ogólnych.
 
 ## Odpowiedź
 
@@ -48,28 +54,32 @@ export const AMAZON_DEAL_CHECK_PRODUCT_SCHEMA = {
       type: "string",
       description: "parametry produktu z tytułu i szczegółów z Amazona, uzupełnione brakującymi ze zdjęcia; słowa oddzielone spacjami",
     },
-    marketQueries: {
-      type: "array",
-      items: {
-        type: "object",
-        properties: {
-          query: { type: "string", description: "zapytanie o ten sam produkt, 2-4 słowa: marka + kod producenta albo marka + linia lub rzeczownik" },
-          requiredWords: {
-            type: "array",
-            items: { type: "string" },
-            minItems: 1,
-            maxItems: 2,
-            description: "słowa lub rdzenie, które musi zawierać nazwa każdej oferty tego zapytania",
-          },
+    marketQuery: {
+      type: ["object", "null"],
+      properties: {
+        query: {
+          type: "string",
+          description: "zapytanie o ten sam produkt, 2-4 słowa: marka + pełny kod producenta albo marka + linia lub rzeczownik",
         },
-        required: ["query", "requiredWords"],
-        additionalProperties: false,
+        requiredWords: {
+          type: "array",
+          items: { type: "string" },
+          minItems: 1,
+          maxItems: 2,
+          description: "słowa, kod lub rdzenie, które musi zawierać nazwa każdej oferty: marka i kod, gdy jest",
+        },
+        excludedWords: {
+          type: "array",
+          items: { type: "string" },
+          maxItems: 10,
+          description: "rdzenie słów z nazw akcesoriów i części do tego produktu; [] gdy kupujemy akcesorium",
+        },
       },
-      minItems: 1,
-      maxItems: 2,
-      description: "zapytania do polskich porównywarek cen o ten sam produkt, od najdokładniejszego",
+      required: ["query", "requiredWords", "excludedWords"],
+      additionalProperties: false,
+      description: "zapytanie do polskich porównywarek cen; null dla produktu bez marki i nazwy własnej",
     },
   },
-  required: ["listingQuery", "attributes", "marketQueries"],
+  required: ["listingQuery", "attributes", "marketQuery"],
   additionalProperties: false,
 };

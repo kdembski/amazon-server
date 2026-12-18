@@ -6,7 +6,7 @@ const answer = (overrides: Partial<DealCheckAnswer> = {}): DealCheckAnswer => ({
   verdict: "KUPUJ",
   listingQuery: "bosch gsr",
   attributes: "Bosch GSR",
-  marketQueries: [{ query: "bosch gsr", requiredWords: ["bosch"] }],
+  marketQuery: { query: "bosch gsr", requiredWords: ["bosch"], excludedWords: [] },
   price: [289, 299.9],
   estimate: [280],
   sale: 289,

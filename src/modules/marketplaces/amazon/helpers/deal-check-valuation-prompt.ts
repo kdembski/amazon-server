@@ -5,8 +5,9 @@ Odpowiadaj po polsku. Ustal cenę odsprzedaży produktu na Allegro; zysk i werdy
 
 ## Wejście
 
-Parametry produktu, oferty produktu z Ceneo i Skąpca (nazwa: cena w zł, liczba ofert) albo „brak wyników” lub „brak
-danych”.
+Parametry produktu, oferty produktu z Ceneo i Skąpca (nazwa: cena w zł, sklep, liczba ofert) albo „brak wyników” lub
+„brak danych”. Cena jest z najtańszej oferty Allegro, a gdy go nie ma, z najtańszego innego sklepu poza Amazonem; sklep
+\`other\` to sklep spoza listy.
 
 ## Kroki
 

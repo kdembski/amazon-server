@@ -103,7 +103,7 @@ export class AmazonDealCheckService {
           asin: ad.asin,
           name: ad.name,
           ...answer,
-          marketQueries: answer.marketQueries as unknown as Prisma.InputJsonArray,
+          marketQuery: answer.marketQuery as unknown as Prisma.InputJsonObject,
           usage,
           sources: sources as unknown as Prisma.InputJsonObject,
         },

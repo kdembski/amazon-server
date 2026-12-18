@@ -15,7 +15,7 @@ import { fakeSystemLogService } from "../../../../../support/fakes";
 const productOutput = (overrides: object = {}) => ({
   listingQuery: "logitech mx master 3s",
   attributes: "Logitech MX Master 3S mysz grafitowa 1 szt",
-  marketQueries: [{ query: "Logitech 910-006559", requiredWords: ["Logitech"] }],
+  marketQuery: { query: "Logitech 910-006559", requiredWords: ["Logitech", "910-006559"], excludedWords: ["etui"] },
   ...overrides,
 });
 const valuationOutput = (overrides: object = {}) => ({
@@ -28,8 +28,11 @@ const valuationOutput = (overrides: object = {}) => ({
 const productUsage = { turns: 1 };
 const valuationUsage = { turns: 2 };
 const productOffers: SearchOffers = {
-  ceneo: [{ name: "Logitech MX Master 3S Grafitowy", price: 299 }],
-  skapiec: [{ name: "Logitech MX Master 3S Grafitowy 910-007501", price: 299, offers: 16 }],
+  ceneo: [
+    { name: "Logitech MX Master 3S Grafitowy", price: 299 },
+    { name: "Logitech MX Master 3S", price: 310, marketplace: "empik" },
+  ],
+  skapiec: [{ name: "Logitech MX Master 3S Grafitowy 910-007501", price: 299, marketplace: "allegro", offers: 16 }],
 };
 
 const details = {
@@ -139,25 +142,13 @@ describe("AmazonDealCheckAnalyzer", () => {
     expect(analysis?.sources.details).toBeNull();
   });
 
-  it("asks Ceneo and Skąpiec with the cleaned queries and their required words", async () => {
-    const search = (query: string, requiredWords: string[] = ["x"]) => ({ query, requiredWords });
-    const { analyzer, request } = setup([
-      productOutput({
-        marketQueries: [
-          search(" A ", [" x ", "", "x", "y"]),
-          search(""),
-          search("A", ["z"]),
-          search("B"),
-          search("C", []),
-          search("D"),
-        ],
-      }),
-      valuationOutput(),
-    ]);
+  it("asks Ceneo and Skąpiec with the cleaned query and its words", async () => {
+    const marketQuery = { query: " A ", requiredWords: [" x ", "", "x", "y"], excludedWords: [" etui ", "", "etui"] };
+    const { analyzer, request } = setup([productOutput({ marketQuery }), valuationOutput()]);
 
     await analyzer.getAnalysis(ad);
 
-    const input = { searches: [search("A", ["x", "y"]), search("B")] };
+    const input = { searches: [{ query: "A", requiredWords: ["x", "y"], excludedWords: ["etui"] }] };
     expect(request).toHaveBeenCalledWith("ceneo", "search", input);
     expect(request).toHaveBeenCalledWith("skapiec", "search", input);
   });
@@ -174,8 +165,9 @@ describe("AmazonDealCheckAnalyzer", () => {
         "Oferty produktu:",
         "Ceneo:",
         "- Logitech MX Master 3S Grafitowy: 299 zł",
+        "- Logitech MX Master 3S: 310 zł (empik)",
         "Skąpiec:",
-        "- Logitech MX Master 3S Grafitowy 910-007501: 299 zł (16 ofert)",
+        "- Logitech MX Master 3S Grafitowy 910-007501: 299 zł (allegro, 16 ofert)",
       ].join("\n")
     );
     expect(systemPrompt).toBe(AMAZON_DEAL_CHECK_VALUATION_PROMPT);
@@ -183,9 +175,22 @@ describe("AmazonDealCheckAnalyzer", () => {
     expect(imageUrl).toBeUndefined();
   });
 
-  it("asks no site and sends brak wyników when every query is blank", async () => {
-    const marketQueries = [" ", ""].map((query) => ({ query, requiredWords: [] }));
-    const { analyzer, run, request } = setup([productOutput({ marketQueries }), valuationOutput()]);
+  it("never excludes a word of the title", async () => {
+    const marketQuery = { query: "Maped Study", requiredWords: ["maped"], excludedWords: ["Ołówk", "wkład"] };
+    const { analyzer, request } = setup([productOutput({ marketQuery }), valuationOutput()]);
+
+    await analyzer.getAnalysis(buildAd({ name: "Cyrkiel Maped Study 120 z ołówkiem" }));
+
+    expect(request).toHaveBeenCalledWith("ceneo", "search", {
+      searches: [{ query: "Maped Study", requiredWords: ["maped"], excludedWords: ["wkład"] }],
+    });
+  });
+
+  it.each([
+    ["no query", null],
+    ["a blank query", { query: " ", requiredWords: [], excludedWords: [] }],
+  ])("asks no site and sends brak wyników for %s", async (_, marketQuery) => {
+    const { analyzer, run, request } = setup([productOutput({ marketQuery }), valuationOutput()]);
 
     await analyzer.getAnalysis(ad);
 
@@ -212,11 +217,11 @@ describe("AmazonDealCheckAnalyzer", () => {
   });
 
   it.each([
-    ["no market queries", { listingQuery: "x", attributes: "" }],
-    ["market queries not an array", productOutput({ marketQueries: "a" })],
-    ["a market query not an object", productOutput({ marketQueries: [null] })],
-    ["a market query without text", productOutput({ marketQueries: [{ query: 1, requiredWords: [] }] })],
-    ["a market query without required words", productOutput({ marketQueries: [{ query: "a" }] })],
+    ["no market query", { listingQuery: "x", attributes: "" }],
+    ["a market query not an object", productOutput({ marketQuery: "a" })],
+    ["a market query without text", productOutput({ marketQuery: { query: 1, requiredWords: [], excludedWords: [] } })],
+    ["a market query without required words", productOutput({ marketQuery: { query: "a", excludedWords: [] } })],
+    ["a market query without excluded words", productOutput({ marketQuery: { query: "a", requiredWords: [] } })],
     ["no listing query", productOutput({ listingQuery: undefined })],
     ["no attributes", productOutput({ attributes: 1 })],
     ["no object", "Nie wiem"],
