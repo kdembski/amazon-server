@@ -1,6 +1,7 @@
 export interface SearchOffer {
   name: string;
   price: number;
+  marketplace?: string;
   offers?: number;
 }
 
