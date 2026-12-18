@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { AmazonDealCheckEmbedBuilder } from "@/modules/marketplaces/amazon/services/AmazonDealCheckEmbedBuilder";
 import { DealCheckAnswer } from "@/modules/marketplaces/amazon/types/deal-check";
+import { SearchOffers } from "@/modules/on-demand/types/search-offer";
 
 const answer = (overrides: Partial<DealCheckAnswer> = {}): DealCheckAnswer => ({
   verdict: "KUPUJ",
@@ -23,6 +24,14 @@ const alert = {
   fields: [{ name: "🇩🇪 Niemcy", value: "[50.00 PLN](https://www.amazon.de/dp/B000TEST01)" }],
   footer: { text: "tools" },
 };
+const none: SearchOffers = { ceneo: null, skapiec: [] };
+const offer = (price: number, marketplace?: string) => ({
+  name: "Bosch",
+  price,
+  marketplace,
+  url: `https://s.test/${price}`,
+});
+const offers: SearchOffers = { ceneo: [offer(299, "allegro")], skapiec: null };
 const gap = "  ";
 const links = (words: string) => {
   return (
@@ -35,11 +44,11 @@ describe("AmazonDealCheckEmbedBuilder", () => {
   const builder = new AmazonDealCheckEmbedBuilder();
 
   it("adds the verdict, the search links and the sale field to the alert", () => {
-    expect(builder.build(alert, answer())).toEqual({
+    expect(builder.build(alert, answer(), offers)).toEqual({
       author: { name: "✅ KUPUJ" },
       title: "Bosch drill",
       description: `B000TEST01${gap}${links("bosch+gsr")}`,
-      fields: [alert.fields[0], { name: "Wycena: 289.00 zł", value: "-# 289.00 – 299.90 zł, 280.00 zł\\*" }],
+      fields: [alert.fields[0], { name: "Wycena: 289.00 zł", value: "-# [299.00 zł](https://s.test/299), 280.00 zł\\*" }],
       footer: { text: "tools" },
     });
   });
@@ -48,30 +57,55 @@ describe("AmazonDealCheckEmbedBuilder", () => {
     ["MOŻE", "❔ MOŻE"],
     ["NIE", "❌ NIE"],
   ] as const)("names %s as the author %s", (verdict, name) => {
-    expect(builder.build(alert, answer({ verdict })).author).toEqual({ name });
+    expect(builder.build(alert, answer({ verdict }), none).author).toEqual({ name });
   });
 
   it("encodes the query in the Allegro listing and the Google search links", () => {
-    expect(builder.build({}, answer({ listingQuery: " Bateria [AA] (4) " })).description).toBe(
+    expect(builder.build({}, answer({ listingQuery: " Bateria [AA] (4) " }), none).description).toBe(
       links("Bateria+%5BAA%5D+%284%29")
     );
   });
 
   it("truncates the query to 200 characters", () => {
-    expect(builder.build({}, answer({ listingQuery: "b".repeat(300) })).description).toBe(links("b".repeat(200)));
+    expect(builder.build({}, answer({ listingQuery: "b".repeat(300) }), none).description).toBe(links("b".repeat(200)));
   });
 
   it.each([
-    [{ price: [10, 10], estimate: [] }, { name: "Wycena: 289.00 zł", value: "-# 10.00 zł" }],
-    [{ price: [], estimate: [] }, { name: "Wycena: 289.00 zł", value: "​" }],
-    [{ sale: null, price: [] }, { name: "Wycena", value: "-# 280.00 zł\\*" }],
-  ])("builds the sale field of %j", (overrides, field) => {
-    expect(builder.build({}, answer(overrides)).fields![0]).toEqual(field);
+    [{ estimate: [10, 10] }, { name: "Wycena: 289.00 zł", value: "-# 10.00 zł\\*" }],
+    [{ estimate: [10, 20] }, { name: "Wycena: 289.00 zł", value: "-# 10.00 – 20.00 zł\\*" }],
+    [{ estimate: [] }, { name: "Wycena: 289.00 zł", value: "\u200b" }],
+    [{ sale: null }, { name: "Wycena", value: "-# 280.00 zł\\*" }],
+  ])("builds the sale field of %j without offers", (overrides, field) => {
+    expect(builder.build({}, answer(overrides), none).fields).toEqual([field]);
+  });
+
+  it("shows the cheapest offer of each marketplace from both sites, cheapest first", () => {
+    const offers = {
+      ceneo: [offer(310, "empik"), offer(305, "allegro"), offer(320)],
+      skapiec: [offer(299, "allegro"), offer(330, "other"), { name: "x", price: 340, marketplace: "erli" }],
+    };
+
+    expect(builder.build({}, answer(), offers).fields![0].value).toBe(
+      "-# [299.00 zł](https://s.test/299), [310.00 zł](https://s.test/310), " +
+        "[320.00 zł](https://s.test/320), 340.00 zł, 280.00 zł\\*"
+    );
+  });
+
+  it("splits long links into fields Discord accepts and drops the links past the total limit", () => {
+    const ceneo = [1, 2, 3, 4, 5, 6].map((price) => ({ ...offer(price, `shop${price}`), url: "u".repeat(700) }));
+    const fields = builder.build({}, answer(), { ceneo, skapiec: null }).fields!;
+
+    expect(fields).toHaveLength(4);
+    expect(fields[0].name).toBe("Wycena: 289.00 zł");
+    expect(fields[1].name).toBe("\u200b");
+    expect(fields[0].value.endsWith("),")).toBe(true);
+    expect(fields[3].value.endsWith("), 5.00 zł, 6.00 zł, 280.00 zł\\*")).toBe(true);
+    expect(fields.every(({ value }) => value.length <= 1024)).toBe(true);
   });
 
   it("leaves out the sale field without numbers", () => {
     const empty = { price: [], estimate: [], sale: null };
 
-    expect(builder.build(alert, answer(empty)).fields).toEqual(alert.fields);
+    expect(builder.build(alert, answer(empty), none).fields).toEqual(alert.fields);
   });
 });

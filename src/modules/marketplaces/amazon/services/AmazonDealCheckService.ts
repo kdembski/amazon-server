@@ -16,6 +16,11 @@ import { SettingService } from "@/modules/settings/services/SettingService";
 import { SystemLogService } from "@/shared/logging/services/SystemLogService";
 import { ConcurrencyQueue } from "@/shared/utils/ConcurrencyQueue";
 
+interface DealCheckResult {
+  answer: DealCheckAnswer;
+  analysis: DealCheckAnalysis;
+}
+
 // One analysis at a time for all reporters; alerts of an ad already queued share its analysis.
 export class AmazonDealCheckService {
   private static instance: AmazonDealCheckService;
@@ -75,7 +80,7 @@ export class AmazonDealCheckService {
     if (result) await this.logDone(ad, result.answer, result.analysis);
     if (result?.answer.verdict === "NIE") return;
     for (const { alert, channelId } of waiters) {
-      await this.post(ad, alert, channelId, result?.answer);
+      await this.post(ad, alert, channelId, result);
     }
   }
 
@@ -117,10 +122,10 @@ export class AmazonDealCheckService {
   }
 
   // Without an answer the rule still caught the listing, so the channel gets the alert alone.
-  private async post(ad: AmazonAdSelectDto, alert: APIEmbed, channelId: number, answer?: DealCheckAnswer) {
+  private async post(ad: AmazonAdSelectDto, alert: APIEmbed, channelId: number, result?: DealCheckResult) {
     const context = { asin: ad.asin };
     try {
-      const embeds = [answer ? this.embedBuilder.build(alert, answer) : alert];
+      const embeds = [result ? this.embedBuilder.build(alert, result.answer, result.analysis.sources.offers) : alert];
       await this.discord.send(channelId, { embeds }, context);
     } catch (error) {
       this.logger.error("AmazonDealCheckService", `Posting the deal check of ${ad.asin} failed`, {
