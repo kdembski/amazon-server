@@ -5,9 +5,8 @@ Odpowiadaj po polsku. Ustal cenę odsprzedaży produktu na Allegro; zysk i werdy
 
 ## Wejście
 
-Parametry produktu, oferty produktu z Ceneo i Skąpca (nazwa: cena w zł, sklep, liczba ofert) albo „brak wyników” lub
-„brak danych”. Cena jest z najtańszej oferty Allegro, a gdy go nie ma, z najtańszego innego sklepu poza Amazonem; sklep
-\`other\` to sklep spoza listy.
+Tytuł, ASIN, kategoria i szczegóły produktu z Amazona, oferty produktu z Ceneo i Skąpca (nazwa: cena w zł, sklep, liczba ofert) albo „brak wyników” lub
+„brak danych”.
 
 ## Kroki
 
@@ -17,7 +16,6 @@ Parametry produktu, oferty produktu z Ceneo i Skąpca (nazwa: cena w zł, sklep,
    - ten sam produkt w innym opakowaniu (inna liczba sztuk, pojemność, waga) przelicz proporcjonalnie na wielkość
      opakowania produktu, gdy obie wielkości są pewne; przeliczoną cenę wpisz do \`price\` i podaj przeliczenie w
      \`reasoning\`;
-   - cenę, którą uznajesz za zawyżoną lub odstającą od pozostałych, pomiń w \`price\`.
 2. **Szacunek.** Zawsze oszacuj typową cenę sprzedaży w Polsce z wiedzy o produkcie, marce i kategorii: cena lub
    przedział.
 3. **Cena sprzedaży.** Cena z wyników i szacunek są równorzędne. \`sale\` to ich średnia ważona (przedział liczy się

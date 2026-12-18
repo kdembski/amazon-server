@@ -5,7 +5,6 @@ import { DealCheckAnswer } from "@/modules/marketplaces/amazon/types/deal-check"
 const answer = (overrides: Partial<DealCheckAnswer> = {}): DealCheckAnswer => ({
   verdict: "KUPUJ",
   listingQuery: "bosch gsr",
-  attributes: "Bosch GSR",
   marketQuery: { query: "bosch gsr", requiredWords: ["bosch"], excludedWords: [] },
   price: [289, 299.9],
   estimate: [280],

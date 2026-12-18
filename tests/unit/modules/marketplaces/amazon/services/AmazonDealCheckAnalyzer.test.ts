@@ -14,7 +14,6 @@ import { fakeSystemLogService } from "../../../../../support/fakes";
 
 const productOutput = (overrides: object = {}) => ({
   listingQuery: "logitech mx master 3s",
-  attributes: "Logitech MX Master 3S mysz grafitowa 1 szt",
   marketQuery: { query: "Logitech 910-006559", requiredWords: ["Logitech", "910-006559"], excludedWords: ["etui"] },
   ...overrides,
 });
@@ -79,7 +78,7 @@ const setup = (outputs: unknown[] = [productOutput(), valuationOutput()], result
 const ad = buildAd({ asin: "B000TEST01", name: "Logitech MX Master 3S" });
 
 describe("AmazonDealCheckAnalyzer", () => {
-  it("asks the queue for the amazon.pl details and sends them with title, category and image to the product stage", async () => {
+  it("asks the queue for the amazon.pl details and sends them with title and category to the product stage without the image", async () => {
     const { analyzer, run, request } = setup();
 
     await analyzer.getAnalysis(ad);
@@ -103,15 +102,7 @@ describe("AmazonDealCheckAnalyzer", () => {
     );
     expect(systemPrompt).toBe(AMAZON_DEAL_CHECK_PRODUCT_PROMPT);
     expect(schema).toBe(AMAZON_DEAL_CHECK_PRODUCT_SCHEMA);
-    expect(imageUrl).toBe(ad.image);
-  });
-
-  it("sends no image when the ad has none", async () => {
-    const { analyzer, run } = setup();
-
-    await analyzer.getAnalysis(buildAd({ image: "" }));
-
-    expect(run.mock.calls[0][3]).toBeUndefined();
+    expect(imageUrl).toBeUndefined();
   });
 
   it("sends the size, capacity and GTIN found and a used product", async () => {
@@ -153,7 +144,7 @@ describe("AmazonDealCheckAnalyzer", () => {
     expect(request).toHaveBeenCalledWith("skapiec", "search", input);
   });
 
-  it("sends the attributes and the offers to the valuation stage without the image", async () => {
+  it("sends the product prompt and the offers to the valuation stage without the image", async () => {
     const { analyzer, run } = setup();
 
     await analyzer.getAnalysis(ad);
@@ -161,7 +152,7 @@ describe("AmazonDealCheckAnalyzer", () => {
     const [prompt, systemPrompt, schema, imageUrl] = run.mock.calls[1];
     expect(prompt).toBe(
       [
-        "Parametry: Logitech MX Master 3S mysz grafitowa 1 szt",
+        run.mock.calls[0][0],
         "Oferty produktu:",
         "Ceneo:",
         "- Logitech MX Master 3S Grafitowy: 299 zł",
@@ -217,13 +208,12 @@ describe("AmazonDealCheckAnalyzer", () => {
   });
 
   it.each([
-    ["no market query", { listingQuery: "x", attributes: "" }],
+    ["no market query", { listingQuery: "x" }],
     ["a market query not an object", productOutput({ marketQuery: "a" })],
     ["a market query without text", productOutput({ marketQuery: { query: 1, requiredWords: [], excludedWords: [] } })],
     ["a market query without required words", productOutput({ marketQuery: { query: "a", excludedWords: [] } })],
     ["a market query without excluded words", productOutput({ marketQuery: { query: "a", requiredWords: [] } })],
     ["no listing query", productOutput({ listingQuery: undefined })],
-    ["no attributes", productOutput({ attributes: 1 })],
     ["no object", "Nie wiem"],
     ["null", null],
   ])("returns undefined and skips the valuation when the product stage returns %s", async (_, invalid) => {

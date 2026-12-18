@@ -11,7 +11,6 @@ export interface DealCheckPrice {
 // The answer of the product stage of `claude -p`.
 export interface DealCheckProductOutput {
   listingQuery: string;
-  attributes: string;
   marketQuery: DealCheckMarketQuery | null;
 }
 

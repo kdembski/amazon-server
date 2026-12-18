@@ -44,7 +44,6 @@ const prices = [
 ];
 const output = (overrides: object = {}) => ({
   listingQuery: "bosch gsr 12v-15",
-  attributes: "Bosch GSR 12V-15 wkrętarka 12V",
   marketQuery: { query: "Bosch GSR 12V-15", requiredWords: ["Bosch"], excludedWords: [] },
   price: [289, 299.9],
   estimate: [280],

@@ -54,12 +54,8 @@ export class AmazonDealCheckAnalyzer {
 
   async getAnalysis(ad: AmazonAdSelectDto): Promise<DealCheckAnalysis | undefined> {
     const details = await this.getDetails(ad);
-    const product = await this.claude.run(
-      this.getProductPrompt(ad, details),
-      AMAZON_DEAL_CHECK_PRODUCT_PROMPT,
-      AMAZON_DEAL_CHECK_PRODUCT_SCHEMA,
-      ad.image || undefined
-    );
+    const productPrompt = this.getProductPrompt(ad, details);
+    const product = await this.claude.run(productPrompt, AMAZON_DEAL_CHECK_PRODUCT_PROMPT, AMAZON_DEAL_CHECK_PRODUCT_SCHEMA);
     if (!this.isProductOutput(product.output)) {
       this.logNoAnswer(ad, "product", product.output);
       return;
@@ -67,7 +63,7 @@ export class AmazonDealCheckAnalyzer {
     const productOutput = product.output;
 
     const offers = await this.getOffers(this.getSearch(ad, productOutput.marketQuery));
-    const valuationPrompt = this.getValuationPrompt(productOutput, offers);
+    const valuationPrompt = this.getValuationPrompt(productPrompt, offers);
     let valuation = await this.runValuation(valuationPrompt);
     if (!this.isValuationOutput(valuation.output)) {
       this.logger.warn("AmazonDealCheckAnalyzer", `Deal check of ${ad.asin} retried the valuation stage`, {
@@ -133,12 +129,8 @@ export class AmazonDealCheckAnalyzer {
   }
 
   private isProductOutput(output: unknown): output is DealCheckProductOutput {
-    const { listingQuery, attributes, marketQuery } = (output ?? {}) as Partial<DealCheckProductOutput>;
-    return (
-      typeof listingQuery === "string" &&
-      typeof attributes === "string" &&
-      (marketQuery === null || this.isMarketQuery(marketQuery))
-    );
+    const { listingQuery, marketQuery } = (output ?? {}) as Partial<DealCheckProductOutput>;
+    return typeof listingQuery === "string" && (marketQuery === null || this.isMarketQuery(marketQuery));
   }
 
   private isMarketQuery(item: unknown): item is DealCheckMarketQuery {
@@ -186,9 +178,9 @@ export class AmazonDealCheckAnalyzer {
     ].join("\n");
   }
 
-  private getValuationPrompt(product: DealCheckProductOutput, { ceneo, skapiec }: SearchOffers) {
+  private getValuationPrompt(productPrompt: string, { ceneo, skapiec }: SearchOffers) {
     return [
-      `Parametry: ${product.attributes}`,
+      productPrompt,
       "Oferty produktu:",
       "Ceneo:",
       ...this.getSiteLines(ceneo),
