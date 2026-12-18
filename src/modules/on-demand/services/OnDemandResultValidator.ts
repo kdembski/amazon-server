@@ -2,8 +2,6 @@ import { OnDemandResult } from "@/modules/on-demand/dtos/OnDemandDtos";
 import { OnDemandType } from "@/modules/on-demand/types/on-demand-type";
 import { HttpError } from "@/shared/http/HttpError";
 
-const DETAILS_TEXTS = ["brand", "model", "color", "size", "weight", "capacity", "gtin"];
-
 export class OnDemandResultValidator {
   // A bad output fails only its item, so the other results of the batch still reach their deal checks.
   validateBatch(type: OnDemandType, body: unknown): OnDemandResult[] {
@@ -30,12 +28,13 @@ export class OnDemandResultValidator {
   }
 
   private isDetails(output: unknown) {
+    if (!this.isRecord(output)) return false;
+    const { quantity, used, other, ...texts } = output;
     return (
-      this.isRecord(output) &&
-      DETAILS_TEXTS.every((key) => output[key] === null || typeof output[key] === "string") &&
-      (output.quantity === null || typeof output.quantity === "number") &&
-      typeof output.used === "boolean" &&
-      typeof output.other === "string"
+      (quantity === null || typeof quantity === "number") &&
+      typeof used === "boolean" &&
+      typeof other === "string" &&
+      Object.values(texts).every((value) => value === null || typeof value === "string")
     );
   }
 
