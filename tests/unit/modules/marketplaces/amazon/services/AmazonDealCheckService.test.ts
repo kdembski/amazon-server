@@ -35,7 +35,7 @@ const setup = (output: object | Error | undefined, settings: { [K in SettingKey]
 };
 
 const usage = { product: { turns: 1 }, valuation: { turns: 2 } };
-const sources = { details: null, offers: { ceneo: [], skapiec: null } };
+const sources = { details: null, offers: { ceneo: [{ name: "Bosch", price: 289, marketplace: "allegro", url: "https://c.test/1" }], skapiec: null } };
 const ad = buildAd({ asin: "B000TEST01", name: "Bosch drill" });
 const alert = { title: "Bosch drill" };
 const prices = [
@@ -75,7 +75,7 @@ describe("AmazonDealCheckService", () => {
             description:
               "[Google](https://www.google.com/search?q=bosch+gsr+12v-15)\u2002\u2009" +
               "[Allegro](https://allegro.pl/listing?string=bosch+gsr+12v-15&order=p)",
-            fields: [{ name: "Wycena: 289.00 zł", value: "-# 289.00 – 299.90 zł, 280.00 zł\\*" }],
+            fields: [{ name: "Wycena: 289.00 zł", value: "-# [289.00 zł](https://c.test/1), 280.00 zł\\*" }],
           },
         ],
       },
