@@ -180,18 +180,16 @@ describe("AmazonDealCheckAnalyzer", () => {
     expect(run.mock.calls[2]).toEqual([
       [
         productPrompt,
+        { url: ad.image },
         "Oferty produktu:",
         "1. Logitech MX Master 3S: 289 zł (allegro, Allegro)",
         "2. Logitech MX Master 3S Grafitowy: 299 zł (empik, Ceneo)",
+        { url: "https://img/c1" },
         "3. Logitech MX Master 3S 910-006559: 310 zł (xkom, Skąpiec)",
-      ].join("\n"),
+        { url: "https://img/s1" },
+      ],
       AMAZON_DEAL_CHECK_VALUATION_PROMPT,
       AMAZON_DEAL_CHECK_VALUATION_SCHEMA,
-      [
-        { label: "Zdjęcie produktu z Amazona", url: ad.image },
-        { label: "Oferta 2", url: "https://img/c1" },
-        { label: "Oferta 3", url: "https://img/s1" },
-      ],
     ]);
   });
 
@@ -202,9 +200,13 @@ describe("AmazonDealCheckAnalyzer", () => {
 
     await analyzer.getAnalysis(ad);
 
-    expect(run.mock.calls[2][0]).toContain("Oferty produktu:\n1. P6: 94 zł (Ceneo)\n2. P5: 95 zł (Ceneo)");
-    expect(run.mock.calls[2][0]).toContain("5. P2: 98 zł (Ceneo)");
-    expect(run.mock.calls[2][0]).not.toContain("P1");
+    expect(run.mock.calls[2][0].slice(3)).toEqual([
+      "1. P6: 94 zł (Ceneo)",
+      "2. P5: 95 zł (Ceneo)",
+      "3. P4: 96 zł (Ceneo)",
+      "4. P3: 97 zł (Ceneo)",
+      "5. P2: 98 zł (Ceneo)",
+    ]);
   });
 
   it("returns the offers the valuation kept, each once, with the outputs, usages and every offer found", async () => {
@@ -231,8 +233,7 @@ describe("AmazonDealCheckAnalyzer", () => {
 
     const analysis = await analyzer.getAnalysis(ad);
 
-    expect(run.mock.calls[2][0]).toBe(`${productPrompt}\nOferty produktu:\nbrak ofert`);
-    expect(run.mock.calls[2][3]).toEqual([{ label: "Zdjęcie produktu z Amazona", url: ad.image }]);
+    expect(run.mock.calls[2][0]).toEqual([productPrompt, { url: ad.image }, "Oferty produktu:", "brak ofert"]);
     expect(analysis?.offers).toEqual([]);
   });
 
@@ -257,7 +258,7 @@ describe("AmazonDealCheckAnalyzer", () => {
     await analyzer.getAnalysis(ad);
 
     expect(run).toHaveBeenCalledTimes(2);
-    expect(run.mock.calls[1][0]).toContain("Oferty produktu:\nbrak ofert");
+    expect(run.mock.calls[1][0].slice(2)).toEqual(["Oferty produktu:", "brak ofert"]);
   });
 
   it.each([
@@ -349,7 +350,8 @@ describe("AmazonDealCheckAnalyzer", () => {
     await expect(analyzer.getAnalysis(ad)).resolves.toEqual(
       expect.objectContaining({ output: expect.objectContaining({ sale: 305 }) })
     );
-    expect(run.mock.calls[3][3]).toEqual([]);
+    expect(run.mock.calls[3][0]).toEqual(run.mock.calls[2][0].filter((part: unknown) => typeof part === "string"));
+    expect(run.mock.calls[3][0]).toHaveLength(5);
     expect(logger.warn).toHaveBeenCalledWith(
       "AmazonDealCheckAnalyzer",
       "Deal check of B000TEST01 ran the valuation stage without images",
@@ -362,7 +364,7 @@ describe("AmazonDealCheckAnalyzer", () => {
     run.mockRejectedValueOnce(new Error("limit reached"));
 
     await expect(analyzer.getAnalysis(buildAd({ image: "" }))).rejects.toThrow("limit reached");
-    expect(run.mock.calls[1][3]).toEqual([]);
+    expect(run.mock.calls[1][0]).toEqual([expect.any(String), "Oferty produktu:", "brak ofert"]);
     expect(run).toHaveBeenCalledTimes(2);
   });
 });

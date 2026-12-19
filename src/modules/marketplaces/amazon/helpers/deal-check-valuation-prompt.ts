@@ -5,9 +5,8 @@ Odpowiadaj po polsku. Ustal cenę rynkową produktu w Polsce; resztę liczy kod.
 
 ## Wejście
 
-Tytuł, ASIN, kategoria i szczegóły produktu z Amazona, ponumerowane oferty z Ceneo, Skąpca i Allegro (nazwa: cena w
-zł, sklep, serwis), wstępnie wybrane po nazwach, albo „brak ofert”. Przed nimi zdjęcia, każde po podpisie: produktu z
-Amazona i ofert („Oferta 2”).
+Tytuł, ASIN, kategoria i szczegóły produktu z Amazona, ponumerowane oferty (nazwa: cena w zł, sklep, serwis), 
+wstępnie wybrane po nazwach, albo „brak ofert”. Pod danymi produktu może być jego zdjęcie, a pod ofertą jej zdjęcie.
 
 ## Kroki
 

@@ -18,9 +18,12 @@ interface ClaudeCliResult {
 }
 
 export interface ClaudeCliImage {
-  label: string;
   url: string;
 }
+
+export type ClaudeCliContent = string | ClaudeCliImage;
+
+type ContentBlock = { type: "text"; text: string } | { type: "image"; source: { type: "url"; url: string } };
 
 export interface ClaudeCliRun {
   output: unknown;
@@ -45,8 +48,8 @@ export class ClaudeCliService {
     this.execFile = execFile;
   }
 
-  // Resolves with the answer matching `schema` (--json-schema) and the usage; each image goes in by URL after its label.
-  async run(prompt: string, systemPrompt: string, schema: object, images: ClaudeCliImage[] = []): Promise<ClaudeCliRun> {
+  // Resolves with the answer matching `schema` (--json-schema) and the usage; images go in by URL where they stand.
+  async run(content: ClaudeCliContent | ClaudeCliContent[], systemPrompt: string, schema: object): Promise<ClaudeCliRun> {
     const cli = this.execFile(
       "claude",
       [
@@ -72,14 +75,8 @@ export class ClaudeCliService {
         },
       }
     );
-    const content = [
-      ...images.flatMap(({ label, url }) => [
-        { type: "text", text: label },
-        { type: "image", source: { type: "url", url } },
-      ]),
-      { type: "text", text: prompt },
-    ];
-    cli.child.stdin?.end(`${JSON.stringify({ type: "user", message: { role: "user", content } })}\n`);
+    const message = { role: "user", content: this.getBlocks(_.castArray(content)) };
+    cli.child.stdin?.end(`${JSON.stringify({ type: "user", message })}\n`);
     const { stdout } = await cli;
 
     const output = this.getResult(String(stdout));
@@ -94,6 +91,18 @@ export class ClaudeCliService {
         tokens: _.mapValues(output.modelUsage, (usage) => _.omit(usage, OMITTED_USAGE_FIELDS)),
       },
     };
+  }
+
+  // Consecutive texts go in as one block, joined by newlines
+  private getBlocks(content: ClaudeCliContent[]) {
+    const blocks: ContentBlock[] = [];
+    for (const part of content) {
+      const last = blocks.at(-1);
+      if (typeof part !== "string") blocks.push({ type: "image", source: { type: "url", url: part.url } });
+      else if (last?.type === "text") last.text += `\n${part}`;
+      else blocks.push({ type: "text", text: part });
+    }
+    return blocks;
   }
 
   private getResult(stdout: string) {
