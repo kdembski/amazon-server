@@ -32,6 +32,7 @@ const productOffers: SearchOffers = {
     { name: "Logitech MX Master 3S", price: 310, marketplace: "empik" },
   ],
   skapiec: [{ name: "Logitech MX Master 3S Grafitowy 910-007501", price: 299, marketplace: "allegro", offers: 16 }],
+  allegro: [{ name: "Logitech MX Master 3S", price: 289, marketplace: "allegro", url: "https://allegro.pl/oferta/1" }],
 };
 
 const details = {
@@ -60,7 +61,7 @@ const noDetails = {
   other: "",
 };
 
-type Outputs = { details?: unknown; ceneo?: unknown; skapiec?: unknown };
+type Outputs = { details?: unknown; ceneo?: unknown; skapiec?: unknown; allegro?: unknown };
 
 const setup = (outputs: unknown[] = [productOutput(), valuationOutput()], results: Outputs = {}) => {
   const run = vi.fn();
@@ -68,8 +69,12 @@ const setup = (outputs: unknown[] = [productOutput(), valuationOutput()], result
     run.mockResolvedValueOnce({ output, usage: index ? valuationUsage : productUsage });
   });
   const { details: amazon = details } = results;
-  const { ceneo = { offers: productOffers.ceneo }, skapiec = { offers: productOffers.skapiec } } = results;
-  const request = vi.fn(async (site: string) => ({ amazon, ceneo, skapiec })[site]);
+  const {
+    ceneo = { offers: productOffers.ceneo },
+    skapiec = { offers: productOffers.skapiec },
+    allegro = { offers: productOffers.allegro },
+  } = results;
+  const request = vi.fn(async (site: string) => ({ amazon, ceneo, skapiec, allegro })[site]);
   const logger = fakeSystemLogService();
   const analyzer = new AmazonDealCheckAnalyzer({ run } as never, { request } as never, logger.service);
   return { analyzer, run, request, logger };
@@ -133,7 +138,7 @@ describe("AmazonDealCheckAnalyzer", () => {
     expect(analysis?.sources.details).toBeNull();
   });
 
-  it("asks Ceneo and Skąpiec with the cleaned query and its words", async () => {
+  it("asks Ceneo, Skąpiec and Allegro with the cleaned query and its words", async () => {
     const marketQuery = { query: " A ", requiredWords: [" x ", "", "x", "y"], excludedWords: [" etui ", "", "etui"] };
     const { analyzer, request } = setup([productOutput({ marketQuery }), valuationOutput()]);
 
@@ -142,6 +147,21 @@ describe("AmazonDealCheckAnalyzer", () => {
     const input = { searches: [{ query: "A", requiredWords: ["x", "y"], excludedWords: ["etui"] }] };
     expect(request).toHaveBeenCalledWith("ceneo", "search", input);
     expect(request).toHaveBeenCalledWith("skapiec", "search", input);
+    expect(request).toHaveBeenCalledWith("allegro", "search", input);
+  });
+
+  it("asks the three sites at once", async () => {
+    const { analyzer, request } = setup();
+    const pending: string[] = [];
+    request.mockImplementation((site: string) => {
+      if (site === "amazon") return Promise.resolve(details);
+      pending.push(site);
+      return new Promise((resolve) => setTimeout(() => resolve({ offers: [] }), 0));
+    });
+
+    const analysis = analyzer.getAnalysis(ad);
+    await vi.waitFor(() => expect(pending).toEqual(["ceneo", "skapiec", "allegro"]));
+    await analysis;
   });
 
   it("sends the product prompt and the offers to the valuation stage without the image", async () => {
@@ -159,6 +179,8 @@ describe("AmazonDealCheckAnalyzer", () => {
         "- Logitech MX Master 3S: 310 zł (empik)",
         "Skąpiec:",
         "- Logitech MX Master 3S Grafitowy 910-007501: 299 zł (allegro, 16 ofert)",
+        "Allegro:",
+        "- Logitech MX Master 3S: 289 zł (allegro)",
       ].join("\n")
     );
     expect(systemPrompt).toBe(AMAZON_DEAL_CHECK_VALUATION_PROMPT);
@@ -186,15 +208,15 @@ describe("AmazonDealCheckAnalyzer", () => {
     await analyzer.getAnalysis(ad);
 
     expect(request).toHaveBeenCalledTimes(1);
-    expect(run.mock.calls[1][0]).toContain("Ceneo:\nbrak wyników\nSkąpiec:\nbrak wyników");
+    expect(run.mock.calls[1][0]).toContain("Ceneo:\nbrak wyników\nSkąpiec:\nbrak wyników\nAllegro:\nbrak wyników");
   });
 
   it("sends brak wyników and brak danych per site", async () => {
-    const { analyzer, run } = setup(undefined, { ceneo: { offers: [] }, skapiec: null });
+    const { analyzer, run } = setup(undefined, { ceneo: { offers: [] }, skapiec: null, allegro: null });
 
     await analyzer.getAnalysis(ad);
 
-    expect(run.mock.calls[1][0]).toContain("Ceneo:\nbrak wyników\nSkąpiec:\nbrak danych");
+    expect(run.mock.calls[1][0]).toContain("Ceneo:\nbrak wyników\nSkąpiec:\nbrak danych\nAllegro:\nbrak danych");
   });
 
   it("merges both stage outputs and usages and returns the fetched sources", async () => {

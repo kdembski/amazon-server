@@ -10,4 +10,5 @@ export interface SearchOffer {
 export interface SearchOffers {
   ceneo: SearchOffer[] | null;
   skapiec: SearchOffer[] | null;
+  allegro: SearchOffer[] | null;
 }

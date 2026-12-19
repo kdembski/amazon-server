@@ -119,13 +119,14 @@ export class AmazonDealCheckAnalyzer {
   }
 
   private async getOffers(search: DealCheckMarketQuery | null): Promise<SearchOffers> {
-    if (!search) return { ceneo: [], skapiec: [] };
+    if (!search) return { ceneo: [], skapiec: [], allegro: [] };
     const input = { searches: [search] };
-    const [ceneo, skapiec] = await Promise.all([
+    const [ceneo, skapiec, allegro] = await Promise.all([
       this.queue.request<SearchOutput>("ceneo", "search", input),
       this.queue.request<SearchOutput>("skapiec", "search", input),
+      this.queue.request<SearchOutput>("allegro", "search", input),
     ]);
-    return { ceneo: ceneo?.offers ?? null, skapiec: skapiec?.offers ?? null };
+    return { ceneo: ceneo?.offers ?? null, skapiec: skapiec?.offers ?? null, allegro: allegro?.offers ?? null };
   }
 
   private isProductOutput(output: unknown): output is DealCheckProductOutput {
@@ -178,7 +179,7 @@ export class AmazonDealCheckAnalyzer {
     ].join("\n");
   }
 
-  private getValuationPrompt(productPrompt: string, { ceneo, skapiec }: SearchOffers) {
+  private getValuationPrompt(productPrompt: string, { ceneo, skapiec, allegro }: SearchOffers) {
     return [
       productPrompt,
       "Oferty produktu:",
@@ -186,6 +187,8 @@ export class AmazonDealCheckAnalyzer {
       ...this.getSiteLines(ceneo),
       "Skąpiec:",
       ...this.getSiteLines(skapiec),
+      "Allegro:",
+      ...this.getSiteLines(allegro),
     ].join("\n");
   }
 
