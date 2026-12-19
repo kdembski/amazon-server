@@ -1,4 +1,10 @@
+import { Site } from "@prisma/client";
+import _ from "lodash";
 import { AmazonAdSelectDto } from "@/modules/marketplaces/amazon/dtos/AmazonAdDtos";
+import {
+  AMAZON_DEAL_CHECK_FILTER_PROMPT,
+  AMAZON_DEAL_CHECK_FILTER_SCHEMA,
+} from "@/modules/marketplaces/amazon/helpers/deal-check-filter-prompt";
 import {
   AMAZON_DEAL_CHECK_PRODUCT_PROMPT,
   AMAZON_DEAL_CHECK_PRODUCT_SCHEMA,
@@ -9,18 +15,26 @@ import {
 } from "@/modules/marketplaces/amazon/helpers/deal-check-valuation-prompt";
 import {
   DealCheckAnalysis,
-  DealCheckMarketQuery,
+  DealCheckFilterOutput,
+  DealCheckOffer,
   DealCheckProductOutput,
   DealCheckValuationOutput,
 } from "@/modules/marketplaces/amazon/types/deal-check";
 import { OnDemandQueue } from "@/modules/on-demand/services/OnDemandQueue";
 import { AmazonDetailsOutput, SearchOutput } from "@/modules/on-demand/types/on-demand-output";
-import { SearchOffer, SearchOffers } from "@/modules/on-demand/types/search-offer";
-import { ClaudeCliService } from "@/shared/claude/ClaudeCliService";
+
+import { ClaudeCliImage, ClaudeCliService } from "@/shared/claude/ClaudeCliService";
 import { SystemLogService } from "@/shared/logging/services/SystemLogService";
 
 const MIN_REASONING_WORDS = 3;
 const NO_DATA = "brak danych";
+const MAX_VALUATION_OFFERS = 5;
+
+const SITES: [Site, string][] = [
+  ["ceneo", "Ceneo"],
+  ["skapiec", "Skąpiec"],
+  ["allegro", "Allegro"],
+];
 
 const DETAILS_LABELS: [keyof AmazonDetailsOutput, string][] = [
   ["brand", "Marka"],
@@ -34,9 +48,10 @@ const DETAILS_LABELS: [keyof AmazonDetailsOutput, string][] = [
   ["other", "Pozostałe"],
 ];
 
-// Two `claude -p` stages: the product stage reads the Amazon product details and returns a search query, the scrapers
-// search the price comparison sites with it, and the valuation stage prices the product from the offers found.
-// Pages come from the scrapers' on-demand processes through OnDemandQueue.
+// Three `claude -p` stages: the product stage reads the Amazon product details and returns a search query, the scrapers
+// search Ceneo, Skąpiec and Allegro with it, the filter stage keeps the offers whose names fit, and the valuation stage
+// compares the cheapest of them by name and image and prices the product. Pages come from the scrapers' on-demand
+// processes through OnDemandQueue.
 export class AmazonDealCheckAnalyzer {
   private claude;
   private queue;
@@ -60,32 +75,73 @@ export class AmazonDealCheckAnalyzer {
       this.logNoAnswer(ad, "product", product.output);
       return;
     }
-    const productOutput = product.output;
 
-    const offers = await this.getOffers(this.getSearch(ad, productOutput.marketQuery));
-    const valuationPrompt = this.getValuationPrompt(productPrompt, offers);
-    let valuation = await this.runValuation(valuationPrompt);
+    const query = product.output.query?.trim() || null;
+    const offers = query ? await this.getOffers(query) : [];
+    const filter = offers.length ? await this.runFilter(productPrompt, offers) : undefined;
+    if (filter && !this.isNumbersOutput(filter.output)) {
+      this.logNoAnswer(ad, "filter", filter.output);
+      return;
+    }
+    const matching = filter ? this.pick(offers, (filter.output as DealCheckFilterOutput).offers) : [];
+    const candidates = _.sortBy(matching, "price").slice(0, MAX_VALUATION_OFFERS);
+
+    const valuationPrompt = this.getValuationPrompt(productPrompt, candidates);
+    const runValuation = () => this.runValuation(ad, valuationPrompt, this.getValuationImages(ad, candidates));
+    let valuation = await runValuation();
     if (!this.isValuationOutput(valuation.output)) {
       this.logger.warn("AmazonDealCheckAnalyzer", `Deal check of ${ad.asin} retried the valuation stage`, {
         asin: ad.asin,
         answer: valuation.output,
       });
-      valuation = await this.runValuation(valuationPrompt);
+      valuation = await runValuation();
     }
     if (!this.isValuationOutput(valuation.output)) {
       this.logNoAnswer(ad, "valuation", valuation.output);
       return;
     }
+    const { offers: kept, ...valuationOutput } = valuation.output;
 
     return {
-      output: { ...productOutput, ...valuation.output },
-      usage: { product: product.usage, valuation: valuation.usage },
+      output: { query, ...valuationOutput },
+      offers: this.pick(candidates, kept),
+      usage: { product: product.usage, ...(filter && { filter: filter.usage }), valuation: valuation.usage },
       sources: { details, offers },
     };
   }
 
-  private runValuation(prompt: string) {
-    return this.claude.run(prompt, AMAZON_DEAL_CHECK_VALUATION_PROMPT, AMAZON_DEAL_CHECK_VALUATION_SCHEMA);
+  private runFilter(productPrompt: string, offers: DealCheckOffer[]) {
+    const lines = offers.map(({ name }, index) => `${index + 1}. ${name}`);
+    const prompt = [productPrompt, "Oferty:", ...lines].join("\n");
+    return this.claude.run(prompt, AMAZON_DEAL_CHECK_FILTER_PROMPT, AMAZON_DEAL_CHECK_FILTER_SCHEMA);
+  }
+
+  // An image the API cannot fetch fails the whole call, so it is repeated without images
+  private async runValuation(ad: AmazonAdSelectDto, prompt: string, images: ClaudeCliImage[]) {
+    const run = (sent: ClaudeCliImage[]) => {
+      return this.claude.run(prompt, AMAZON_DEAL_CHECK_VALUATION_PROMPT, AMAZON_DEAL_CHECK_VALUATION_SCHEMA, sent);
+    };
+    try {
+      return await run(images);
+    } catch (error) {
+      if (!images.length) throw error;
+      this.logger.warn("AmazonDealCheckAnalyzer", `Deal check of ${ad.asin} ran the valuation stage without images`, {
+        asin: ad.asin,
+        error,
+      });
+      return run([]);
+    }
+  }
+
+  private getValuationImages(ad: AmazonAdSelectDto, offers: DealCheckOffer[]): ClaudeCliImage[] {
+    const product = ad.image ? [{ label: "Zdjęcie produktu z Amazona", url: ad.image }] : [];
+    const images = offers.flatMap(({ image }, index) => (image ? [{ label: `Oferta ${index + 1}`, url: image }] : []));
+    return [...product, ...images];
+  }
+
+  // The offers under the given 1-based numbers, each once; numbers out of range are skipped
+  private pick(offers: DealCheckOffer[], numbers: number[]) {
+    return _.uniq(numbers).flatMap((number) => offers[number - 1] ?? []);
   }
 
   // null when the request failed or the product page was missing
@@ -101,53 +157,28 @@ export class AmazonDealCheckAnalyzer {
     });
   }
 
-  // Trimmed, without blank or repeated words; null when there is nothing to search for. The product stage sometimes
-  // excludes a word of the product itself, so the words of the title are never excluded.
-  private getSearch(ad: AmazonAdSelectDto, marketQuery: DealCheckMarketQuery | null): DealCheckMarketQuery | null {
-    const query = marketQuery?.query.trim();
-    if (!marketQuery || !query) return null;
-    const title = ad.name.toLowerCase();
-    return {
-      query,
-      requiredWords: this.getWords(marketQuery.requiredWords),
-      excludedWords: this.getWords(marketQuery.excludedWords).filter((word) => !title.includes(word.toLowerCase())),
-    };
-  }
-
-  private getWords(words: string[]) {
-    return [...new Set(words.map((word) => word.trim()).filter(Boolean))];
-  }
-
-  private async getOffers(search: DealCheckMarketQuery | null): Promise<SearchOffers> {
-    if (!search) return { ceneo: [], skapiec: [] };
-    const input = { searches: [search] };
-    const [ceneo, skapiec] = await Promise.all([
-      this.queue.request<SearchOutput>("ceneo", "search", input),
-      this.queue.request<SearchOutput>("skapiec", "search", input),
-    ]);
-    const offers: SearchOffers = { ceneo: ceneo?.offers ?? null, skapiec: skapiec?.offers ?? null };
-    if (offers.ceneo?.length || offers.skapiec?.length) return offers;
-
-    // Allegro goes through a single browser, so it is asked only when the comparison sites found nothing
-    const allegro = await this.queue.request<SearchOutput>("allegro", "search", input);
-    return { ...offers, allegro: allegro?.offers ?? null };
+  // Every site in parallel; a site whose request failed adds nothing
+  private async getOffers(query: string): Promise<DealCheckOffer[]> {
+    const outputs = await Promise.all(
+      SITES.map(([site]) => this.queue.request<SearchOutput>(site, "search", { query }))
+    );
+    return outputs.flatMap((output, index) => (output?.offers ?? []).map((offer) => ({ ...offer, site: SITES[index][1] })));
   }
 
   private isProductOutput(output: unknown): output is DealCheckProductOutput {
-    const { listingQuery, marketQuery } = (output ?? {}) as Partial<DealCheckProductOutput>;
-    return typeof listingQuery === "string" && (marketQuery === null || this.isMarketQuery(marketQuery));
+    const { query } = (output ?? {}) as Partial<DealCheckProductOutput>;
+    return query === null || typeof query === "string";
   }
 
-  private isMarketQuery(item: unknown): item is DealCheckMarketQuery {
-    const { query, requiredWords, excludedWords } = (item ?? {}) as Partial<DealCheckMarketQuery>;
-    return (
-      typeof query === "string" && this.isArrayOf(requiredWords, "string") && this.isArrayOf(excludedWords, "string")
-    );
+  private isNumbersOutput(output: unknown): output is DealCheckFilterOutput {
+    const { offers } = (output ?? {}) as Partial<DealCheckFilterOutput>;
+    return Array.isArray(offers) && offers.every((item) => Number.isInteger(item));
   }
 
   private isValuationOutput(output: unknown): output is DealCheckValuationOutput {
     const { price, estimate, sale, reasoning } = (output ?? {}) as Partial<DealCheckValuationOutput>;
     return (
+      this.isNumbersOutput(output) &&
       this.isArrayOf(price, "number") &&
       this.isArrayOf(estimate, "number") &&
       (sale === null || typeof sale === "number") &&
@@ -183,21 +214,11 @@ export class AmazonDealCheckAnalyzer {
     ].join("\n");
   }
 
-  private getValuationPrompt(productPrompt: string, { ceneo, skapiec, allegro }: SearchOffers) {
-    return [
-      productPrompt,
-      "Oferty produktu:",
-      "Ceneo:",
-      ...this.getSiteLines(ceneo),
-      "Skąpiec:",
-      ...this.getSiteLines(skapiec),
-      ...(allegro === undefined ? [] : ["Allegro:", ...this.getSiteLines(allegro)]),
-    ].join("\n");
-  }
-
-  private getSiteLines(offers: SearchOffer[] | null) {
-    if (!offers) return [NO_DATA];
-    if (!offers.length) return ["brak wyników"];
-    return offers.map(({ name, price, marketplace }) => `- ${name}: ${price} zł${marketplace ? ` (${marketplace})` : ""}`);
+  private getValuationPrompt(productPrompt: string, offers: DealCheckOffer[]) {
+    const lines = offers.map(({ name, price, marketplace, site }, index) => {
+      const notes = [marketplace, site].filter(Boolean).join(", ");
+      return `${index + 1}. ${name}: ${price} zł (${notes})`;
+    });
+    return [productPrompt, "Oferty produktu:", ...(lines.length ? lines : ["brak ofert"])].join("\n");
   }
 }

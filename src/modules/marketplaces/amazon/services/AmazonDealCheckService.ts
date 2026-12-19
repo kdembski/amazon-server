@@ -99,7 +99,7 @@ export class AmazonDealCheckService {
     }
   }
 
-  private async logDone(ad: AmazonAdSelectDto, answer: DealCheckAnswer, { usage, sources }: DealCheckAnalysis) {
+  private async logDone(ad: AmazonAdSelectDto, answer: DealCheckAnswer, { offers, usage, sources }: DealCheckAnalysis) {
     try {
       await this.businessLogService.creatable.create({
         type: "deal_check_done",
@@ -108,7 +108,7 @@ export class AmazonDealCheckService {
           asin: ad.asin,
           name: ad.name,
           ...answer,
-          marketQuery: answer.marketQuery as unknown as Prisma.InputJsonObject,
+          offers: offers as unknown as Prisma.InputJsonArray,
           usage,
           sources: sources as unknown as Prisma.InputJsonObject,
         },
@@ -125,7 +125,7 @@ export class AmazonDealCheckService {
   private async post(ad: AmazonAdSelectDto, alert: APIEmbed, channelId: number, result?: DealCheckResult) {
     const context = { asin: ad.asin };
     try {
-      const embeds = [result ? this.embedBuilder.build(alert, result.answer, result.analysis.sources.offers) : alert];
+      const embeds = [result ? this.embedBuilder.build(alert, result.answer, result.analysis.offers) : alert];
       await this.discord.send(channelId, { embeds }, context);
     } catch (error) {
       this.logger.error("AmazonDealCheckService", `Posting the deal check of ${ad.asin} failed`, {

@@ -1,7 +1,6 @@
 import { APIEmbed, APIEmbedField } from "discord.js";
 import _ from "lodash";
-import { DealCheckAnswer, DealCheckVerdict } from "@/modules/marketplaces/amazon/types/deal-check";
-import { SearchOffers } from "@/modules/on-demand/types/search-offer";
+import { DealCheckAnswer, DealCheckOffer, DealCheckVerdict } from "@/modules/marketplaces/amazon/types/deal-check";
 
 const VERDICTS: Record<DealCheckVerdict, string> = {
   KUPUJ: "✅ KUPUJ",
@@ -21,11 +20,13 @@ const EMPTY = "\u200b";
 const money = (value: number) => `${value.toFixed(2)} zł`;
 
 export class AmazonDealCheckEmbedBuilder {
-  build(alert: APIEmbed, answer: DealCheckAnswer, offers: SearchOffers): APIEmbed {
+  // offers: the offers the valuation priced from; without a query the search links use the alert's title
+  build(alert: APIEmbed, answer: DealCheckAnswer, offers: DealCheckOffer[]): APIEmbed {
+    const query = answer.query ?? alert.title;
     return {
       ...alert,
       author: { name: VERDICTS[answer.verdict] },
-      description: [alert.description, this.getSearchLinks(answer.listingQuery)].filter(Boolean).join(GAP),
+      description: [alert.description, query && this.getSearchLinks(query)].filter(Boolean).join(GAP),
       fields: [...(alert.fields ?? []), ...this.getSaleFields(answer, offers)],
     };
   }
@@ -40,7 +41,7 @@ export class AmazonDealCheckEmbedBuilder {
     return `[Google](https://www.google.com/search?q=${words})${GAP}${allegro}`;
   }
 
-  private getSaleFields({ sale, estimate }: DealCheckAnswer, offers: SearchOffers): APIEmbedField[] {
+  private getSaleFields({ sale, estimate }: DealCheckAnswer, offers: DealCheckOffer[]): APIEmbedField[] {
     const guess = this.getRange(estimate);
     // The escaped asterisk marks the estimate.
     const parts = [...this.getOfferLinks(offers), ...(guess ? [`${guess}\\*`] : [])];
@@ -51,11 +52,10 @@ export class AmazonDealCheckEmbedBuilder {
     return [{ name, value: first }, ...others.map((value) => ({ name: EMPTY, value }))];
   }
 
-  // The cheapest offer of each marketplace, cheapest first; past the length limit the price stays without its link.
-  private getOfferLinks({ ceneo, skapiec, allegro }: SearchOffers) {
-    const sorted = _.sortBy([...(ceneo ?? []), ...(skapiec ?? []), ...(allegro ?? [])], "price");
+  // Cheapest first; past the length limit the price stays without its link.
+  private getOfferLinks(offers: DealCheckOffer[]) {
     let length = 0;
-    return _.uniqBy(sorted, ({ marketplace }) => marketplace ?? "other").map(({ price, url }) => {
+    return _.sortBy(offers, "price").map(({ price, url }) => {
       const label = money(price);
       const link = `[${label}](${url})`;
       if (!url || link.length > MAX_LINK_LENGTH || length + link.length > MAX_LINKS_LENGTH) return label;

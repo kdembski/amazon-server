@@ -2,8 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { AmazonDealCheckCalculator } from "@/modules/marketplaces/amazon/services/AmazonDealCheckCalculator";
 
 const output = (sale: number | null) => ({
-  listingQuery: "bosch",
-  marketQuery: { query: "bosch", requiredWords: ["bosch"], excludedWords: [] },
+  query: "bosch",
   price: [],
   estimate: [],
   sale,

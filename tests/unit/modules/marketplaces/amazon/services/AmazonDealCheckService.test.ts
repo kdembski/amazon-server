@@ -16,7 +16,7 @@ const setup = (output: object | Error | undefined, settings: { [K in SettingKey]
   const run =
     output instanceof Error
       ? vi.fn().mockRejectedValue(output)
-      : vi.fn().mockResolvedValue(output && { output, usage, sources });
+      : vi.fn().mockResolvedValue(output && { output, offers, usage, sources });
   const log = fakeBusinessLogService();
   const discord = fakeDiscordChannelService();
   const logger = fakeSystemLogService();
@@ -34,8 +34,9 @@ const setup = (output: object | Error | undefined, settings: { [K in SettingKey]
   return { service, run, log, discord, logger, flush: () => Promise.all(tasks) };
 };
 
-const usage = { product: { turns: 1 }, valuation: { turns: 2 } };
-const sources = { details: null, offers: { ceneo: [{ name: "Bosch", price: 289, marketplace: "allegro", url: "https://c.test/1" }], skapiec: null, allegro: null } };
+const usage = { product: { turns: 1 }, filter: { turns: 1 }, valuation: { turns: 2 } };
+const offers = [{ name: "Bosch", price: 289, marketplace: "allegro", url: "https://c.test/1", site: "Ceneo" }];
+const sources = { details: null, offers: [...offers, { name: "Etui Bosch", price: 19, site: "Allegro" }] };
 const ad = buildAd({ asin: "B000TEST01", name: "Bosch drill" });
 const alert = { title: "Bosch drill" };
 const prices = [
@@ -43,8 +44,7 @@ const prices = [
   { value: 200, currency: "PLN" },
 ];
 const output = (overrides: object = {}) => ({
-  listingQuery: "bosch gsr 12v-15",
-  marketQuery: { query: "Bosch GSR 12V-15", requiredWords: ["Bosch"], excludedWords: [] },
+  query: "bosch gsr 12v-15",
   price: [289, 299.9],
   estimate: [280],
   sale: 289,
@@ -63,7 +63,7 @@ describe("AmazonDealCheckService", () => {
     expect(log.create).toHaveBeenCalledWith({
       type: "deal_check_done",
       marketplace: "amazon",
-      data: { asin: "B000TEST01", name: "Bosch drill", ...output(), ...computed, usage, sources },
+      data: { asin: "B000TEST01", name: "Bosch drill", ...output(), ...computed, offers, usage, sources },
     });
     expect(discord.send).toHaveBeenCalledWith(
       5,
