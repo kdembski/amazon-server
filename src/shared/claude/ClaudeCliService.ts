@@ -17,6 +17,11 @@ interface ClaudeCliResult {
   modelUsage?: Record<string, object>;
 }
 
+export interface ClaudeCliImage {
+  label: string;
+  url: string;
+}
+
 export interface ClaudeCliRun {
   output: unknown;
   usage: { turns?: number; tokens?: object };
@@ -40,8 +45,8 @@ export class ClaudeCliService {
     this.execFile = execFile;
   }
 
-  // Resolves with the answer matching `schema` (--json-schema) and the usage; the image goes in by URL.
-  async run(prompt: string, systemPrompt: string, schema: object, imageUrl?: string): Promise<ClaudeCliRun> {
+  // Resolves with the answer matching `schema` (--json-schema) and the usage; each image goes in by URL after its label.
+  async run(prompt: string, systemPrompt: string, schema: object, images: ClaudeCliImage[] = []): Promise<ClaudeCliRun> {
     const cli = this.execFile(
       "claude",
       [
@@ -67,8 +72,13 @@ export class ClaudeCliService {
         },
       }
     );
-    const image = imageUrl ? [{ type: "image", source: { type: "url", url: imageUrl } }] : [];
-    const content = [...image, { type: "text", text: prompt }];
+    const content = [
+      ...images.flatMap(({ label, url }) => [
+        { type: "text", text: label },
+        { type: "image", source: { type: "url", url } },
+      ]),
+      { type: "text", text: prompt },
+    ];
     cli.child.stdin?.end(`${JSON.stringify({ type: "user", message: { role: "user", content } })}\n`);
     const { stdout } = await cli;
 
