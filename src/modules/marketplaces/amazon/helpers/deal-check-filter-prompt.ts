@@ -1,8 +1,7 @@
 // The filter stage of the deal check: `claude -p` without tools keeps the offers whose names fit the product.
 export const AMAZON_DEAL_CHECK_FILTER_PROMPT = `# Deal check: filtr ofert
 
-Odpowiadaj po polsku. Z ofert znalezionych w Ceneo, Skąpcu i na Allegro wybierz te, które mogą być tym samym
-produktem co produkt z Amazona; dalej trafią do wyceny ze zdjęciami.
+Odpowiadaj po polsku. Z ofert znalezionych wybierz te, które mogą być tym samym produktem co produkt z Amazona; dalej trafią do wyceny ze zdjęciami.
 
 ## Wejście
 
