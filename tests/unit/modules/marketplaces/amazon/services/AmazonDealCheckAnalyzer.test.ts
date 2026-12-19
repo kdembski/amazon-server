@@ -138,7 +138,7 @@ describe("AmazonDealCheckAnalyzer", () => {
     expect(analysis?.sources.details).toBeNull();
   });
 
-  it("asks Ceneo, Skąpiec and Allegro with the cleaned query and its words", async () => {
+  it("asks Ceneo and Skąpiec with the cleaned query and its words", async () => {
     const marketQuery = { query: " A ", requiredWords: [" x ", "", "x", "y"], excludedWords: [" etui ", "", "etui"] };
     const { analyzer, request } = setup([productOutput({ marketQuery }), valuationOutput()]);
 
@@ -147,21 +147,49 @@ describe("AmazonDealCheckAnalyzer", () => {
     const input = { searches: [{ query: "A", requiredWords: ["x", "y"], excludedWords: ["etui"] }] };
     expect(request).toHaveBeenCalledWith("ceneo", "search", input);
     expect(request).toHaveBeenCalledWith("skapiec", "search", input);
-    expect(request).toHaveBeenCalledWith("allegro", "search", input);
   });
 
-  it("asks the three sites at once", async () => {
+  it("asks Ceneo and Skąpiec at once and Allegro only after both gave no offers", async () => {
     const { analyzer, request } = setup();
-    const pending: string[] = [];
+    const pending: Record<string, (output: unknown) => void> = {};
     request.mockImplementation((site: string) => {
       if (site === "amazon") return Promise.resolve(details);
-      pending.push(site);
-      return new Promise((resolve) => setTimeout(() => resolve({ offers: [] }), 0));
+      return new Promise((resolve) => (pending[site] = resolve));
     });
 
     const analysis = analyzer.getAnalysis(ad);
-    await vi.waitFor(() => expect(pending).toEqual(["ceneo", "skapiec", "allegro"]));
-    await analysis;
+    await vi.waitFor(() => expect(Object.keys(pending)).toEqual(["ceneo", "skapiec"]));
+    pending.ceneo({ offers: [] });
+    pending.skapiec(null);
+    await vi.waitFor(() => expect(Object.keys(pending)).toEqual(["ceneo", "skapiec", "allegro"]));
+    pending.allegro({ offers: productOffers.allegro });
+
+    expect((await analysis)?.sources.offers).toEqual({ ceneo: [], skapiec: null, allegro: productOffers.allegro });
+    const ceneoInput = (request.mock.calls as unknown[][]).find(([site]) => site === "ceneo")![2];
+    expect(request).toHaveBeenLastCalledWith("allegro", "search", ceneoInput);
+  });
+
+  it.each([
+    ["Ceneo", { skapiec: { offers: [] } }],
+    ["Skąpiec", { ceneo: null }],
+  ])("skips Allegro when %s has offers", async (_, results) => {
+    const { analyzer, run, request } = setup(undefined, results);
+
+    const analysis = await analyzer.getAnalysis(ad);
+
+    expect(request).not.toHaveBeenCalledWith("allegro", "search", expect.anything());
+    expect(analysis?.sources.offers).not.toHaveProperty("allegro");
+    expect(run.mock.calls[1][0]).not.toContain("Allegro:");
+  });
+
+  it("sends the Allegro offers when Allegro was asked", async () => {
+    const { analyzer, run } = setup(undefined, { ceneo: { offers: [] }, skapiec: { offers: [] } });
+
+    await analyzer.getAnalysis(ad);
+
+    expect(run.mock.calls[1][0]).toContain(
+      "Ceneo:\nbrak wyników\nSkąpiec:\nbrak wyników\nAllegro:\n- Logitech MX Master 3S: 289 zł (allegro)"
+    );
   });
 
   it("sends the product prompt and the offers to the valuation stage without the image", async () => {
@@ -179,8 +207,6 @@ describe("AmazonDealCheckAnalyzer", () => {
         "- Logitech MX Master 3S: 310 zł (empik)",
         "Skąpiec:",
         "- Logitech MX Master 3S Grafitowy 910-007501: 299 zł (allegro, 16 ofert)",
-        "Allegro:",
-        "- Logitech MX Master 3S: 289 zł (allegro)",
       ].join("\n")
     );
     expect(systemPrompt).toBe(AMAZON_DEAL_CHECK_VALUATION_PROMPT);
@@ -208,7 +234,8 @@ describe("AmazonDealCheckAnalyzer", () => {
     await analyzer.getAnalysis(ad);
 
     expect(request).toHaveBeenCalledTimes(1);
-    expect(run.mock.calls[1][0]).toContain("Ceneo:\nbrak wyników\nSkąpiec:\nbrak wyników\nAllegro:\nbrak wyników");
+    expect(run.mock.calls[1][0]).toContain("Ceneo:\nbrak wyników\nSkąpiec:\nbrak wyników");
+    expect(run.mock.calls[1][0]).not.toContain("Allegro:");
   });
 
   it("sends brak wyników and brak danych per site", async () => {
@@ -225,7 +252,7 @@ describe("AmazonDealCheckAnalyzer", () => {
     await expect(analyzer.getAnalysis(ad)).resolves.toEqual({
       output: { ...productOutput(), ...valuationOutput() },
       usage: { product: productUsage, valuation: valuationUsage },
-      sources: { details, offers: productOffers },
+      sources: { details, offers: { ceneo: productOffers.ceneo, skapiec: productOffers.skapiec } },
     });
   });
 
