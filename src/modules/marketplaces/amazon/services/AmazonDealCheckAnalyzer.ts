@@ -23,7 +23,7 @@ import {
 import { OnDemandQueue } from "@/modules/on-demand/services/OnDemandQueue";
 import { AmazonDetailsOutput, SearchOutput } from "@/modules/on-demand/types/on-demand-output";
 
-import { ClaudeCliImage, ClaudeCliService } from "@/shared/claude/ClaudeCliService";
+import { ClaudeCliContent, ClaudeCliImage, ClaudeCliService } from "@/shared/claude/ClaudeCliService";
 import { SystemLogService } from "@/shared/logging/services/SystemLogService";
 
 const MIN_REASONING_WORDS = 3;
@@ -86,8 +86,8 @@ export class AmazonDealCheckAnalyzer {
     const matching = filter ? this.pick(offers, (filter.output as DealCheckFilterOutput).offers) : [];
     const candidates = _.sortBy(matching, "price").slice(0, MAX_VALUATION_OFFERS);
 
-    const valuationPrompt = this.getValuationPrompt(productPrompt, candidates);
-    const runValuation = () => this.runValuation(ad, valuationPrompt, this.getValuationImages(ad, candidates));
+    const valuationContent = this.getValuationContent(ad, productPrompt, candidates);
+    const runValuation = () => this.runValuation(ad, valuationContent);
     let valuation = await runValuation();
     if (!this.isValuationOutput(valuation.output)) {
       this.logger.warn("AmazonDealCheckAnalyzer", `Deal check of ${ad.asin} retried the valuation stage`, {
@@ -117,26 +117,25 @@ export class AmazonDealCheckAnalyzer {
   }
 
   // An image the API cannot fetch fails the whole call, so it is repeated without images
-  private async runValuation(ad: AmazonAdSelectDto, prompt: string, images: ClaudeCliImage[]) {
-    const run = (sent: ClaudeCliImage[]) => {
-      return this.claude.run(prompt, AMAZON_DEAL_CHECK_VALUATION_PROMPT, AMAZON_DEAL_CHECK_VALUATION_SCHEMA, sent);
+  private async runValuation(ad: AmazonAdSelectDto, content: ClaudeCliContent[]) {
+    const run = (sent: ClaudeCliContent[]) => {
+      return this.claude.run(sent, AMAZON_DEAL_CHECK_VALUATION_PROMPT, AMAZON_DEAL_CHECK_VALUATION_SCHEMA);
     };
     try {
-      return await run(images);
+      return await run(content);
     } catch (error) {
-      if (!images.length) throw error;
+      const texts = content.filter((part) => typeof part === "string");
+      if (texts.length === content.length) throw error;
       this.logger.warn("AmazonDealCheckAnalyzer", `Deal check of ${ad.asin} ran the valuation stage without images`, {
         asin: ad.asin,
         error,
       });
-      return run([]);
+      return run(texts);
     }
   }
 
-  private getValuationImages(ad: AmazonAdSelectDto, offers: DealCheckOffer[]): ClaudeCliImage[] {
-    const product = ad.image ? [{ label: "Zdjęcie produktu z Amazona", url: ad.image }] : [];
-    const images = offers.flatMap(({ image }, index) => (image ? [{ label: `Oferta ${index + 1}`, url: image }] : []));
-    return [...product, ...images];
+  private getImage(url?: string): ClaudeCliImage[] {
+    return url ? [{ url }] : [];
   }
 
   // The offers under the given 1-based numbers, each once; numbers out of range are skipped
@@ -214,11 +213,12 @@ export class AmazonDealCheckAnalyzer {
     ].join("\n");
   }
 
-  private getValuationPrompt(productPrompt: string, offers: DealCheckOffer[]) {
-    const lines = offers.map(({ name, price, marketplace, site }, index) => {
+  // Each image right after the text it shows: the product's after its data, an offer's after its line
+  private getValuationContent(ad: AmazonAdSelectDto, productPrompt: string, offers: DealCheckOffer[]): ClaudeCliContent[] {
+    const lines = offers.flatMap(({ name, price, marketplace, site, image }, index) => {
       const notes = [marketplace, site].filter(Boolean).join(", ");
-      return `${index + 1}. ${name}: ${price} zł (${notes})`;
+      return [`${index + 1}. ${name}: ${price} zł (${notes})`, ...this.getImage(image)];
     });
-    return [productPrompt, "Oferty produktu:", ...(lines.length ? lines : ["brak ofert"])].join("\n");
+    return [productPrompt, ...this.getImage(ad.image), "Oferty produktu:", ...(lines.length ? lines : ["brak ofert"])];
   }
 }
