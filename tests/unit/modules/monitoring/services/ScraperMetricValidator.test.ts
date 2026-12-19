@@ -43,13 +43,13 @@ describe("parseScraperMetrics", () => {
     const { site: _site, type: _type, ...rest } = valid();
 
     expect(() => parseScraperMetrics({ ...rest, marketplace: "amazon", flow: "pdp" })).toThrow(
-      "site must be one of: amazon, ceneo, skapiec"
+      "site must be one of: amazon, ceneo, skapiec, allegro"
     );
   });
 
   it("names the sites when the site is unknown", () => {
-    expect(() => parseScraperMetrics({ ...valid(), site: "allegro" })).toThrow(
-      "site must be one of: amazon, ceneo, skapiec"
+    expect(() => parseScraperMetrics({ ...valid(), site: "olx" })).toThrow(
+      "site must be one of: amazon, ceneo, skapiec, allegro"
     );
   });
 
