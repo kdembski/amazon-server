@@ -7,6 +7,7 @@ export function createOnDemandModule(): AppModule {
       new OnDemandRouter("amazon", "details"),
       new OnDemandRouter("ceneo", "search"),
       new OnDemandRouter("skapiec", "search"),
+      new OnDemandRouter("allegro", "search"),
     ],
   };
 }

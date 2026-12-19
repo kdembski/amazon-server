@@ -14,4 +14,5 @@ enum Site {
   amazon
   ceneo
   skapiec
+  allegro
 }

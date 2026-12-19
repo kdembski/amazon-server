@@ -27,7 +27,7 @@ const detailsOutput = {
 
 describe("on-demand endpoints", () => {
   beforeEach(() => {
-    for (const [site, type] of [["amazon", "details"], ["ceneo", "search"], ["skapiec", "search"]] as const) {
+    for (const [site, type] of [["amazon", "details"], ["ceneo", "search"], ["skapiec", "search"], ["allegro", "search"]] as const) {
       queue().getForScraping(site, type, 1000);
     }
   });
@@ -67,6 +67,12 @@ describe("on-demand endpoints", () => {
 
     await expect(bad).resolves.toBeNull();
     await expect(good).resolves.toEqual(detailsOutput);
+  });
+
+  it("GET /allegro/search/scrap answers an empty batch", async () => {
+    const scrap = await request(app).get("/allegro/search/scrap").query({ batchSize: 1 }).expect(200);
+
+    expect(scrap.body).toEqual([]);
   });
 
   it("POST /skapiec/search/batch answers 400 for a body without results", async () => {

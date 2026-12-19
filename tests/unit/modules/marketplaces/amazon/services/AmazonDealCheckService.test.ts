@@ -35,7 +35,7 @@ const setup = (output: object | Error | undefined, settings: { [K in SettingKey]
 };
 
 const usage = { product: { turns: 1 }, valuation: { turns: 2 } };
-const sources = { details: null, offers: { ceneo: [{ name: "Bosch", price: 289, marketplace: "allegro", url: "https://c.test/1" }], skapiec: null } };
+const sources = { details: null, offers: { ceneo: [{ name: "Bosch", price: 289, marketplace: "allegro", url: "https://c.test/1" }], skapiec: null, allegro: null } };
 const ad = buildAd({ asin: "B000TEST01", name: "Bosch drill" });
 const alert = { title: "Bosch drill" };
 const prices = [

@@ -125,7 +125,12 @@ export class AmazonDealCheckAnalyzer {
       this.queue.request<SearchOutput>("ceneo", "search", input),
       this.queue.request<SearchOutput>("skapiec", "search", input),
     ]);
-    return { ceneo: ceneo?.offers ?? null, skapiec: skapiec?.offers ?? null };
+    const offers: SearchOffers = { ceneo: ceneo?.offers ?? null, skapiec: skapiec?.offers ?? null };
+    if (offers.ceneo?.length || offers.skapiec?.length) return offers;
+
+    // Allegro goes through a single browser, so it is asked only when the comparison sites found nothing
+    const allegro = await this.queue.request<SearchOutput>("allegro", "search", input);
+    return { ...offers, allegro: allegro?.offers ?? null };
   }
 
   private isProductOutput(output: unknown): output is DealCheckProductOutput {
@@ -178,7 +183,7 @@ export class AmazonDealCheckAnalyzer {
     ].join("\n");
   }
 
-  private getValuationPrompt(productPrompt: string, { ceneo, skapiec }: SearchOffers) {
+  private getValuationPrompt(productPrompt: string, { ceneo, skapiec, allegro }: SearchOffers) {
     return [
       productPrompt,
       "Oferty produktu:",
@@ -186,6 +191,7 @@ export class AmazonDealCheckAnalyzer {
       ...this.getSiteLines(ceneo),
       "Skąpiec:",
       ...this.getSiteLines(skapiec),
+      ...(allegro === undefined ? [] : ["Allegro:", ...this.getSiteLines(allegro)]),
     ].join("\n");
   }
 

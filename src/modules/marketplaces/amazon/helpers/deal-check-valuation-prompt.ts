@@ -1,11 +1,11 @@
 // The valuation stage of the deal check: `claude -p` without tools prices the product from the offers the server found.
 export const AMAZON_DEAL_CHECK_VALUATION_PROMPT = `# Deal check: wycena
 
-Odpowiadaj po polsku. Ustal cenę odsprzedaży produktu na Allegro; zysk i werdykt liczy kod.
+Odpowiadaj po polsku. Ustal cenę rynkową produktu w Polsce; resztę liczy kod.
 
 ## Wejście
 
-Tytuł, ASIN, kategoria i szczegóły produktu z Amazona, oferty produktu z Ceneo i Skąpca (nazwa: cena w zł, sklep, liczba ofert) albo „brak wyników” lub
+Tytuł, ASIN, kategoria i szczegóły produktu z Amazona, oferty produktu z Ceneo, Skąpca i Allegro (nazwa: cena w zł, sklep, liczba ofert) albo „brak wyników” lub
 „brak danych”.
 
 ## Kroki

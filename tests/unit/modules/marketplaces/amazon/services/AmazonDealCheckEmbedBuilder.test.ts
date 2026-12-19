@@ -24,14 +24,14 @@ const alert = {
   fields: [{ name: "🇩🇪 Niemcy", value: "[50.00 PLN](https://www.amazon.de/dp/B000TEST01)" }],
   footer: { text: "tools" },
 };
-const none: SearchOffers = { ceneo: null, skapiec: [] };
+const none: SearchOffers = { ceneo: null, skapiec: [], allegro: null };
 const offer = (price: number, marketplace?: string) => ({
   name: "Bosch",
   price,
   marketplace,
   url: `https://s.test/${price}`,
 });
-const offers: SearchOffers = { ceneo: [offer(299, "allegro")], skapiec: null };
+const offers: SearchOffers = { ceneo: [offer(299, "allegro")], skapiec: null, allegro: null };
 const gap = "  ";
 const links = (words: string) => {
   return (
@@ -83,6 +83,7 @@ describe("AmazonDealCheckEmbedBuilder", () => {
     const offers = {
       ceneo: [offer(310, "empik"), offer(305, "allegro"), offer(320)],
       skapiec: [offer(299, "allegro"), offer(330, "other"), { name: "x", price: 340, marketplace: "erli" }],
+      allegro: null,
     };
 
     expect(builder.build({}, answer(), offers).fields![0].value).toBe(
@@ -91,9 +92,19 @@ describe("AmazonDealCheckEmbedBuilder", () => {
     );
   });
 
+  it("takes the cheaper Allegro offer whether it comes from Ceneo or from Allegro", () => {
+    const offers = {
+      ceneo: [{ ...offer(100, "allegro"), url: "https://ceneo.test/100" }],
+      skapiec: null,
+      allegro: [{ ...offer(90, "allegro"), url: "https://allegro.pl/oferta/90" }],
+    };
+
+    expect(builder.build({}, answer(), offers).fields![0].value).toBe("-# [90.00 zł](https://allegro.pl/oferta/90), 280.00 zł\\*");
+  });
+
   it("splits long links into fields Discord accepts and drops the links past the total limit", () => {
     const ceneo = [1, 2, 3, 4, 5, 6].map((price) => ({ ...offer(price, `shop${price}`), url: "u".repeat(700) }));
-    const fields = builder.build({}, answer(), { ceneo, skapiec: null }).fields!;
+    const fields = builder.build({}, answer(), { ceneo, skapiec: null, allegro: null }).fields!;
 
     expect(fields).toHaveLength(4);
     expect(fields[0].name).toBe("Wycena: 289.00 zł");

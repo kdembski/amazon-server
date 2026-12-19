@@ -52,8 +52,8 @@ export class AmazonDealCheckEmbedBuilder {
   }
 
   // The cheapest offer of each marketplace, cheapest first; past the length limit the price stays without its link.
-  private getOfferLinks({ ceneo, skapiec }: SearchOffers) {
-    const sorted = _.sortBy([...(ceneo ?? []), ...(skapiec ?? [])], "price");
+  private getOfferLinks({ ceneo, skapiec, allegro }: SearchOffers) {
+    const sorted = _.sortBy([...(ceneo ?? []), ...(skapiec ?? []), ...(allegro ?? [])], "price");
     let length = 0;
     return _.uniqBy(sorted, ({ marketplace }) => marketplace ?? "other").map(({ price, url }) => {
       const label = money(price);
