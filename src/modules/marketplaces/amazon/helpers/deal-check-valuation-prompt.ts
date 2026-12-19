@@ -5,7 +5,7 @@ Odpowiadaj po polsku. Ustal cenę rynkową produktu w Polsce; resztę liczy kod.
 
 ## Wejście
 
-Tytuł, ASIN, kategoria i szczegóły produktu z Amazona, oferty produktu z Ceneo, Skąpca i Allegro (nazwa: cena w zł, sklep, liczba ofert) albo „brak wyników” lub
+Tytuł, ASIN, kategoria i szczegóły produktu z Amazona, oferty produktu z Ceneo, Skąpca i Allegro (nazwa: cena w zł, sklep) albo „brak wyników” lub
 „brak danych”.
 
 ## Kroki

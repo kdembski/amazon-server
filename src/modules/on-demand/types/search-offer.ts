@@ -4,7 +4,6 @@ export interface SearchOffer {
   marketplace?: string;
   url?: string;
   image?: string;
-  offers?: number;
 }
 
 // null when the site gave no data; allegro absent when it was not asked (Ceneo or Skąpiec had offers)

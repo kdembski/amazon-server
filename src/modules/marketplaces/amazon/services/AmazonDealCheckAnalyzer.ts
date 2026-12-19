@@ -198,9 +198,6 @@ export class AmazonDealCheckAnalyzer {
   private getSiteLines(offers: SearchOffer[] | null) {
     if (!offers) return [NO_DATA];
     if (!offers.length) return ["brak wyników"];
-    return offers.map(({ name, price, marketplace, offers }) => {
-      const notes = [marketplace, offers && `${offers} ofert`].filter(Boolean).join(", ");
-      return `- ${name}: ${price} zł${notes && ` (${notes})`}`;
-    });
+    return offers.map(({ name, price, marketplace }) => `- ${name}: ${price} zł${marketplace ? ` (${marketplace})` : ""}`);
   }
 }

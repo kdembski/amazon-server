@@ -31,7 +31,7 @@ const productOffers: SearchOffers = {
     { name: "Logitech MX Master 3S Grafitowy", price: 299 },
     { name: "Logitech MX Master 3S", price: 310, marketplace: "empik" },
   ],
-  skapiec: [{ name: "Logitech MX Master 3S Grafitowy 910-007501", price: 299, marketplace: "allegro", offers: 16 }],
+  skapiec: [{ name: "Logitech MX Master 3S Grafitowy 910-007501", price: 299, marketplace: "allegro" }],
   allegro: [{ name: "Logitech MX Master 3S", price: 289, marketplace: "allegro", url: "https://allegro.pl/oferta/1" }],
 };
 
@@ -206,7 +206,7 @@ describe("AmazonDealCheckAnalyzer", () => {
         "- Logitech MX Master 3S Grafitowy: 299 zł",
         "- Logitech MX Master 3S: 310 zł (empik)",
         "Skąpiec:",
-        "- Logitech MX Master 3S Grafitowy 910-007501: 299 zł (allegro, 16 ofert)",
+        "- Logitech MX Master 3S Grafitowy 910-007501: 299 zł (allegro)",
       ].join("\n")
     );
     expect(systemPrompt).toBe(AMAZON_DEAL_CHECK_VALUATION_PROMPT);
