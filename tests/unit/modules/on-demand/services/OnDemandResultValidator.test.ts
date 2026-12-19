@@ -48,7 +48,7 @@ describe("OnDemandResultValidator", () => {
       { id: "r4", status: "ok", output: { ...detailsOutput, brand: null, quantity: null, used: true } },
     ];
     const search = [
-      { id: "r2", status: "ok", output: { offers: [offer, { name: "b", price: 1 }] } },
+      { id: "r2", status: "ok", output: { offers: [offer, { name: "b", price: 1, image: "https://a.allegroimg.com/s360/1" }] } },
       { id: "r3", status: "ok", output: { offers: [] } },
     ];
 
@@ -61,6 +61,7 @@ describe("OnDemandResultValidator", () => {
     ["search", { offers: [{ name: "a", price: "1" }] }],
     ["search", { offers: [{ name: 1, price: 1 }] }],
     ["search", { offers: [{ name: "a", price: 1, offers: "2" }] }],
+    ["search", { offers: [{ name: "a", price: 1, image: 1 }] }],
     ["search", { offers: [null] }],
     ["search", null],
     ["details", { details: "Tytuł: x" }],

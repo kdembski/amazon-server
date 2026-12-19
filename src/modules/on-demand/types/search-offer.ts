@@ -3,6 +3,7 @@ export interface SearchOffer {
   price: number;
   marketplace?: string;
   url?: string;
+  image?: string;
   offers?: number;
 }
 
