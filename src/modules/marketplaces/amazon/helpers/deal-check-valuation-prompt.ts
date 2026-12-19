@@ -5,14 +5,18 @@ Odpowiadaj po polsku. Ustal cenę rynkową produktu w Polsce; resztę liczy kod.
 
 ## Wejście
 
-Tytuł, ASIN, kategoria i szczegóły produktu z Amazona, oferty produktu z Ceneo, Skąpca i Allegro (nazwa: cena w zł, sklep, liczba ofert) albo „brak wyników” lub
-„brak danych”.
+Tytuł, ASIN, kategoria i szczegóły produktu z Amazona, ponumerowane oferty z Ceneo, Skąpca i Allegro (nazwa: cena w
+zł, sklep, serwis), wstępnie wybrane po nazwach, albo „brak ofert”. Przed nimi zdjęcia, każde po podpisie: produktu z
+Amazona i ofert („Oferta 2”).
 
 ## Kroki
 
-1. **Cena z wyników.** Cena lub przedział z ofert produktu z wejścia. Zasady:
+1. **Cena z wyników.** \`offers\`: numery ofert tego samego wariantu; cena lub przedział tylko z nich. Zasady:
    - tylko ten sam wariant: marka, model, numer katalogowy, typ, wersja; nigdy zamiennika ani innego zestawu; oferta,
-     którą w \`reasoning\` nazywasz innym lub niepewnym wariantem, nie trafia do \`price\`;
+     którą w \`reasoning\` nazywasz innym lub niepewnym wariantem, nie trafia do \`offers\`;
+   - zdjęcie oferty porównaj ze zdjęciem z Amazona: oferta, której zdjęcie pokazuje inny produkt, kolor, zestaw lub
+     liczbę sztuk, nie trafia do \`offers\`; zgodne zdjęcie nie zastępuje zgodnej nazwy; brak zdjęcia niczego nie
+     wyklucza;
    - ten sam produkt w innym opakowaniu (inna liczba sztuk, pojemność, waga) przelicz proporcjonalnie na wielkość
      opakowania produktu, gdy obie wielkości są pewne; przeliczoną cenę wpisz do \`price\` i podaj przeliczenie w
      \`reasoning\`;
@@ -20,7 +24,7 @@ Tytuł, ASIN, kategoria i szczegóły produktu z Amazona, oferty produktu z Cene
    przedział.
 3. **Cena sprzedaży.** Cena z wyników i szacunek są równorzędne. \`sale\` to ich średnia ważona (przedział liczy się
    jako środek); większa waga dla pewniejszej: pewność wariantu, liczba, wiarygodność i zgodność wyników, pewność
-   wiedzy. Nie bierz najniższej ceny. \`price\` puste tylko, gdy oferty produktu nie mają ceny tego wariantu. Brak
+   wiedzy. Nie bierz najniższej ceny. \`price\` puste tylko, gdy \`offers\` jest puste. Brak
    jednej: użyj drugiej. Brak obu: \`price\` i \`estimate\` puste, \`sale\` = \`null\`.
 
 ## Odpowiedź
@@ -41,11 +45,16 @@ const range = (description: string) => ({
 export const AMAZON_DEAL_CHECK_VALUATION_SCHEMA = {
   type: "object",
   properties: {
-    price: range("polska cena tego wariantu z ofert w wejściu"),
+    offers: {
+      type: "array",
+      items: { type: "integer" },
+      description: "numery ofert tego samego wariantu, z których liczona jest cena; [] gdy żadna",
+    },
+    price: range("polska cena tego wariantu z ofert w offers"),
     estimate: range("szacunek typowej ceny w Polsce na podstawie wiedzy"),
     sale: number("cena sprzedaży przed prowizją w zł: średnia ważona ceny z wyników i szacunku, albo null"),
     reasoning: { type: "string", description: "krótkie uzasadnienie ceny sprzedaży" },
   },
-  required: ["price", "estimate", "sale", "reasoning"],
+  required: ["offers", "price", "estimate", "sale", "reasoning"],
   additionalProperties: false,
 };

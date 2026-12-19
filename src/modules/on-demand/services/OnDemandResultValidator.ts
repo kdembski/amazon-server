@@ -48,7 +48,7 @@ export class OnDemandResultValidator {
       typeof offer.name === "string" &&
       typeof offer.price === "number" &&
       (offer.url === undefined || typeof offer.url === "string") &&
-      (offer.offers === undefined || typeof offer.offers === "number")
+      (offer.image === undefined || typeof offer.image === "string")
     );
   }
 

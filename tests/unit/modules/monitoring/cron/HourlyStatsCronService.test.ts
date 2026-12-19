@@ -5,7 +5,6 @@ import { DiscordLogService } from "@/modules/monitoring/services/DiscordLogServi
 import {
   fakeActivityCountService,
   fakeBusinessLogService,
-  fakeScraperMetricService,
   fakeSettingService,
   unitLogger,
 } from "../../../../support/fakes";
@@ -33,11 +32,9 @@ const setup = () => {
   const sendHourly = vi.fn();
   const log = fakeBusinessLogService();
   const counter = fakeActivityCountService();
-  const metrics = fakeScraperMetricService();
   const service = new HourlyStatsCronService(
     { sendHourly } as unknown as DiscordLogService,
     log.service,
-    metrics.service,
     undefined,
     counter.service,
     fakeSettingService(
@@ -45,7 +42,7 @@ const setup = () => {
       CHANNELS
     ).service
   );
-  return { service, sendHourly, log, counter, metrics };
+  return { service, sendHourly, log, counter };
 };
 
 describe("HourlyStatsCronService", () => {
@@ -112,24 +109,8 @@ describe("HourlyStatsCronService", () => {
           { name: "outlier-50", count: 10 },
           { name: "#9", count: 90 },
         ],
-      },
-      []
+      }
     );
-  });
-
-  it("passes the scraper summaries of the hour ending 90 s before the full hour as the second argument", async () => {
-    vi.setSystemTime(new Date(2026, 5, 1, 11, 0, 0, 50));
-    const { service, sendHourly, metrics } = setup();
-    const summaries = [{ scraper: "amazon-pdp" }];
-    metrics.getSummaries.mockResolvedValue(summaries);
-
-    await service.run();
-
-    expect(metrics.getSummaries).toHaveBeenCalledWith(
-      new Date(2026, 5, 1, 9, 58, 30, 0),
-      new Date(2026, 5, 1, 10, 58, 30, 0)
-    );
-    expect(sendHourly).toHaveBeenCalledWith(expect.any(Object), summaries);
   });
 
   it("sends only the scraped count without settings", async () => {
@@ -139,7 +120,6 @@ describe("HourlyStatsCronService", () => {
     const service = new HourlyStatsCronService(
       { sendHourly } as unknown as DiscordLogService,
       fakeBusinessLogService().service,
-      fakeScraperMetricService().service,
       undefined,
       counter.service,
       fakeSettingService({
@@ -159,8 +139,7 @@ describe("HourlyStatsCronService", () => {
         minPrices: undefined,
         priceDropChannels: [],
         channels: [],
-      },
-      []
+      }
     );
   });
 
@@ -169,7 +148,6 @@ describe("HourlyStatsCronService", () => {
     const service = new HourlyStatsCronService(
       { sendHourly } as unknown as DiscordLogService,
       fakeBusinessLogService().service,
-      fakeScraperMetricService().service,
       undefined,
       fakeActivityCountService().service,
       fakeSettingService({ "priceDrop.ruleGroups": [[{ channelId: 12, dropPercent: 50 }]] }).service
@@ -180,53 +158,13 @@ describe("HourlyStatsCronService", () => {
     expect(sendHourly.mock.calls[0][0].priceDropChannels).toEqual([{ name: "#12", count: 0 }]);
   });
 
-  it("uses the same summaries window when the clock is not exactly on the hour", async () => {
-    vi.setSystemTime(new Date(2026, 5, 1, 11, 0, 7, 0));
-    const { service, metrics } = setup();
+  it("logs the sent counts", async () => {
+    const { service, sendHourly } = setup();
 
     await service.run();
 
-    expect(metrics.getSummaries).toHaveBeenCalledWith(
-      new Date(2026, 5, 1, 9, 58, 30, 0),
-      new Date(2026, 5, 1, 10, 58, 30, 0)
-    );
-  });
-
-  it("still sends the hourly report with empty summaries when getSummaries rejects", async () => {
-    const { service, sendHourly, log, counter, metrics } = setup();
-    log.getCount.mockResolvedValue(4);
-    counter.getCount.mockResolvedValue(4);
-    counter.getCountWithMinPrices.mockResolvedValue(4);
-    const error = new Error("db down");
-    metrics.getSummaries.mockRejectedValue(error);
-
-    await service.run();
-
-    expect(unitLogger().error).toHaveBeenCalledWith(
-      "HourlyStatsCronService",
-      "Scraper metric summaries failed, sending the report without them",
-      {
-        error,
-        from: metrics.getSummaries.mock.calls[0][0],
-        to: metrics.getSummaries.mock.calls[0][1],
-      }
-    );
-    const counts = {
-      scraped: 4,
-      comparable: 4,
-      minPrices: 4,
-      priceDropChannels: [{ name: "hist", count: 4 }],
-      channels: [
-        { name: "outlier-90", count: 4 },
-        { name: "outlier-50", count: 4 },
-        { name: "#9", count: 4 },
-      ],
-    };
-    expect(sendHourly).toHaveBeenCalledWith(counts, []);
-    expect(unitLogger().info).toHaveBeenCalledWith(
-      "HourlyStatsCronService",
-      "Hourly report sent",
-      { counts, scrapers: 0 }
-    );
+    expect(unitLogger().info).toHaveBeenCalledWith("HourlyStatsCronService", "Hourly report sent", {
+      counts: sendHourly.mock.calls[0][0],
+    });
   });
 });

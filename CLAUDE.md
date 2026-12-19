@@ -68,8 +68,8 @@ npm run test:integration  # tests/integration, needs Docker running
   `exclusion-rules`).
 - Never run `prisma db push` against production; production `AmazonAdPrice` has no `countryId` foreign key.
 - Never delete `AmazonCountry` rows; set `scraped = false`.
-- Deal checks (`dealCheck` rules): two `claude -p` stages (product, valuation) only through `ClaudeCliService`, without
-  tools; pages come from the scrapers through `OnDemandQueue` (`on-demand`), the server fetches no pages.
+- Deal checks (`dealCheck` rules): three `claude -p` stages (product, filter, valuation) only through `ClaudeCliService`,
+  without tools; pages come from the scrapers through `OnDemandQueue` (`on-demand`), the server fetches no pages.
 - Every route requires `Authorization: Bearer <API_TOKEN>`.
 - Log errors and significant actions via `SystemLogService.getInstance()`, never `console.*`. `BusinessLog` only for
   `ad_scraped`/`*_sent`/`deal_check_done`.

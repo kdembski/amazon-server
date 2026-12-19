@@ -1,6 +1,10 @@
 import { describe, expect, it, vi } from "vitest";
 import { AmazonDealCheckAnalyzer } from "@/modules/marketplaces/amazon/services/AmazonDealCheckAnalyzer";
 import {
+  AMAZON_DEAL_CHECK_FILTER_PROMPT,
+  AMAZON_DEAL_CHECK_FILTER_SCHEMA,
+} from "@/modules/marketplaces/amazon/helpers/deal-check-filter-prompt";
+import {
   AMAZON_DEAL_CHECK_PRODUCT_PROMPT,
   AMAZON_DEAL_CHECK_PRODUCT_SCHEMA,
 } from "@/modules/marketplaces/amazon/helpers/deal-check-product-prompt";
@@ -8,32 +12,26 @@ import {
   AMAZON_DEAL_CHECK_VALUATION_PROMPT,
   AMAZON_DEAL_CHECK_VALUATION_SCHEMA,
 } from "@/modules/marketplaces/amazon/helpers/deal-check-valuation-prompt";
-import { SearchOffers } from "@/modules/on-demand/types/search-offer";
 import { buildAd } from "../../../../../support/factories";
 import { fakeSystemLogService } from "../../../../../support/fakes";
 
-const productOutput = (overrides: object = {}) => ({
-  listingQuery: "logitech mx master 3s",
-  marketQuery: { query: "Logitech 910-006559", requiredWords: ["Logitech", "910-006559"], excludedWords: ["etui"] },
-  ...overrides,
-});
+const productOutput = (query: unknown = "Logitech 910-006559") => ({ query });
+const filterOutput = (offers: unknown = [1, 2, 3]) => ({ offers });
 const valuationOutput = (overrides: object = {}) => ({
-  price: [299],
+  offers: [1, 2],
+  price: [289],
   estimate: [320],
   sale: 305,
-  reasoning: "Ceneo zgodne z szacunkiem.",
+  reasoning: "Oferty zgodne z szacunkiem.",
   ...overrides,
 });
-const productUsage = { turns: 1 };
-const valuationUsage = { turns: 2 };
-const productOffers: SearchOffers = {
-  ceneo: [
-    { name: "Logitech MX Master 3S Grafitowy", price: 299 },
-    { name: "Logitech MX Master 3S", price: 310, marketplace: "empik" },
-  ],
-  skapiec: [{ name: "Logitech MX Master 3S Grafitowy 910-007501", price: 299, marketplace: "allegro", offers: 16 }],
-  allegro: [{ name: "Logitech MX Master 3S", price: 289, marketplace: "allegro", url: "https://allegro.pl/oferta/1" }],
-};
+
+const ceneo = [
+  { name: "Logitech MX Master 3S Grafitowy", price: 299, marketplace: "empik", image: "https://img/c1" },
+  { name: "Etui na mysz Logitech", price: 39, marketplace: "allegro" },
+];
+const skapiec = [{ name: "Logitech MX Master 3S 910-006559", price: 310, marketplace: "xkom", image: "https://img/s1" }];
+const allegro = [{ name: "Logitech MX Master 3S", price: 289, marketplace: "allegro", url: "https://allegro.pl/oferta/1" }];
 
 const details = {
   brand: "Logitech",
@@ -63,51 +61,51 @@ const noDetails = {
 
 type Outputs = { details?: unknown; ceneo?: unknown; skapiec?: unknown; allegro?: unknown };
 
-const setup = (outputs: unknown[] = [productOutput(), valuationOutput()], results: Outputs = {}) => {
+const setup = (outputs: unknown[] = [productOutput(), filterOutput(), valuationOutput()], results: Outputs = {}) => {
   const run = vi.fn();
-  outputs.forEach((output, index) => {
-    run.mockResolvedValueOnce({ output, usage: index ? valuationUsage : productUsage });
-  });
-  const { details: amazon = details } = results;
+  outputs.forEach((output, index) => run.mockResolvedValueOnce({ output, usage: { turns: index + 1 } }));
   const {
-    ceneo = { offers: productOffers.ceneo },
-    skapiec = { offers: productOffers.skapiec },
-    allegro = { offers: productOffers.allegro },
+    details: amazon = details,
+    ceneo: ceneoOutput = { offers: ceneo },
+    skapiec: skapiecOutput = { offers: skapiec },
+    allegro: allegroOutput = { offers: allegro },
   } = results;
-  const request = vi.fn(async (site: string) => ({ amazon, ceneo, skapiec, allegro })[site]);
+  const outputsBySite: Record<string, unknown> = {
+    amazon,
+    ceneo: ceneoOutput,
+    skapiec: skapiecOutput,
+    allegro: allegroOutput,
+  };
+  const request = vi.fn(async (site: string) => outputsBySite[site]);
   const logger = fakeSystemLogService();
   const analyzer = new AmazonDealCheckAnalyzer({ run } as never, { request } as never, logger.service);
   return { analyzer, run, request, logger };
 };
 
+const noOffers = { ceneo: { offers: [] }, skapiec: null, allegro: { offers: [] } };
 const ad = buildAd({ asin: "B000TEST01", name: "Logitech MX Master 3S" });
+const productPrompt = [
+  "Tytuł: Logitech MX Master 3S",
+  "ASIN: B000TEST01",
+  `Kategoria: ${ad.category.name}`,
+  "Szczegóły produktu z Amazona:",
+  "Marka: Logitech",
+  "Model: MX Master 3S",
+  "Liczba sztuk: 1",
+  "Kolor: Grafitowy",
+  "Waga: 141 g",
+  "Pozostałe: Producent: Logitech; Cicha mysz",
+  "Stan: nowy",
+].join("\n");
 
 describe("AmazonDealCheckAnalyzer", () => {
-  it("asks the queue for the amazon.pl details and sends them with title and category to the product stage without the image", async () => {
+  it("asks the queue for the amazon.pl details and sends them with title and category to the product stage", async () => {
     const { analyzer, run, request } = setup();
 
     await analyzer.getAnalysis(ad);
 
     expect(request).toHaveBeenCalledWith("amazon", "details", { asin: "B000TEST01", tld: "pl" });
-    const [prompt, systemPrompt, schema, imageUrl] = run.mock.calls[0];
-    expect(prompt).toBe(
-      [
-        "Tytuł: Logitech MX Master 3S",
-        "ASIN: B000TEST01",
-        `Kategoria: ${ad.category.name}`,
-        "Szczegóły produktu z Amazona:",
-        "Marka: Logitech",
-        "Model: MX Master 3S",
-        "Liczba sztuk: 1",
-        "Kolor: Grafitowy",
-        "Waga: 141 g",
-        "Pozostałe: Producent: Logitech; Cicha mysz",
-        "Stan: nowy",
-      ].join("\n")
-    );
-    expect(systemPrompt).toBe(AMAZON_DEAL_CHECK_PRODUCT_PROMPT);
-    expect(schema).toBe(AMAZON_DEAL_CHECK_PRODUCT_SCHEMA);
-    expect(imageUrl).toBeUndefined();
+    expect(run.mock.calls[0]).toEqual([productPrompt, AMAZON_DEAL_CHECK_PRODUCT_PROMPT, AMAZON_DEAL_CHECK_PRODUCT_SCHEMA]);
   });
 
   it("sends the size, capacity and GTIN found and a used product", async () => {
@@ -138,134 +136,136 @@ describe("AmazonDealCheckAnalyzer", () => {
     expect(analysis?.sources.details).toBeNull();
   });
 
-  it("asks Ceneo and Skąpiec with the cleaned query and its words", async () => {
-    const marketQuery = { query: " A ", requiredWords: [" x ", "", "x", "y"], excludedWords: [" etui ", "", "etui"] };
-    const { analyzer, request } = setup([productOutput({ marketQuery }), valuationOutput()]);
-
-    await analyzer.getAnalysis(ad);
-
-    const input = { searches: [{ query: "A", requiredWords: ["x", "y"], excludedWords: ["etui"] }] };
-    expect(request).toHaveBeenCalledWith("ceneo", "search", input);
-    expect(request).toHaveBeenCalledWith("skapiec", "search", input);
-  });
-
-  it("asks Ceneo and Skąpiec at once and Allegro only after both gave no offers", async () => {
-    const { analyzer, request } = setup();
-    const pending: Record<string, (output: unknown) => void> = {};
+  it("asks Ceneo, Skąpiec and Allegro at once with the trimmed query", async () => {
+    const { analyzer, request } = setup([productOutput(" Logitech 910-006559 "), filterOutput(), valuationOutput()]);
+    const pending: string[] = [];
     request.mockImplementation((site: string) => {
       if (site === "amazon") return Promise.resolve(details);
-      return new Promise((resolve) => (pending[site] = resolve));
+      pending.push(site);
+      return new Promise(() => {});
     });
 
-    const analysis = analyzer.getAnalysis(ad);
-    await vi.waitFor(() => expect(Object.keys(pending)).toEqual(["ceneo", "skapiec"]));
-    pending.ceneo({ offers: [] });
-    pending.skapiec(null);
-    await vi.waitFor(() => expect(Object.keys(pending)).toEqual(["ceneo", "skapiec", "allegro"]));
-    pending.allegro({ offers: productOffers.allegro });
+    void analyzer.getAnalysis(ad);
 
-    expect((await analysis)?.sources.offers).toEqual({ ceneo: [], skapiec: null, allegro: productOffers.allegro });
-    const ceneoInput = (request.mock.calls as unknown[][]).find(([site]) => site === "ceneo")![2];
-    expect(request).toHaveBeenLastCalledWith("allegro", "search", ceneoInput);
+    await vi.waitFor(() => expect(pending).toEqual(["ceneo", "skapiec", "allegro"]));
+    for (const site of pending) {
+      expect(request).toHaveBeenCalledWith(site, "search", { query: "Logitech 910-006559" });
+    }
   });
 
-  it.each([
-    ["Ceneo", { skapiec: { offers: [] } }],
-    ["Skąpiec", { ceneo: null }],
-  ])("skips Allegro when %s has offers", async (_, results) => {
-    const { analyzer, run, request } = setup(undefined, results);
-
-    const analysis = await analyzer.getAnalysis(ad);
-
-    expect(request).not.toHaveBeenCalledWith("allegro", "search", expect.anything());
-    expect(analysis?.sources.offers).not.toHaveProperty("allegro");
-    expect(run.mock.calls[1][0]).not.toContain("Allegro:");
-  });
-
-  it("sends the Allegro offers when Allegro was asked", async () => {
-    const { analyzer, run } = setup(undefined, { ceneo: { offers: [] }, skapiec: { offers: [] } });
-
-    await analyzer.getAnalysis(ad);
-
-    expect(run.mock.calls[1][0]).toContain(
-      "Ceneo:\nbrak wyników\nSkąpiec:\nbrak wyników\nAllegro:\n- Logitech MX Master 3S: 289 zł (allegro)"
-    );
-  });
-
-  it("sends the product prompt and the offers to the valuation stage without the image", async () => {
+  it("sends the numbered names of all offers to the filter stage", async () => {
     const { analyzer, run } = setup();
 
     await analyzer.getAnalysis(ad);
 
-    const [prompt, systemPrompt, schema, imageUrl] = run.mock.calls[1];
-    expect(prompt).toBe(
+    expect(run.mock.calls[1]).toEqual([
       [
-        run.mock.calls[0][0],
-        "Oferty produktu:",
-        "Ceneo:",
-        "- Logitech MX Master 3S Grafitowy: 299 zł",
-        "- Logitech MX Master 3S: 310 zł (empik)",
-        "Skąpiec:",
-        "- Logitech MX Master 3S Grafitowy 910-007501: 299 zł (allegro, 16 ofert)",
-      ].join("\n")
-    );
-    expect(systemPrompt).toBe(AMAZON_DEAL_CHECK_VALUATION_PROMPT);
-    expect(schema).toBe(AMAZON_DEAL_CHECK_VALUATION_SCHEMA);
-    expect(imageUrl).toBeUndefined();
+        productPrompt,
+        "Oferty:",
+        "1. Logitech MX Master 3S Grafitowy",
+        "2. Etui na mysz Logitech",
+        "3. Logitech MX Master 3S 910-006559",
+        "4. Logitech MX Master 3S",
+      ].join("\n"),
+      AMAZON_DEAL_CHECK_FILTER_PROMPT,
+      AMAZON_DEAL_CHECK_FILTER_SCHEMA,
+    ]);
   });
 
-  it("never excludes a word of the title", async () => {
-    const marketQuery = { query: "Maped Study", requiredWords: ["maped"], excludedWords: ["Ołówk", "wkład"] };
-    const { analyzer, request } = setup([productOutput({ marketQuery }), valuationOutput()]);
+  it("sends the offers the filter kept, cheapest first, with their images to the valuation stage", async () => {
+    const { analyzer, run } = setup([productOutput(), filterOutput([3, 1, 4, 9]), valuationOutput()]);
 
-    await analyzer.getAnalysis(buildAd({ name: "Cyrkiel Maped Study 120 z ołówkiem" }));
+    await analyzer.getAnalysis(ad);
 
-    expect(request).toHaveBeenCalledWith("ceneo", "search", {
-      searches: [{ query: "Maped Study", requiredWords: ["maped"], excludedWords: ["wkład"] }],
+    expect(run.mock.calls[2]).toEqual([
+      [
+        productPrompt,
+        "Oferty produktu:",
+        "1. Logitech MX Master 3S: 289 zł (allegro, Allegro)",
+        "2. Logitech MX Master 3S Grafitowy: 299 zł (empik, Ceneo)",
+        "3. Logitech MX Master 3S 910-006559: 310 zł (xkom, Skąpiec)",
+      ].join("\n"),
+      AMAZON_DEAL_CHECK_VALUATION_PROMPT,
+      AMAZON_DEAL_CHECK_VALUATION_SCHEMA,
+      [
+        { label: "Zdjęcie produktu z Amazona", url: ad.image },
+        { label: "Oferta 2", url: "https://img/c1" },
+        { label: "Oferta 3", url: "https://img/s1" },
+      ],
+    ]);
+  });
+
+  it("sends at most the 5 cheapest offers the filter kept to the valuation stage", async () => {
+    const many = Array.from({ length: 7 }, (_, i) => ({ name: `P${i}`, price: 100 - i }));
+    const filter = filterOutput([1, 2, 3, 4, 5, 6, 7]);
+    const { analyzer, run } = setup([productOutput(), filter, valuationOutput()], { ...noOffers, ceneo: { offers: many } });
+
+    await analyzer.getAnalysis(ad);
+
+    expect(run.mock.calls[2][0]).toContain("Oferty produktu:\n1. P6: 94 zł (Ceneo)\n2. P5: 95 zł (Ceneo)");
+    expect(run.mock.calls[2][0]).toContain("5. P2: 98 zł (Ceneo)");
+    expect(run.mock.calls[2][0]).not.toContain("P1");
+  });
+
+  it("returns the offers the valuation kept, each once, with the outputs, usages and every offer found", async () => {
+    const { analyzer } = setup([productOutput(), filterOutput([1, 3, 4]), valuationOutput({ offers: [2, 2, 0, 7] })]);
+
+    await expect(analyzer.getAnalysis(ad)).resolves.toEqual({
+      output: { query: "Logitech 910-006559", price: [289], estimate: [320], sale: 305, reasoning: "Oferty zgodne z szacunkiem." },
+      offers: [{ ...ceneo[0], site: "Ceneo" }],
+      usage: { product: { turns: 1 }, filter: { turns: 2 }, valuation: { turns: 3 } },
+      sources: {
+        details,
+        offers: [
+          { ...ceneo[0], site: "Ceneo" },
+          { ...ceneo[1], site: "Ceneo" },
+          { ...skapiec[0], site: "Skąpiec" },
+          { ...allegro[0], site: "Allegro" },
+        ],
+      },
     });
+  });
+
+  it("sends brak ofert when the filter kept none", async () => {
+    const { analyzer, run } = setup([productOutput(), filterOutput([]), valuationOutput({ offers: [] })]);
+
+    const analysis = await analyzer.getAnalysis(ad);
+
+    expect(run.mock.calls[2][0]).toBe(`${productPrompt}\nOferty produktu:\nbrak ofert`);
+    expect(run.mock.calls[2][3]).toEqual([{ label: "Zdjęcie produktu z Amazona", url: ad.image }]);
+    expect(analysis?.offers).toEqual([]);
   });
 
   it.each([
     ["no query", null],
-    ["a blank query", { query: " ", requiredWords: [], excludedWords: [] }],
-  ])("asks no site and sends brak wyników for %s", async (_, marketQuery) => {
-    const { analyzer, run, request } = setup([productOutput({ marketQuery }), valuationOutput()]);
+    ["a blank query", " "],
+  ])("asks no site and skips the filter for %s", async (_, query) => {
+    const { analyzer, run, request } = setup([productOutput(query), valuationOutput({ offers: [] })]);
 
-    await analyzer.getAnalysis(ad);
+    const analysis = await analyzer.getAnalysis(ad);
 
     expect(request).toHaveBeenCalledTimes(1);
-    expect(run.mock.calls[1][0]).toContain("Ceneo:\nbrak wyników\nSkąpiec:\nbrak wyników");
-    expect(run.mock.calls[1][0]).not.toContain("Allegro:");
+    expect(run).toHaveBeenCalledTimes(2);
+    expect(run.mock.calls[1][1]).toBe(AMAZON_DEAL_CHECK_VALUATION_PROMPT);
+    expect(analysis?.output.query).toBeNull();
+    expect(analysis?.usage).toEqual({ product: { turns: 1 }, valuation: { turns: 2 } });
   });
 
-  it("sends brak wyników and brak danych per site", async () => {
-    const { analyzer, run } = setup(undefined, { ceneo: { offers: [] }, skapiec: null, allegro: null });
+  it("skips the filter when no site found an offer", async () => {
+    const { analyzer, run } = setup([productOutput(), valuationOutput({ offers: [] })], noOffers);
 
     await analyzer.getAnalysis(ad);
 
-    expect(run.mock.calls[1][0]).toContain("Ceneo:\nbrak wyników\nSkąpiec:\nbrak danych\nAllegro:\nbrak danych");
-  });
-
-  it("merges both stage outputs and usages and returns the fetched sources", async () => {
-    const { analyzer } = setup();
-
-    await expect(analyzer.getAnalysis(ad)).resolves.toEqual({
-      output: { ...productOutput(), ...valuationOutput() },
-      usage: { product: productUsage, valuation: valuationUsage },
-      sources: { details, offers: { ceneo: productOffers.ceneo, skapiec: productOffers.skapiec } },
-    });
+    expect(run).toHaveBeenCalledTimes(2);
+    expect(run.mock.calls[1][0]).toContain("Oferty produktu:\nbrak ofert");
   });
 
   it.each([
-    ["no market query", { listingQuery: "x" }],
-    ["a market query not an object", productOutput({ marketQuery: "a" })],
-    ["a market query without text", productOutput({ marketQuery: { query: 1, requiredWords: [], excludedWords: [] } })],
-    ["a market query without required words", productOutput({ marketQuery: { query: "a", excludedWords: [] } })],
-    ["a market query without excluded words", productOutput({ marketQuery: { query: "a", requiredWords: [] } })],
-    ["no listing query", productOutput({ listingQuery: undefined })],
+    ["a query not a string", { query: 1 }],
+    ["no query", {}],
     ["no object", "Nie wiem"],
     ["null", null],
-  ])("returns undefined and skips the valuation when the product stage returns %s", async (_, invalid) => {
+  ])("returns undefined and skips the search when the product stage returns %s", async (_, invalid) => {
     const { analyzer, run, request, logger } = setup([invalid]);
 
     await expect(analyzer.getAnalysis(ad)).resolves.toBeUndefined();
@@ -278,8 +278,24 @@ describe("AmazonDealCheckAnalyzer", () => {
     });
   });
 
+  it.each([
+    ["numbers not integers", filterOutput([1.5])],
+    ["no numbers", {}],
+    ["null", null],
+  ])("returns undefined and skips the valuation when the filter stage returns %s", async (_, invalid) => {
+    const { analyzer, run, logger } = setup([productOutput(), invalid]);
+
+    await expect(analyzer.getAnalysis(ad)).resolves.toBeUndefined();
+    expect(run).toHaveBeenCalledTimes(2);
+    expect(logger.error).toHaveBeenCalledWith("AmazonDealCheckAnalyzer", "Deal check of B000TEST01 returned no answer", {
+      asin: "B000TEST01",
+      stage: "filter",
+      answer: invalid,
+    });
+  });
+
   it("accepts a null sale", async () => {
-    const { analyzer } = setup([productOutput(), valuationOutput({ sale: null })]);
+    const { analyzer } = setup([productOutput(), filterOutput(), valuationOutput({ sale: null })]);
 
     await expect(analyzer.getAnalysis(ad)).resolves.toEqual(
       expect.objectContaining({ output: expect.objectContaining({ sale: null }) })
@@ -287,7 +303,8 @@ describe("AmazonDealCheckAnalyzer", () => {
   });
 
   it.each([
-    ["no sale", { price: [], estimate: [], reasoning: "?" }],
+    ["no offers", valuationOutput({ offers: undefined })],
+    ["no sale", { offers: [], price: [], estimate: [], reasoning: "?" }],
     ["a sale not a number", valuationOutput({ sale: "300" })],
     ["a price not a number", valuationOutput({ price: ["299"] })],
     ["no estimate", valuationOutput({ estimate: undefined })],
@@ -296,10 +313,10 @@ describe("AmazonDealCheckAnalyzer", () => {
     ["a two-word reasoning", valuationOutput({ reasoning: "Brak ofert." })],
     ["null", null],
   ])("returns undefined when the valuation stage returns %s twice", async (_, invalid) => {
-    const { analyzer, run, logger } = setup([productOutput(), invalid, invalid]);
+    const { analyzer, run, logger } = setup([productOutput(), filterOutput(), invalid, invalid]);
 
     await expect(analyzer.getAnalysis(ad)).resolves.toBeUndefined();
-    expect(run).toHaveBeenCalledTimes(3);
+    expect(run).toHaveBeenCalledTimes(4);
     expect(logger.error).toHaveBeenCalledWith("AmazonDealCheckAnalyzer", "Deal check of B000TEST01 returned no answer", {
       asin: "B000TEST01",
       stage: "valuation",
@@ -307,20 +324,45 @@ describe("AmazonDealCheckAnalyzer", () => {
     });
   });
 
-  it("retries the valuation stage once with the same prompt when its answer is invalid", async () => {
+  it("retries the valuation stage once with the same input when its answer is invalid", async () => {
     const invalid = valuationOutput({ reasoning: "placeholder" });
-    const { analyzer, run, logger } = setup([productOutput(), invalid, valuationOutput()]);
+    const { analyzer, run, logger } = setup([productOutput(), filterOutput(), invalid, valuationOutput()]);
 
     await expect(analyzer.getAnalysis(ad)).resolves.toEqual(
-      expect.objectContaining({ output: expect.objectContaining(valuationOutput()) })
+      expect.objectContaining({ output: expect.objectContaining({ sale: 305 }) })
     );
-    expect(run).toHaveBeenCalledTimes(3);
-    expect(run.mock.calls[2]).toEqual(run.mock.calls[1]);
+    expect(run).toHaveBeenCalledTimes(4);
+    expect(run.mock.calls[3]).toEqual(run.mock.calls[2]);
     expect(logger.warn).toHaveBeenCalledWith(
       "AmazonDealCheckAnalyzer",
       "Deal check of B000TEST01 retried the valuation stage",
       { asin: "B000TEST01", answer: invalid }
     );
     expect(logger.error).not.toHaveBeenCalled();
+  });
+
+  it("repeats the valuation stage without images when the call with images fails", async () => {
+    const { analyzer, run, logger } = setup([productOutput(), filterOutput()]);
+    const error = new Error("Claude CLI failed: could not fetch image");
+    run.mockRejectedValueOnce(error).mockResolvedValueOnce({ output: valuationOutput(), usage: { turns: 3 } });
+
+    await expect(analyzer.getAnalysis(ad)).resolves.toEqual(
+      expect.objectContaining({ output: expect.objectContaining({ sale: 305 }) })
+    );
+    expect(run.mock.calls[3][3]).toEqual([]);
+    expect(logger.warn).toHaveBeenCalledWith(
+      "AmazonDealCheckAnalyzer",
+      "Deal check of B000TEST01 ran the valuation stage without images",
+      { asin: "B000TEST01", error }
+    );
+  });
+
+  it("sends no Amazon image when the ad has none and rethrows a failed call without images", async () => {
+    const { analyzer, run } = setup([productOutput(null)]);
+    run.mockRejectedValueOnce(new Error("limit reached"));
+
+    await expect(analyzer.getAnalysis(buildAd({ image: "" }))).rejects.toThrow("limit reached");
+    expect(run.mock.calls[1][3]).toEqual([]);
+    expect(run).toHaveBeenCalledTimes(2);
   });
 });

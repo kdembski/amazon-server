@@ -75,13 +75,19 @@ describe("ClaudeCliService", () => {
     expect(end.mock.calls[0][0].endsWith("\n")).toBe(true);
   });
 
-  it("sends the image by URL before the prompt", async () => {
+  it("sends each image by URL after its label, before the prompt", async () => {
     const { service, end } = setup({ is_error: false, result: "{}", structured_output: {} });
 
-    await service.run("prompt", "system", schema, "https://m.media-amazon.com/images/I/a.jpg");
+    await service.run("prompt", "system", schema, [
+      { label: "Amazon", url: "https://m.media-amazon.com/images/I/a.jpg" },
+      { label: "Ceneo", url: "https://image.ceneostatic.pl/b.jpg" },
+    ]);
 
     expect(sentMessage(end).message.content).toEqual([
+      { type: "text", text: "Amazon" },
       { type: "image", source: { type: "url", url: "https://m.media-amazon.com/images/I/a.jpg" } },
+      { type: "text", text: "Ceneo" },
+      { type: "image", source: { type: "url", url: "https://image.ceneostatic.pl/b.jpg" } },
       { type: "text", text: "prompt" },
     ]);
   });
