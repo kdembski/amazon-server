@@ -1,13 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { HourlyStatsCronService } from "@/modules/monitoring/cron/HourlyStatsCronService";
 import { DiscordLogService } from "@/modules/monitoring/services/DiscordLogService";
-import { SystemService } from "@/shared/system/SystemService";
-import { messagesSentToToken } from "../../../../support/integration/discordInbox";
-import {
-  discordChannelToken,
-  seedBusinessLog,
-  seedScraperMetric,
-} from "../../../../support/integration/seed";
+import { seedBusinessLog } from "../../../../support/integration/seed";
 
 const minutesAgo = (m: number) => new Date(Date.now() - m * 60_000);
 const countryOutlier = (channel: string, createdAt: Date) =>
@@ -49,44 +43,8 @@ describe("HourlyStatsCronService (MySQL)", () => {
           name: `channel-${id}`,
           count: { 1: 1, 6: 2 }[id] ?? 0,
         })),
-      },
-      []
+      }
     );
   });
 
-  describe("Scrapers field", () => {
-    const runWithRealReport = async () => {
-      const system = {
-        getCpuUsage: () => 1,
-        getMemoryUsage: async () => 2,
-      } as unknown as SystemService;
-      await new HourlyStatsCronService(
-        new DiscordLogService(undefined, system)
-      ).run();
-      await vi.waitFor(() => expect(messagesSentToToken(discordChannelToken(8))).toHaveLength(1));
-      const [message] = messagesSentToToken(discordChannelToken(8));
-      return (message.options as { embeds: [{ fields: { name: string; value: string }[] }] })
-        .embeds[0].fields;
-    };
-
-    it("is built from the metrics of the last hour", async () => {
-      const windowEnd = new Date();
-      windowEnd.setMinutes(0, 0, 0);
-      const periodStart = new Date(windowEnd.getTime() - 90_000 - 10 * 60_000);
-      await seedScraperMetric({ metric: "items", outcome: "data", value: 720, periodStart });
-      await seedScraperMetric({ metric: "requests", outcome: "ok", value: 1000, periodStart });
-
-      const fields = await runWithRealReport();
-
-      const scrapers = fields.find((f) => f.name === "Scrapers");
-      expect(scrapers?.value).toContain("amazon-pdp");
-      expect(scrapers?.value).toContain("**0.2/s**");
-    });
-
-    it("is absent without metrics", async () => {
-      const fields = await runWithRealReport();
-
-      expect(fields.map((f) => f.name)).toEqual(["Channels", "Server"]);
-    });
-  });
 });

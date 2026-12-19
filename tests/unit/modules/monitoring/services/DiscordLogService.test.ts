@@ -2,49 +2,9 @@ import { DiscordFormatter } from "@/shared/discord/DiscordFormatter";
 import { describe, expect, it, vi } from "vitest";
 import { DiscordLogService } from "@/modules/monitoring/services/DiscordLogService";
 import { SystemService } from "@/shared/system/SystemService";
-import type { ScraperMetricSummaryDto } from "@/modules/monitoring/dtos/ScraperMetricDtos";
 import { fakeDiscordChannelService, fakeSettingService } from "../../../../support/fakes";
 
 const SP4 = DiscordFormatter.spacing(4);
-const RED = "<:rd:1345009441191362613>";
-const GREEN = "<:gn:1345009439916294154>";
-const UP = "<:au:1369710756358258748>";
-const DOWN = "<:ad:1369710758241374219>";
-const FLAT = `${DiscordFormatter.spacing(3)}-${DiscordFormatter.spacing(3)}`;
-const COUNTS = {
-  scraped: 0,
-  comparable: 0,
-  minPrices: 3,
-  channels: [],
-  priceDropChannels: [{ name: "hist", count: 0 }],
-};
-
-const summary = (
-  overrides: Partial<ScraperMetricSummaryDto> = {}
-): ScraperMetricSummaryDto => ({
-  scraper: "amazon-pdp",
-  itemsPerSecond: 24.3,
-  itemsPerSecondDiff: 0.12,
-  requests: 1008000,
-  wastedPercent: 4.2,
-  captchaPercent: 1.1,
-  kbPerItem: 24.5,
-  reusePercent: 81.2,
-  attemptsPerItem: 1.3,
-  bytesIn: 0,
-  bytesOut: 0,
-  connections: 0,
-  previousRequests: 0,
-  proxyBytes: 0,
-  previousProxyBytes: 0,
-  directBytes: 0,
-  previousDirectBytes: 0,
-  ...overrides,
-});
-
-const fieldNames = (embed: { fields: { name: string }[] }) =>
-  embed.fields.map((f) => f.name);
-
 const setup = () => {
   const discord = fakeDiscordChannelService();
   const getDiskSpace = vi
@@ -86,8 +46,7 @@ describe("DiscordLogService.sendHourly", () => {
           { name: "90%", count: 3 },
         ],
         priceDropChannels: [{ name: "price-drop", count: 7 }],
-      },
-      []
+      }
     );
 
     expect(lastEmbed()).toEqual({
@@ -103,54 +62,6 @@ describe("DiscordLogService.sendHourly", () => {
     });
   });
 
-  it("renders one line per scraper between Channels and Server", async () => {
-    const { service, lastEmbed } = setup();
-
-    await service.sendHourly(COUNTS, [
-      summary(),
-      summary({
-        scraper: "amazon-plp",
-        itemsPerSecond: 0.06,
-        itemsPerSecondDiff: 0.005,
-      }),
-    ]);
-
-    expect(fieldNames(lastEmbed())).toEqual(["Channels", "Scrapers", "Server"]);
-    expect(lastEmbed().fields[1].value).toBe(
-      [
-        [`${GREEN} amazon-pdp`, `**24.3/s** *(+0.12)* ${UP}`].join(SP4),
-        [`${GREEN} amazon-plp`, `**0.1/s** *(0.00)* ${FLAT}`].join(SP4),
-      ].join("\n")
-    );
-  });
-
-  it("renders the red icon when the speed rounds to 0 and a negative diff with the down icon", async () => {
-    const { service, lastEmbed } = setup();
-
-    await service.sendHourly(COUNTS, [
-      summary({ itemsPerSecond: 0.04, itemsPerSecondDiff: -0.05 }),
-    ]);
-
-    expect(lastEmbed().fields[1].value).toBe(
-      [`${RED} amazon-pdp`, `**0.0/s** *(-0.05)* ${DOWN}`].join(SP4)
-    );
-  });
-
-  it("omits the Scrapers field without summaries", async () => {
-    const { service, lastEmbed } = setup();
-
-    await service.sendHourly(COUNTS, []);
-
-    expect(fieldNames(lastEmbed())).toEqual(["Channels", "Server"]);
-  });
-
-  it("truncates the Scrapers field to 1023 characters", async () => {
-    const { service, lastEmbed } = setup();
-
-    await service.sendHourly(COUNTS, [summary({ scraper: "x".repeat(1100) })]);
-
-    expect(lastEmbed().fields[1].value).toHaveLength(1023);
-  });
 });
 
 describe("DiscordLogService without settings", () => {
@@ -158,8 +69,7 @@ describe("DiscordLogService without settings", () => {
     const { service, lastEmbed } = setup();
 
     await service.sendHourly(
-      { scraped: 5, channels: [{ name: "50%", count: 1 }], priceDropChannels: [] },
-      []
+      { scraped: 5, channels: [{ name: "50%", count: 1 }], priceDropChannels: [] }
     );
     await service.sendDaily([], 9);
 
@@ -170,7 +80,7 @@ describe("DiscordLogService without settings", () => {
   it("renders the hourly embed without a price drop line", async () => {
     const { service, lastEmbed } = setup();
 
-    await service.sendHourly({ scraped: 5, channels: [{ name: "50%", count: 1 }], priceDropChannels: [] }, []);
+    await service.sendHourly({ scraped: 5, channels: [{ name: "50%", count: 1 }], priceDropChannels: [] });
 
     expect(lastEmbed().description).toBe("Scraped: **5**");
     expect(lastEmbed().fields[0].value).toBe("50%: **1**");
