@@ -117,6 +117,15 @@ describe("ClaudeCliService", () => {
     expect(args[args.indexOf("--effort") + 1]).toBe("low");
   });
 
+  it("turns the prompt cache off for an uncached run", async () => {
+    const { service, execFile } = setup({ is_error: false, result: "{}", structured_output: {} });
+
+    await service.run("p", "s", schema, "haiku", "low", false);
+
+    const [, , options] = execFile.mock.calls[0] as unknown as [string, string[], { env: object }];
+    expect(options.env).toEqual(expect.objectContaining({ DISABLE_PROMPT_CACHING: "1" }));
+  });
+
   it("rejects when claude reports an error", async () => {
     const { service } = setup({ is_error: true, result: "limit reached" });
 
