@@ -105,6 +105,16 @@ describe("ClaudeCliService", () => {
 
     const [, args] = execFile.mock.calls[0] as unknown as [string, string[]];
     expect(args[args.indexOf("--model") + 1]).toBe("haiku");
+    expect(args).not.toContain("--effort");
+  });
+
+  it("runs claude with the given effort", async () => {
+    const { service, execFile } = setup({ is_error: false, result: "{}", structured_output: {} });
+
+    await service.run("p", "s", schema, "haiku", "low");
+
+    const [, args] = execFile.mock.calls[0] as unknown as [string, string[]];
+    expect(args[args.indexOf("--effort") + 1]).toBe("low");
   });
 
   it("rejects when claude reports an error", async () => {

@@ -93,7 +93,7 @@ export class AmazonDealCheckService {
       if (!analysis) return;
 
       const cost = await this.calculator.getCost(prices);
-      return { answer: this.calculator.getAnswer(analysis.output, cost, commission), analysis };
+      return { answer: this.calculator.getAnswer(analysis, cost, commission), analysis };
     } catch (error) {
       this.logger.error("AmazonDealCheckService", `Deal check of ${ad.asin} failed`, { asin: ad.asin, error });
     }

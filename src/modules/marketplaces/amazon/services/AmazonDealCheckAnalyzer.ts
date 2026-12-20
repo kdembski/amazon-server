@@ -29,6 +29,7 @@ import { SystemLogService } from "@/shared/logging/services/SystemLogService";
 const MIN_REASONING_WORDS = 3;
 const NO_DATA = "brak danych";
 const MAX_VALUATION_OFFERS = 5;
+const MAX_QUERIES = 2;
 
 const SITES: [Site, string][] = [
   ["ceneo", "Ceneo"],
@@ -48,10 +49,10 @@ const DETAILS_LABELS: [keyof AmazonDetailsOutput, string][] = [
   ["other", "Pozostałe"],
 ];
 
-// Three `claude -p` stages: the product stage reads the Amazon product details and returns a search query, the scrapers
-// search Ceneo, Skąpiec and Allegro with it, the filter stage keeps the offers whose names fit, and the valuation stage
-// compares the cheapest of them by name and image and prices the product. Pages come from the scrapers' on-demand
-// processes through OnDemandQueue.
+// Three `claude -p` stages: the product stage reads the Amazon product details and returns up to two search queries, the
+// scrapers search Ceneo, Skąpiec and Allegro with each, the filter stage keeps the offers whose names fit, and the
+// valuation stage compares the cheapest of them by name and image, gives their quantities and estimates the price. Pages come from the scrapers'
+// on-demand processes through OnDemandQueue.
 export class AmazonDealCheckAnalyzer {
   private claude;
   private queue;
@@ -74,15 +75,16 @@ export class AmazonDealCheckAnalyzer {
       productPrompt,
       AMAZON_DEAL_CHECK_PRODUCT_PROMPT,
       AMAZON_DEAL_CHECK_PRODUCT_SCHEMA,
-      "haiku"
+      "haiku",
+      "low"
     );
     if (!this.isProductOutput(product.output)) {
       this.logNoAnswer(ad, "product", product.output);
       return;
     }
 
-    const query = product.output.query?.trim() || null;
-    const offers = query ? await this.getOffers(query) : [];
+    const queries = _.uniq(product.output.queries.map((query) => query.trim()).filter(Boolean)).slice(0, MAX_QUERIES);
+    const offers = await this.getOffers(queries);
     const filter = offers.length ? await this.runFilter(productPrompt, offers) : undefined;
     if (filter && !this.isNumbersOutput(filter.output)) {
       this.logNoAnswer(ad, "filter", filter.output);
@@ -108,8 +110,11 @@ export class AmazonDealCheckAnalyzer {
     const { offers: kept, ...valuationOutput } = valuation.output;
 
     return {
-      output: { query, ...valuationOutput },
-      offers: this.pick(candidates, kept),
+      output: { queries, ...valuationOutput },
+      offers: _.uniqBy(kept, "offer").flatMap(({ offer, quantity }) => {
+        const found = candidates[offer - 1];
+        return found ? [{ ...found, quantity }] : [];
+      }),
       usage: { product: product.usage, ...(filter && { filter: filter.usage }), valuation: valuation.usage },
       sources: { details, offers },
     };
@@ -118,7 +123,7 @@ export class AmazonDealCheckAnalyzer {
   private runFilter(productPrompt: string, offers: DealCheckOffer[]) {
     const lines = offers.map(({ name }, index) => `${index + 1}. ${name}`);
     const prompt = [productPrompt, "Oferty:", ...lines].join("\n");
-    return this.claude.run(prompt, AMAZON_DEAL_CHECK_FILTER_PROMPT, AMAZON_DEAL_CHECK_FILTER_SCHEMA, "haiku");
+    return this.claude.run(prompt, AMAZON_DEAL_CHECK_FILTER_PROMPT, AMAZON_DEAL_CHECK_FILTER_SCHEMA, "haiku", "low");
   }
 
   // An image the API cannot fetch fails the whole call, so it is repeated without images
@@ -161,17 +166,21 @@ export class AmazonDealCheckAnalyzer {
     });
   }
 
-  // Every site in parallel; a site whose request failed adds nothing
-  private async getOffers(query: string): Promise<DealCheckOffer[]> {
+  // Every query on every site in parallel; a request that failed adds nothing, an offer both queries found comes once
+  private async getOffers(queries: string[]): Promise<DealCheckOffer[]> {
+    const searches = queries.flatMap((query) => SITES.map(([site, label]) => ({ query, site, label })));
     const outputs = await Promise.all(
-      SITES.map(([site]) => this.queue.request<SearchOutput>(site, "search", { query }))
+      searches.map(({ query, site }) => this.queue.request<SearchOutput>(site, "search", { query }))
     );
-    return outputs.flatMap((output, index) => (output?.offers ?? []).map((offer) => ({ ...offer, site: SITES[index][1] })));
+    const offers = outputs.flatMap((output, index) => {
+      return (output?.offers ?? []).map((offer) => ({ ...offer, site: searches[index].label }));
+    });
+    return _.uniqBy(offers, ({ site, name, price, url }) => [site, name, price, url].join("\n"));
   }
 
   private isProductOutput(output: unknown): output is DealCheckProductOutput {
-    const { query } = (output ?? {}) as Partial<DealCheckProductOutput>;
-    return query === null || typeof query === "string";
+    const { queries } = (output ?? {}) as Partial<DealCheckProductOutput>;
+    return this.isArrayOf(queries, "string");
   }
 
   private isNumbersOutput(output: unknown): output is DealCheckFilterOutput {
@@ -180,20 +189,25 @@ export class AmazonDealCheckAnalyzer {
   }
 
   private isValuationOutput(output: unknown): output is DealCheckValuationOutput {
-    const { price, estimate, sale, reasoning } = (output ?? {}) as Partial<DealCheckValuationOutput>;
+    const { offers, quantity, estimate, reasoning } = (output ?? {}) as Partial<DealCheckValuationOutput>;
     return (
-      this.isNumbersOutput(output) &&
-      this.isArrayOf(price, "number") &&
+      Array.isArray(offers) &&
+      offers.every((item) => Number.isInteger(item?.offer) && this.isQuantity(item.quantity)) &&
+      this.isQuantity(quantity) &&
       this.isArrayOf(estimate, "number") &&
-      (sale === null || typeof sale === "number") &&
       typeof reasoning === "string" &&
       this.isSentence(reasoning)
     );
   }
 
-  // The valuation stage sometimes answers with a placeholder reasoning ("placeholder", "x", "Brak.") and a broken sale.
+  // The valuation stage sometimes answers with a placeholder reasoning ("placeholder", "x", "Brak.").
   private isSentence(text: string) {
     return text.trim().split(/\s+/).length >= MIN_REASONING_WORDS;
+  }
+
+  // Prices are divided by it
+  private isQuantity(value: unknown) {
+    return typeof value === "number" && value > 0;
   }
 
   private isArrayOf(value: unknown, type: "string" | "number") {

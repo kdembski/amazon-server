@@ -35,7 +35,9 @@ const setup = (output: object | Error | undefined, settings: { [K in SettingKey]
 };
 
 const usage = { product: { turns: 1 }, filter: { turns: 1 }, valuation: { turns: 2 } };
-const offers = [{ name: "Bosch", price: 289, marketplace: "allegro", url: "https://c.test/1", site: "Ceneo" }];
+const offers = [
+  { name: "Bosch", price: 289, marketplace: "allegro", url: "https://c.test/1", site: "Ceneo", quantity: 1 },
+];
 const sources = { details: null, offers: [...offers, { name: "Etui Bosch", price: 19, site: "Allegro" }] };
 const ad = buildAd({ asin: "B000TEST01", name: "Bosch drill" });
 const alert = { title: "Bosch drill" };
@@ -44,10 +46,9 @@ const prices = [
   { value: 200, currency: "PLN" },
 ];
 const output = (overrides: object = {}) => ({
-  query: "bosch gsr 12v-15",
-  price: [289, 299.9],
-  estimate: [280],
-  sale: 289,
+  queries: ["bosch gsr 12v-15"],
+  quantity: 1,
+  estimate: [289],
   reasoning: "Cena z Allegro zgodna z szacunkiem.",
   ...overrides,
 });
@@ -59,7 +60,7 @@ describe("AmazonDealCheckService", () => {
     service.check(ad, prices, alert, 5);
     await flush();
 
-    const computed = { verdict: "KUPUJ", cost: 89.4, profit: 167.81, roi: 187.7, commission: 11 };
+    const computed = { price: 289, sale: 289, verdict: "KUPUJ", cost: 89.4, profit: 167.81, roi: 187.7, commission: 11 };
     expect(log.create).toHaveBeenCalledWith({
       type: "deal_check_done",
       marketplace: "amazon",
@@ -75,7 +76,7 @@ describe("AmazonDealCheckService", () => {
             description:
               "[Google](https://www.google.com/search?q=bosch+gsr+12v-15)\u2002\u2009" +
               "[Allegro](https://allegro.pl/listing?string=bosch+gsr+12v-15&order=p)",
-            fields: [{ name: "Wycena: 289.00 zł", value: "-# [289.00 zł](https://c.test/1), 280.00 zł\\*" }],
+            fields: [{ name: "Wycena: 289.00 zł", value: "-# [289.00 zł](https://c.test/1), 289.00 zł\\*" }],
           },
         ],
       },
@@ -84,9 +85,9 @@ describe("AmazonDealCheckService", () => {
   });
 
   it("logs the answer and sends nothing when the verdict is NIE", async () => {
-    const { service, log, discord, flush } = setup(output({ sale: 100 }));
+    const { service, log, discord, flush } = setup(output());
 
-    service.check(ad, prices, alert, 5);
+    service.check(ad, [{ value: 300, currency: "PLN" }], alert, 5);
     await flush();
 
     expect(log.create).toHaveBeenCalledWith(

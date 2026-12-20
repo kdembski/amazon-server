@@ -13,9 +13,9 @@ export interface DealCheckOffer extends SearchOffer {
   site: string;
 }
 
-// The answer of the product stage of `claude -p`: the search query, null for a product without brand or proper name.
+// The answer of the product stage of `claude -p`: up to two search queries, none for a product without brand.
 export interface DealCheckProductOutput {
-  query: string | null;
+  queries: string[];
 }
 
 // The answer of the filter stage of `claude -p`: the numbers of the offers whose names fit the product.
@@ -23,21 +23,31 @@ export interface DealCheckFilterOutput {
   offers: number[];
 }
 
-// The answer of the valuation stage of `claude -p`; offers are the numbers of the offers it priced from.
+// An offer the valuation stage kept: its 1-based number and its quantity in the unit of the product's quantity.
+export interface DealCheckValuationOffer {
+  offer: number;
+  quantity: number;
+}
+
+// The answer of the valuation stage of `claude -p`; quantity is the Amazon product's.
 export interface DealCheckValuationOutput {
-  offers: number[];
-  price: number[];
+  offers: DealCheckValuationOffer[];
+  quantity: number;
   estimate: number[];
-  sale: number | null;
   reasoning: string;
 }
 
 export interface DealCheckOutput extends DealCheckProductOutput, Omit<DealCheckValuationOutput, "offers"> {}
 
+// An offer the valuation stage kept, with the quantity it gave.
+export interface DealCheckValuedOffer extends DealCheckOffer {
+  quantity: number;
+}
+
 export interface DealCheckAnalysis {
   output: DealCheckOutput;
   // The offers the valuation stage kept
-  offers: DealCheckOffer[];
+  offers: DealCheckValuedOffer[];
   usage: { product: ClaudeCliRun["usage"]; filter?: ClaudeCliRun["usage"]; valuation: ClaudeCliRun["usage"] };
   sources: DealCheckSources;
 }
@@ -53,6 +63,8 @@ export type DealCheckVerdict = "KUPUJ" | "MOŻE" | "NIE";
 
 // The analysis with the numbers computed in code.
 export interface DealCheckAnswer extends DealCheckOutput {
+  price: number | null;
+  sale: number | null;
   verdict: DealCheckVerdict;
   cost: number | null;
   profit: number | null;
