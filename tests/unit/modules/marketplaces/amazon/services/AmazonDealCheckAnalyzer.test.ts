@@ -97,7 +97,6 @@ const productPrompt = [
   "Kolor: Grafitowy",
   "Waga: 141 g",
   "Pozostałe: Producent: Logitech; Cicha mysz",
-  "Stan: nowy",
 ].join("\n");
 
 const getImage = (image?: string) => (image ? [{ url: image }] : []);
@@ -126,14 +125,14 @@ describe("AmazonDealCheckAnalyzer", () => {
     ]);
   });
 
-  it("sends the size, capacity and GTIN found and a used product", async () => {
+  it("sends the size, capacity and GTIN found without the product condition", async () => {
     const used = { ...noDetails, size: "M", capacity: "128 GB", gtin: "00697003831139", used: true };
     const { analyzer, run } = setup(undefined, { details: used });
 
     await analyzer.getAnalysis(ad);
 
-    expect(run.mock.calls[0][0]).toContain(
-      "Szczegóły produktu z Amazona:\nRozmiar: M\nPojemność: 128 GB\nGTIN: 00697003831139\nStan: używany"
+    expect(run.mock.calls[0][0]).toMatch(
+      /Szczegóły produktu z Amazona:\nRozmiar: M\nPojemność: 128 GB\nGTIN: 00697003831139$/
     );
   });
 

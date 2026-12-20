@@ -253,7 +253,7 @@ export class AmazonDealCheckAnalyzer {
       `ASIN: ${ad.asin}`,
       `Kategoria: ${ad.category.name}`,
       "Szczegóły produktu z Amazona:",
-      ...(details ? [...this.getDetailsLines(details), `Stan: ${details.used ? "używany" : "nowy"}`] : [NO_DATA]),
+      ...(details ? this.getDetailsLines(details) : [NO_DATA]),
     ].join("\n");
   }
 
