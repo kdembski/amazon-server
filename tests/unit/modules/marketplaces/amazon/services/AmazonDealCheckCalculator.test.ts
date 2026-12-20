@@ -10,9 +10,7 @@ const analysis = (estimate: number[], offers: object[] = [], { quantity = 1, use
     sources: { details: used ? { used } : null, offers: [] },
   } as never;
 };
-const offer = (price: number, quantity: number, site = "Ceneo", marketplace?: string) => {
-  return { name: "Bosch", price, quantity, site, marketplace };
-};
+const offer = (price: number, quantity: number, site = "Ceneo") => ({ name: "Bosch", price, quantity, site });
 
 describe("AmazonDealCheckCalculator", () => {
   const getPlnRates = vi.fn().mockResolvedValue([{ source: { code: "EUR" }, value: 4.25 }]);
@@ -77,12 +75,12 @@ describe("AmazonDealCheckCalculator", () => {
     });
   });
 
-  it("prices the offers per the product's quantity with Allegro weighing double and moves the estimate towards them", () => {
-    const offers = [offer(100, 2), offer(30, 1, "Allegro", "allegro"), offer(40, 1, "Ceneo", "Allegro")];
+  it("prices the offers per the product's quantity and moves the estimate towards them", () => {
+    const offers = [offer(100, 2), offer(30, 1, "Allegro"), offer(40, 1)];
 
-    // (50 + 2 × 30 + 2 × 40) / 5 = 38; (3 × 38 + 60) / 4 = 43.5
+    // (50 + 30 + 40) / 3 = 40; (3 × 40 + 60) / 4 = 45
     expect(calculator.getAnswer(analysis([50, 70], offers), 10, 10)).toEqual(
-      expect.objectContaining({ price: 38, sale: 43.5 })
+      expect.objectContaining({ price: 40, sale: 45 })
     );
   });
 
@@ -93,10 +91,6 @@ describe("AmazonDealCheckCalculator", () => {
     expect(calculator.getAnswer(analysis([], offers, { quantity: 1000 }), 10, 10)).toEqual(
       expect.objectContaining({ price: 42.5, sale: 42.5 })
     );
-  });
-
-  it("weighs an offer from the Allegro site in another shop as any other", () => {
-    expect(calculator.getAnswer(analysis([], [offer(30, 1, "Allegro", "xkom"), offer(60, 1)]), 10, 10).price).toBe(45);
   });
 
   it("lowers the sale of a used product by 50%", () => {

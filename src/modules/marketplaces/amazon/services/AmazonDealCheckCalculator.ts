@@ -8,7 +8,6 @@ import {
   DealCheckVerdict,
 } from "@/modules/marketplaces/amazon/types/deal-check";
 
-const ALLEGRO_WEIGHT = 2;
 // The weight of the estimate against one offer in the sale price.
 const ESTIMATE_WEIGHT = 1;
 const USED_DISCOUNT_PERCENT = 50;
@@ -47,18 +46,10 @@ export class AmazonDealCheckCalculator {
     return { ...answer, verdict: this.getVerdict(profit, roi), profit: round(profit, 2), roi: round(roi, 1) };
   }
 
-  // The weighted mean of the offers' prices per the product's quantity; Allegro, where the product is resold, weighs more.
+  // The mean of the offers' prices per the product's quantity.
   private getPrice(offers: DealCheckValuedOffer[], quantity: number) {
     if (!offers.length) return null;
-    const weighted = offers.map((offer) => ({
-      value: (offer.price * quantity) / offer.quantity,
-      weight: this.isAllegro(offer) ? ALLEGRO_WEIGHT : 1,
-    }));
-    return round(_.sumBy(weighted, ({ value, weight }) => value * weight) / _.sumBy(weighted, "weight"), 2);
-  }
-
-  private isAllegro({ marketplace }: DealCheckValuedOffer) {
-    return marketplace?.toLowerCase() === "allegro";
+    return round(_.meanBy(offers, (offer) => (offer.price * quantity) / offer.quantity), 2);
   }
 
   // The middle of the estimate moved towards the offers' price, the more offers, the closer; a used product is cheaper.
