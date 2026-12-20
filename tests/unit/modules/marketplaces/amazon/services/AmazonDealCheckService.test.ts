@@ -44,7 +44,7 @@ const prices = [
   { value: 200, currency: "PLN" },
 ];
 const output = (overrides: object = {}) => ({
-  query: "bosch gsr 12v-15",
+  queries: ["bosch gsr 12v-15"],
   price: 294,
   estimate: [280],
   sale: 289,

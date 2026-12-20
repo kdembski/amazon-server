@@ -4,7 +4,7 @@ import { DealCheckAnswer, DealCheckOffer } from "@/modules/marketplaces/amazon/t
 
 const answer = (overrides: Partial<DealCheckAnswer> = {}): DealCheckAnswer => ({
   verdict: "KUPUJ",
-  query: "bosch gsr",
+  queries: ["bosch gsr"],
   price: 294,
   estimate: [280],
   sale: 289,
@@ -57,19 +57,19 @@ describe("AmazonDealCheckEmbedBuilder", () => {
     expect(builder.build(alert, answer({ verdict }), []).author).toEqual({ name });
   });
 
-  it("encodes the query in the Allegro listing and the Google search links", () => {
-    expect(builder.build({}, answer({ query: " Bateria [AA] (4) " }), []).description).toBe(
+  it("encodes the first query in the Allegro listing and the Google search links", () => {
+    expect(builder.build({}, answer({ queries: [" Bateria [AA] (4) ", "Inne"] }), []).description).toBe(
       links("Bateria+%5BAA%5D+%284%29")
     );
   });
 
   it("truncates the query to 200 characters", () => {
-    expect(builder.build({}, answer({ query: "b".repeat(300) }), []).description).toBe(links("b".repeat(200)));
+    expect(builder.build({}, answer({ queries: ["b".repeat(300)] }), []).description).toBe(links("b".repeat(200)));
   });
 
   it("searches for the alert's title without a query and leaves out the links without either", () => {
-    expect(builder.build(alert, answer({ query: null }), []).description).toBe(`B000TEST01${gap}${links("Bosch+drill")}`);
-    expect(builder.build({}, answer({ query: null }), []).description).toBe("");
+    expect(builder.build(alert, answer({ queries: [] }), []).description).toBe(`B000TEST01${gap}${links("Bosch+drill")}`);
+    expect(builder.build({}, answer({ queries: [] }), []).description).toBe("");
   });
 
   it.each([

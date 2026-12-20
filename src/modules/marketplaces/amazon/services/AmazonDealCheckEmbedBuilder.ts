@@ -20,9 +20,9 @@ const EMPTY = "\u200b";
 const money = (value: number) => `${value.toFixed(2)} zł`;
 
 export class AmazonDealCheckEmbedBuilder {
-  // offers: the offers the valuation priced from; without a query the search links use the alert's title
+  // offers: the offers the valuation priced from; the search links use the first query, without one the alert's title
   build(alert: APIEmbed, answer: DealCheckAnswer, offers: DealCheckOffer[]): APIEmbed {
-    const query = answer.query ?? alert.title;
+    const query = answer.queries[0] ?? alert.title;
     return {
       ...alert,
       author: { name: VERDICTS[answer.verdict] },

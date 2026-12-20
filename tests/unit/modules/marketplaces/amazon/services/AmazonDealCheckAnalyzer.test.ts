@@ -15,7 +15,7 @@ import {
 import { buildAd } from "../../../../../support/factories";
 import { fakeSystemLogService } from "../../../../../support/fakes";
 
-const productOutput = (query: unknown = "Logitech 910-006559") => ({ query });
+const productOutput = (queries: unknown = ["Logitech 910-006559"]) => ({ queries });
 const filterOutput = (offers: unknown = [1, 2, 3]) => ({ offers });
 const valuationOutput = (overrides: object = {}) => ({
   offers: [1, 2],
@@ -142,7 +142,7 @@ describe("AmazonDealCheckAnalyzer", () => {
   });
 
   it("asks Ceneo, Skąpiec and Allegro at once with the trimmed query", async () => {
-    const { analyzer, request } = setup([productOutput(" Logitech 910-006559 "), filterOutput(), valuationOutput()]);
+    const { analyzer, request } = setup([productOutput([" Logitech 910-006559 "]), filterOutput(), valuationOutput()]);
     const pending: string[] = [];
     request.mockImplementation((site: string) => {
       if (site === "amazon") return Promise.resolve(details);
@@ -156,6 +156,21 @@ describe("AmazonDealCheckAnalyzer", () => {
     for (const site of pending) {
       expect(request).toHaveBeenCalledWith(site, "search", { query: "Logitech 910-006559" });
     }
+  });
+
+  it("searches every site with each distinct query, at most two, and keeps an offer both found once", async () => {
+    const queries = ["Logitech 910-006559", " Logitech 910-006559", "Logitech MX Master 3S", "Logitech mysz"];
+    const { analyzer, run, request } = setup([productOutput(queries), filterOutput(), valuationOutput()]);
+
+    const analysis = await analyzer.getAnalysis(ad);
+
+    expect(request).toHaveBeenCalledTimes(7);
+    for (const site of ["ceneo", "skapiec", "allegro"]) {
+      expect(request).toHaveBeenCalledWith(site, "search", { query: "Logitech 910-006559" });
+      expect(request).toHaveBeenCalledWith(site, "search", { query: "Logitech MX Master 3S" });
+    }
+    expect(run.mock.calls[1][0].split("\n").filter((line: string) => /^\d+\. /.test(line))).toHaveLength(4);
+    expect(analysis?.output.queries).toEqual(["Logitech 910-006559", "Logitech MX Master 3S"]);
   });
 
   it("sends the numbered names of all offers to the filter stage", async () => {
@@ -219,7 +234,7 @@ describe("AmazonDealCheckAnalyzer", () => {
     const { analyzer } = setup([productOutput(), filterOutput([1, 3, 4]), valuationOutput({ offers: [2, 2, 0, 7] })]);
 
     await expect(analyzer.getAnalysis(ad)).resolves.toEqual({
-      output: { query: "Logitech 910-006559", price: 289, estimate: [320], sale: 305, reasoning: "Oferty zgodne z szacunkiem." },
+      output: { queries: ["Logitech 910-006559"], price: 289, estimate: [320], sale: 305, reasoning: "Oferty zgodne z szacunkiem." },
       offers: [{ ...ceneo[0], site: "Ceneo" }],
       usage: { product: { turns: 1 }, filter: { turns: 2 }, valuation: { turns: 3 } },
       sources: {
@@ -244,8 +259,8 @@ describe("AmazonDealCheckAnalyzer", () => {
   });
 
   it.each([
-    ["no query", null],
-    ["a blank query", " "],
+    ["no queries", []],
+    ["a blank query", [" "]],
   ])("asks no site and skips the filter for %s", async (_, query) => {
     const { analyzer, run, request } = setup([productOutput(query), valuationOutput({ offers: [] })]);
 
@@ -254,7 +269,7 @@ describe("AmazonDealCheckAnalyzer", () => {
     expect(request).toHaveBeenCalledTimes(1);
     expect(run).toHaveBeenCalledTimes(2);
     expect(run.mock.calls[1][1]).toBe(AMAZON_DEAL_CHECK_VALUATION_PROMPT);
-    expect(analysis?.output.query).toBeNull();
+    expect(analysis?.output.queries).toEqual([]);
     expect(analysis?.usage).toEqual({ product: { turns: 1 }, valuation: { turns: 2 } });
   });
 
@@ -268,8 +283,9 @@ describe("AmazonDealCheckAnalyzer", () => {
   });
 
   it.each([
-    ["a query not a string", { query: 1 }],
-    ["no query", {}],
+    ["queries not strings", { queries: [1] }],
+    ["queries not a list", { queries: "Logitech" }],
+    ["no queries", {}],
     ["no object", "Nie wiem"],
     ["null", null],
   ])("returns undefined and skips the search when the product stage returns %s", async (_, invalid) => {
@@ -366,7 +382,7 @@ describe("AmazonDealCheckAnalyzer", () => {
   });
 
   it("sends no Amazon image when the ad has none and rethrows a failed call without images", async () => {
-    const { analyzer, run } = setup([productOutput(null)]);
+    const { analyzer, run } = setup([productOutput([])]);
     run.mockRejectedValueOnce(new Error("limit reached"));
 
     await expect(analyzer.getAnalysis(buildAd({ image: "" }))).rejects.toThrow("limit reached");

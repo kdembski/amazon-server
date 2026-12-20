@@ -13,9 +13,9 @@ export interface DealCheckOffer extends SearchOffer {
   site: string;
 }
 
-// The answer of the product stage of `claude -p`: the search query, null for a product without brand or proper name.
+// The answer of the product stage of `claude -p`: up to two search queries, none for a product without brand.
 export interface DealCheckProductOutput {
-  query: string | null;
+  queries: string[];
 }
 
 // The answer of the filter stage of `claude -p`: the numbers of the offers whose names fit the product.

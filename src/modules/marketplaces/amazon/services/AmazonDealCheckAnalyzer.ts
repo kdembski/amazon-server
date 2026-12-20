@@ -29,6 +29,7 @@ import { SystemLogService } from "@/shared/logging/services/SystemLogService";
 const MIN_REASONING_WORDS = 3;
 const NO_DATA = "brak danych";
 const MAX_VALUATION_OFFERS = 5;
+const MAX_QUERIES = 2;
 
 const SITES: [Site, string][] = [
   ["ceneo", "Ceneo"],
@@ -48,10 +49,10 @@ const DETAILS_LABELS: [keyof AmazonDetailsOutput, string][] = [
   ["other", "Pozostałe"],
 ];
 
-// Three `claude -p` stages: the product stage reads the Amazon product details and returns a search query, the scrapers
-// search Ceneo, Skąpiec and Allegro with it, the filter stage keeps the offers whose names fit, and the valuation stage
-// compares the cheapest of them by name and image and prices the product. Pages come from the scrapers' on-demand
-// processes through OnDemandQueue.
+// Three `claude -p` stages: the product stage reads the Amazon product details and returns up to two search queries, the
+// scrapers search Ceneo, Skąpiec and Allegro with each, the filter stage keeps the offers whose names fit, and the
+// valuation stage compares the cheapest of them by name and image and prices the product. Pages come from the scrapers'
+// on-demand processes through OnDemandQueue.
 export class AmazonDealCheckAnalyzer {
   private claude;
   private queue;
@@ -81,8 +82,8 @@ export class AmazonDealCheckAnalyzer {
       return;
     }
 
-    const query = product.output.query?.trim() || null;
-    const offers = query ? await this.getOffers(query) : [];
+    const queries = _.uniq(product.output.queries.map((query) => query.trim()).filter(Boolean)).slice(0, MAX_QUERIES);
+    const offers = await this.getOffers(queries);
     const filter = offers.length ? await this.runFilter(productPrompt, offers) : undefined;
     if (filter && !this.isNumbersOutput(filter.output)) {
       this.logNoAnswer(ad, "filter", filter.output);
@@ -108,7 +109,7 @@ export class AmazonDealCheckAnalyzer {
     const { offers: kept, ...valuationOutput } = valuation.output;
 
     return {
-      output: { query, ...valuationOutput },
+      output: { queries, ...valuationOutput },
       offers: this.pick(candidates, kept),
       usage: { product: product.usage, ...(filter && { filter: filter.usage }), valuation: valuation.usage },
       sources: { details, offers },
@@ -161,17 +162,21 @@ export class AmazonDealCheckAnalyzer {
     });
   }
 
-  // Every site in parallel; a site whose request failed adds nothing
-  private async getOffers(query: string): Promise<DealCheckOffer[]> {
+  // Every query on every site in parallel; a request that failed adds nothing, an offer both queries found comes once
+  private async getOffers(queries: string[]): Promise<DealCheckOffer[]> {
+    const searches = queries.flatMap((query) => SITES.map(([site, label]) => ({ query, site, label })));
     const outputs = await Promise.all(
-      SITES.map(([site]) => this.queue.request<SearchOutput>(site, "search", { query }))
+      searches.map(({ query, site }) => this.queue.request<SearchOutput>(site, "search", { query }))
     );
-    return outputs.flatMap((output, index) => (output?.offers ?? []).map((offer) => ({ ...offer, site: SITES[index][1] })));
+    const offers = outputs.flatMap((output, index) => {
+      return (output?.offers ?? []).map((offer) => ({ ...offer, site: searches[index].label }));
+    });
+    return _.uniqBy(offers, ({ site, name, price, url }) => [site, name, price, url].join("\n"));
   }
 
   private isProductOutput(output: unknown): output is DealCheckProductOutput {
-    const { query } = (output ?? {}) as Partial<DealCheckProductOutput>;
-    return query === null || typeof query === "string";
+    const { queries } = (output ?? {}) as Partial<DealCheckProductOutput>;
+    return this.isArrayOf(queries, "string");
   }
 
   private isNumbersOutput(output: unknown): output is DealCheckFilterOutput {
