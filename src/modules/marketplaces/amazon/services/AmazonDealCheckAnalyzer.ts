@@ -23,7 +23,7 @@ import {
 import { OnDemandQueue } from "@/modules/on-demand/services/OnDemandQueue";
 import { AmazonDetailsOutput, SearchOutput } from "@/modules/on-demand/types/on-demand-output";
 
-import { ClaudeCliContent, ClaudeCliImage, ClaudeCliService } from "@/shared/claude/ClaudeCliService";
+import { ClaudeCliContent, ClaudeCliImage, ClaudeCliRun, ClaudeCliService } from "@/shared/claude/ClaudeCliService";
 import { SystemLogService } from "@/shared/logging/services/SystemLogService";
 
 const MIN_REASONING_WORDS = 3;
@@ -50,9 +50,9 @@ const DETAILS_LABELS: [keyof AmazonDetailsOutput, string][] = [
 ];
 
 // Three `claude -p` stages: the product stage reads the Amazon product details and returns up to two search queries, the
-// scrapers search Ceneo, Skąpiec and Allegro with each, the filter stage keeps the offers whose names fit, and the
-// valuation stage compares the cheapest of them by name and image, gives their quantities and estimates the price. Pages come from the scrapers'
-// on-demand processes through OnDemandQueue.
+// scrapers search Ceneo, Skąpiec and Allegro with each, the filter stage keeps the offers whose name and image
+// fit, and the valuation stage checks the cheapest of them, gives their quantities and estimates the price.
+// Pages come from the scrapers' on-demand processes through OnDemandQueue.
 export class AmazonDealCheckAnalyzer {
   private claude;
   private queue;
@@ -85,7 +85,7 @@ export class AmazonDealCheckAnalyzer {
 
     const queries = _.uniq(product.output.queries.map((query) => query.trim()).filter(Boolean)).slice(0, MAX_QUERIES);
     const offers = await this.getOffers(queries);
-    const filter = offers.length ? await this.runFilter(productPrompt, offers) : undefined;
+    const filter = offers.length ? await this.runFilter(ad, details, offers) : undefined;
     if (filter && !this.isNumbersOutput(filter.output)) {
       this.logNoAnswer(ad, "filter", filter.output);
       return;
@@ -94,7 +94,11 @@ export class AmazonDealCheckAnalyzer {
     const candidates = _.sortBy(matching, "price").slice(0, MAX_VALUATION_OFFERS);
 
     const valuationContent = this.getValuationContent(ad, productPrompt, candidates);
-    const runValuation = () => this.runValuation(ad, valuationContent);
+    const runValuation = () => {
+      return this.runWithImages(ad, "valuation", valuationContent, (content) => {
+        return this.claude.run(content, AMAZON_DEAL_CHECK_VALUATION_PROMPT, AMAZON_DEAL_CHECK_VALUATION_SCHEMA);
+      });
+    };
     let valuation = await runValuation();
     if (!this.isValuationOutput(valuation.output)) {
       this.logger.warn("AmazonDealCheckAnalyzer", `Deal check of ${ad.asin} retried the valuation stage`, {
@@ -120,23 +124,32 @@ export class AmazonDealCheckAnalyzer {
     };
   }
 
-  private runFilter(productPrompt: string, offers: DealCheckOffer[]) {
-    const lines = offers.map(({ name }, index) => `${index + 1}. ${name}`);
-    const prompt = [productPrompt, "Oferty:", ...lines].join("\n");
-    return this.claude.run(prompt, AMAZON_DEAL_CHECK_FILTER_PROMPT, AMAZON_DEAL_CHECK_FILTER_SCHEMA, "haiku", "low");
+  private runFilter(ad: AmazonAdSelectDto, details: AmazonDetailsOutput | null, offers: DealCheckOffer[]) {
+    return this.runWithImages(ad, "filter", this.getFilterContent(ad, details, offers), (content) => {
+      return this.claude.run(
+        content,
+        AMAZON_DEAL_CHECK_FILTER_PROMPT,
+        AMAZON_DEAL_CHECK_FILTER_SCHEMA,
+        "haiku",
+        "low",
+        false
+      );
+    });
   }
 
   // An image the API cannot fetch fails the whole call, so it is repeated without images
-  private async runValuation(ad: AmazonAdSelectDto, content: ClaudeCliContent[]) {
-    const run = (sent: ClaudeCliContent[]) => {
-      return this.claude.run(sent, AMAZON_DEAL_CHECK_VALUATION_PROMPT, AMAZON_DEAL_CHECK_VALUATION_SCHEMA);
-    };
+  private async runWithImages(
+    ad: AmazonAdSelectDto,
+    stage: string,
+    content: ClaudeCliContent[],
+    run: (content: ClaudeCliContent[]) => Promise<ClaudeCliRun>
+  ) {
     try {
       return await run(content);
     } catch (error) {
       const texts = content.filter((part) => typeof part === "string");
       if (texts.length === content.length) throw error;
-      this.logger.warn("AmazonDealCheckAnalyzer", `Deal check of ${ad.asin} ran the valuation stage without images`, {
+      this.logger.warn("AmazonDealCheckAnalyzer", `Deal check of ${ad.asin} ran the ${stage} stage without images`, {
         asin: ad.asin,
         error,
       });
@@ -146,6 +159,11 @@ export class AmazonDealCheckAnalyzer {
 
   private getImage(url?: string): ClaudeCliImage[] {
     return url ? [{ url }] : [];
+  }
+
+  // Image tokens grow with the area; Skąpiec has no smaller size
+  private getThumbnail(url?: string) {
+    return url?.replace(/(allegroimg\.com)\/s360\//, "$1/s128/").replace(/(ceneostatic\.pl\/.*\/)f-/, "$1t-");
   }
 
   // The offers under the given 1-based numbers, each once; numbers out of range are skipped
@@ -232,7 +250,22 @@ export class AmazonDealCheckAnalyzer {
     ].join("\n");
   }
 
-  // Each image right after the text it shows: the product's after its data, an offer's after its line
+  // Each image right after the text it shows: the product's after its attributes, an offer's after its name
+  private getFilterContent(
+    ad: AmazonAdSelectDto,
+    details: AmazonDetailsOutput | null,
+    offers: DealCheckOffer[]
+  ): ClaudeCliContent[] {
+    return [
+      `Nazwa: ${ad.name}`,
+      "Atrybuty:",
+      ...(details ? this.getDetailsLines(details) : [NO_DATA]),
+      ...this.getImage(ad.image),
+      "Oferty:",
+      ...offers.flatMap(({ name, image }, index) => [`${index + 1}. ${name}`, ...this.getImage(this.getThumbnail(image))]),
+    ];
+  }
+
   private getValuationContent(ad: AmazonAdSelectDto, productPrompt: string, offers: DealCheckOffer[]): ClaudeCliContent[] {
     const lines = offers.flatMap(({ name, price, marketplace, site, image }, index) => {
       const notes = [marketplace, site].filter(Boolean).join(", ");

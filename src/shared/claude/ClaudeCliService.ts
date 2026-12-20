@@ -53,12 +53,14 @@ export class ClaudeCliService {
   }
 
   // Resolves with the answer matching `schema` (--json-schema) and the usage; images go in by URL where they stand.
+  // A cache write costs 2x the input price, so `cached` = false is cheaper for a long prompt that is never repeated.
   async run(
     content: ClaudeCliContent | ClaudeCliContent[],
     systemPrompt: string,
     schema: object,
     model: ClaudeCliModel = "sonnet",
-    effort?: ClaudeCliEffort
+    effort?: ClaudeCliEffort,
+    cached = true
   ): Promise<ClaudeCliRun> {
     const cli = this.execFile(
       "claude",
@@ -83,6 +85,7 @@ export class ClaudeCliService {
           PATH: process.env.PATH,
           HOME: process.env.HOME,
           CLAUDE_CODE_OAUTH_TOKEN: process.env.CLAUDE_CODE_OAUTH_TOKEN,
+          ...(!cached && { DISABLE_PROMPT_CACHING: "1" }),
         },
       }
     );

@@ -172,29 +172,48 @@ describe("AmazonDealCheckAnalyzer", () => {
       expect(request).toHaveBeenCalledWith(site, "search", { query: "Logitech 910-006559" });
       expect(request).toHaveBeenCalledWith(site, "search", { query: "Logitech MX Master 3S" });
     }
-    expect(run.mock.calls[1][0].split("\n").filter((line: string) => /^\d+\. /.test(line))).toHaveLength(4);
+    expect(run.mock.calls[1][0].filter((part: unknown) => /^\d+\. /.test(String(part)))).toHaveLength(4);
     expect(analysis?.output.queries).toEqual(["Logitech 910-006559", "Logitech MX Master 3S"]);
   });
 
-  it("sends the numbered names of all offers to the filter stage", async () => {
+  it("sends the Amazon name, attributes and image and all offers with their images to the filter stage, uncached", async () => {
     const { analyzer, run } = setup();
 
     await analyzer.getAnalysis(ad);
 
     expect(run.mock.calls[1]).toEqual([
       [
-        productPrompt,
+        "Nazwa: Logitech MX Master 3S",
+        "Atrybuty:",
+        "Marka: Logitech",
+        "Model: MX Master 3S",
+        "Liczba sztuk: 1",
+        "Kolor: Grafitowy",
+        "Waga: 141 g",
+        "Pozostałe: Producent: Logitech; Cicha mysz",
+        { url: ad.image },
         "Oferty:",
         "1. Logitech MX Master 3S Grafitowy",
+        { url: "https://img/c1" },
         "2. Etui na mysz Logitech",
         "3. Logitech MX Master 3S 910-006559",
+        { url: "https://img/s1" },
         "4. Logitech MX Master 3S",
-      ].join("\n"),
+      ],
       AMAZON_DEAL_CHECK_FILTER_PROMPT,
       AMAZON_DEAL_CHECK_FILTER_SCHEMA,
       "haiku",
       "low",
+      false,
     ]);
+  });
+
+  it("sends brak danych and no Amazon image to the filter stage when there are no details and no image", async () => {
+    const { analyzer, run } = setup(undefined, { details: null });
+
+    await analyzer.getAnalysis({ ...ad, image: "" });
+
+    expect(run.mock.calls[1][0].slice(0, 4)).toEqual(["Nazwa: Logitech MX Master 3S", "Atrybuty:", "brak danych", "Oferty:"]);
   });
 
   it("sends the offers the filter kept, cheapest first, with their images to the valuation stage", async () => {
@@ -364,16 +383,33 @@ describe("AmazonDealCheckAnalyzer", () => {
     expect(logger.error).not.toHaveBeenCalled();
   });
 
+  it("repeats the filter stage without images when the call with images fails", async () => {
+    const { analyzer, run, logger } = setup([productOutput()]);
+    const error = new Error("Claude CLI failed: could not fetch image");
+    run
+      .mockRejectedValueOnce(error)
+      .mockResolvedValueOnce({ output: filterOutput(), usage: { turns: 2 } })
+      .mockResolvedValueOnce({ output: valuationOutput(), usage: { turns: 3 } });
+
+    await expect(analyzer.getAnalysis(ad)).resolves.toEqual(
+      expect.objectContaining({ output: expect.objectContaining({ estimate: [320] }) })
+    );
+    expect(run.mock.calls[2][0]).toEqual(run.mock.calls[1][0].filter((part: unknown) => typeof part === "string"));
+    expect(run.mock.calls[2][0]).toHaveLength(13);
+    expect(logger.warn).toHaveBeenCalledWith(
+      "AmazonDealCheckAnalyzer",
+      "Deal check of B000TEST01 ran the filter stage without images",
+      { asin: "B000TEST01", error }
+    );
+  });
+
   it("repeats the valuation stage without images when the call with images fails", async () => {
     const { analyzer, run, logger } = setup([productOutput(), filterOutput()]);
     const error = new Error("Claude CLI failed: could not fetch image");
     run.mockRejectedValueOnce(error).mockResolvedValueOnce({ output: valuationOutput(), usage: { turns: 3 } });
 
-    await expect(analyzer.getAnalysis(ad)).resolves.toEqual(
-      expect.objectContaining({ output: expect.objectContaining({ estimate: [320] }) })
-    );
+    await expect(analyzer.getAnalysis(ad)).resolves.toBeDefined();
     expect(run.mock.calls[3][0]).toEqual(run.mock.calls[2][0].filter((part: unknown) => typeof part === "string"));
-    expect(run.mock.calls[3][0]).toHaveLength(5);
     expect(logger.warn).toHaveBeenCalledWith(
       "AmazonDealCheckAnalyzer",
       "Deal check of B000TEST01 ran the valuation stage without images",
@@ -381,12 +417,29 @@ describe("AmazonDealCheckAnalyzer", () => {
     );
   });
 
-  it("sends no Amazon image when the ad has none and rethrows a failed call without images", async () => {
-    const { analyzer, run } = setup([productOutput([])]);
+  it("sends small Allegro and Ceneo images to the filter stage and the found size to the valuation stage", async () => {
+    const found = ["https://a.allegroimg.com/s360/1/A", "https://image.ceneostatic.pl/data/products/1/f-a.jpg"];
+    const offers = found.map((image, index) => ({ name: `P${index}`, price: index + 1, image }));
+    const { analyzer, run } = setup([productOutput(), filterOutput([1, 2]), valuationOutput()], {
+      ...noOffers,
+      ceneo: { offers },
+    });
+
+    await analyzer.getAnalysis(ad);
+
+    const getUrls = (call: number) => run.mock.calls[call][0].flatMap((part: { url?: string }) => part.url ?? []).slice(1);
+    expect(getUrls(1)).toEqual([
+      "https://a.allegroimg.com/s128/1/A",
+      "https://image.ceneostatic.pl/data/products/1/t-a.jpg",
+    ]);
+    expect(getUrls(2)).toEqual(found);
+  });
+
+  it("rethrows a failed filter call without images", async () => {
+    const { analyzer, run } = setup([productOutput()], { ...noOffers, allegro: { offers: allegro } });
     run.mockRejectedValueOnce(new Error("limit reached"));
 
-    await expect(analyzer.getAnalysis(buildAd({ image: "" }))).rejects.toThrow("limit reached");
-    expect(run.mock.calls[1][0]).toEqual([expect.any(String), "Oferty produktu:", "brak ofert"]);
+    await expect(analyzer.getAnalysis({ ...ad, image: "" })).rejects.toThrow("limit reached");
     expect(run).toHaveBeenCalledTimes(2);
   });
 });

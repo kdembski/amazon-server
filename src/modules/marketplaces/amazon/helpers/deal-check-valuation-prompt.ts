@@ -12,22 +12,22 @@ Odpowiadaj po polsku. Ustal cenę rynkową produktu w Polsce.
 ## Wejście
 
 ${DEAL_CHECK_PRODUCT_INPUT} Pod danymi produktu może być jego zdjęcie, potem ponumerowane
-oferty (nazwa: cena w zł, sklep, serwis; sklepu może brakować), wstępnie wybrane po nazwach, albo „brak ofert”; pod
-ofertą może być jej zdjęcie.
+oferty (nazwa: cena w zł, sklep, serwis; sklepu może brakować), wstępnie wybrane po nazwach i zdjęciach, albo „brak
+ofert”; pod ofertą może być jej zdjęcie.
 
 ## Definicje
 
 ${DEAL_CHECK_PRODUCT_DEFINITIONS}
 ${DEAL_CHECK_MATCH_DEFINITIONS}
-- To samo na zdjęciu: ten sam przedmiot na zdjęciu oferty i zdjęciu z Amazona, z dopuszczalnymi różnicami; brak zdjęcia
-  niczego nie wyklucza. Ten sam produkt musi też być tym samym na zdjęciu; co innego na zdjęciu to inny produkt.
 - Ta sama oferta: ten sam produkt, ta sama cena i ten sam sklep; serwis nie ma znaczenia.
+
 ## Kroki
 
 1. **Weryfikacja ofert.** Wybierz oferty tego samego produktu, z tych samych ofert zostaw jedną; wpisz je do \`offers\`.
-2. **Ilość.** \`quantity\`: ilość produktu z Amazona ze szczegółów lub tytułu; 1, gdy produkt nie ma ilości. Dla każdej
-   oferty z \`offers\` podaj jej ilość w tej samej jednostce (sztuki, g, ml); gdy nazwa oferty jej nie podaje, przyjmij
-   ilość produktu z Amazona.
+2. **Ilość.** \`quantity\`: ilość produktu z Amazona ze szczegółów lub tytułu, a gdy jej tam brak, ze zdjęcia; 1, gdy
+   produkt nie ma ilości. Dla każdej oferty z \`offers\` podaj jej ilość w tej samej jednostce (sztuki, g, ml) z nazwy, a
+   gdy jej tam brak, ze zdjęcia; gdy zdjęcie też jej nie pokazuje, przyjmij ilość produktu z Amazona. Na zdjęciu licz
+   sztuki w zestawie, nie ujęcia, warianty kolorów ani rekwizyty.
 3. **Szacunek.** \`estimate\`: zawsze oszacuj typową cenę sprzedaży w Polsce z wiedzy o produkcie, marce i kategorii:
    cena lub przedział.
 

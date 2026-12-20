@@ -18,7 +18,7 @@ export interface DealCheckProductOutput {
   queries: string[];
 }
 
-// The answer of the filter stage of `claude -p`: the numbers of the offers whose names fit the product.
+// The answer of the filter stage of `claude -p`: the numbers of the offers whose name and image fit the product.
 export interface DealCheckFilterOutput {
   offers: number[];
 }
