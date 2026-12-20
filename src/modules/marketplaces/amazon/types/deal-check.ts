@@ -26,7 +26,7 @@ export interface DealCheckFilterOutput {
 // The answer of the valuation stage of `claude -p`; offers are the numbers of the offers it priced from.
 export interface DealCheckValuationOutput {
   offers: number[];
-  price: number[];
+  price: number | null;
   estimate: number[];
   sale: number | null;
   reasoning: string;

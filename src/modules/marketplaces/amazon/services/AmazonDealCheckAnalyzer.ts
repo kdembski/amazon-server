@@ -183,9 +183,9 @@ export class AmazonDealCheckAnalyzer {
     const { price, estimate, sale, reasoning } = (output ?? {}) as Partial<DealCheckValuationOutput>;
     return (
       this.isNumbersOutput(output) &&
-      this.isArrayOf(price, "number") &&
+      this.isNumberOrNull(price) &&
       this.isArrayOf(estimate, "number") &&
-      (sale === null || typeof sale === "number") &&
+      this.isNumberOrNull(sale) &&
       typeof reasoning === "string" &&
       this.isSentence(reasoning)
     );
@@ -194,6 +194,10 @@ export class AmazonDealCheckAnalyzer {
   // The valuation stage sometimes answers with a placeholder reasoning ("placeholder", "x", "Brak.") and a broken sale.
   private isSentence(text: string) {
     return text.trim().split(/\s+/).length >= MIN_REASONING_WORDS;
+  }
+
+  private isNumberOrNull(value: unknown) {
+    return value === null || typeof value === "number";
   }
 
   private isArrayOf(value: unknown, type: "string" | "number") {

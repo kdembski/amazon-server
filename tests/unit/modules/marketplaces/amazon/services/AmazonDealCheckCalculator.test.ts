@@ -3,7 +3,7 @@ import { AmazonDealCheckCalculator } from "@/modules/marketplaces/amazon/service
 
 const output = (sale: number | null) => ({
   query: "bosch",
-  price: [],
+  price: null,
   estimate: [],
   sale,
   reasoning: "",

@@ -19,7 +19,7 @@ const productOutput = (query: unknown = "Logitech 910-006559") => ({ query });
 const filterOutput = (offers: unknown = [1, 2, 3]) => ({ offers });
 const valuationOutput = (overrides: object = {}) => ({
   offers: [1, 2],
-  price: [289],
+  price: 289,
   estimate: [320],
   sale: 305,
   reasoning: "Oferty zgodne z szacunkiem.",
@@ -219,7 +219,7 @@ describe("AmazonDealCheckAnalyzer", () => {
     const { analyzer } = setup([productOutput(), filterOutput([1, 3, 4]), valuationOutput({ offers: [2, 2, 0, 7] })]);
 
     await expect(analyzer.getAnalysis(ad)).resolves.toEqual({
-      output: { query: "Logitech 910-006559", price: [289], estimate: [320], sale: 305, reasoning: "Oferty zgodne z szacunkiem." },
+      output: { query: "Logitech 910-006559", price: 289, estimate: [320], sale: 305, reasoning: "Oferty zgodne z szacunkiem." },
       offers: [{ ...ceneo[0], site: "Ceneo" }],
       usage: { product: { turns: 1 }, filter: { turns: 2 }, valuation: { turns: 3 } },
       sources: {
@@ -311,9 +311,9 @@ describe("AmazonDealCheckAnalyzer", () => {
 
   it.each([
     ["no offers", valuationOutput({ offers: undefined })],
-    ["no sale", { offers: [], price: [], estimate: [], reasoning: "?" }],
+    ["no sale", { offers: [], price: null, estimate: [], reasoning: "?" }],
     ["a sale not a number", valuationOutput({ sale: "300" })],
-    ["a price not a number", valuationOutput({ price: ["299"] })],
+    ["a price not a number", valuationOutput({ price: "299" })],
     ["no estimate", valuationOutput({ estimate: undefined })],
     ["no reasoning", valuationOutput({ reasoning: undefined })],
     ["a placeholder reasoning", valuationOutput({ reasoning: " placeholder " })],

@@ -5,7 +5,7 @@ import { DealCheckAnswer, DealCheckOffer } from "@/modules/marketplaces/amazon/t
 const answer = (overrides: Partial<DealCheckAnswer> = {}): DealCheckAnswer => ({
   verdict: "KUPUJ",
   query: "bosch gsr",
-  price: [289, 299.9],
+  price: 294,
   estimate: [280],
   sale: 289,
   cost: 89.4,
@@ -103,7 +103,7 @@ describe("AmazonDealCheckEmbedBuilder", () => {
   });
 
   it("leaves out the sale field without numbers", () => {
-    const empty = { price: [], estimate: [], sale: null };
+    const empty = { price: null, estimate: [], sale: null };
 
     expect(builder.build(alert, answer(empty), []).fields).toEqual(alert.fields);
   });

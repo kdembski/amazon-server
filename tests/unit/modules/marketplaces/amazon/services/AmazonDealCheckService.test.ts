@@ -45,7 +45,7 @@ const prices = [
 ];
 const output = (overrides: object = {}) => ({
   query: "bosch gsr 12v-15",
-  price: [289, 299.9],
+  price: 294,
   estimate: [280],
   sale: 289,
   reasoning: "Cena z Allegro zgodna z szacunkiem.",
