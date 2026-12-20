@@ -28,7 +28,7 @@ import { SystemLogService } from "@/shared/logging/services/SystemLogService";
 
 const MIN_REASONING_WORDS = 3;
 const NO_DATA = "brak danych";
-const MAX_VALUATION_OFFERS = 5;
+const MAX_VALUATION_OFFERS = 10;
 const MAX_QUERIES = 2;
 
 const SITES: [Site, string][] = [
@@ -50,8 +50,8 @@ const DETAILS_LABELS: [keyof AmazonDetailsOutput, string][] = [
 ];
 
 // Three `claude -p` stages: the product stage reads the Amazon product details and returns up to two search queries, the
-// scrapers search Ceneo, Skąpiec and Allegro with each, the filter stage keeps the offers whose name and image
-// fit, and the valuation stage checks the cheapest of them, gives their quantities and estimates the price.
+// scrapers search Ceneo, Skąpiec and Allegro with each, the filter stage keeps the offers whose image is
+// similar to the Amazon one, and the valuation stage checks the cheapest of them, gives their quantities and estimates the price.
 // Pages come from the scrapers' on-demand processes through OnDemandQueue.
 export class AmazonDealCheckAnalyzer {
   private claude;
@@ -85,12 +85,12 @@ export class AmazonDealCheckAnalyzer {
 
     const queries = _.uniq(product.output.queries.map((query) => query.trim()).filter(Boolean)).slice(0, MAX_QUERIES);
     const offers = await this.getOffers(queries);
-    const filter = offers.length ? await this.runFilter(ad, details, offers) : undefined;
+    const filter = ad.image && offers.some(({ image }) => image) ? await this.runFilter(ad, offers) : undefined;
     if (filter && !this.isNumbersOutput(filter.output)) {
       this.logNoAnswer(ad, "filter", filter.output);
       return;
     }
-    const matching = filter ? this.pick(offers, (filter.output as DealCheckFilterOutput).offers) : [];
+    const matching = filter ? this.getKept(offers, (filter.output as DealCheckFilterOutput).offers) : offers;
     const candidates = _.sortBy(matching, "price").slice(0, MAX_VALUATION_OFFERS);
 
     const valuationContent = this.getValuationContent(ad, productPrompt, candidates);
@@ -124,17 +124,24 @@ export class AmazonDealCheckAnalyzer {
     };
   }
 
-  private runFilter(ad: AmazonAdSelectDto, details: AmazonDetailsOutput | null, offers: DealCheckOffer[]) {
-    return this.runWithImages(ad, "filter", this.getFilterContent(ad, details, offers), (content) => {
-      return this.claude.run(
-        content,
+  // Without images the filter has nothing to compare, so a failed call keeps every offer
+  private async runFilter(ad: AmazonAdSelectDto, offers: DealCheckOffer[]) {
+    try {
+      return await this.claude.run(
+        this.getFilterContent(ad, offers),
         AMAZON_DEAL_CHECK_FILTER_PROMPT,
         AMAZON_DEAL_CHECK_FILTER_SCHEMA,
         "haiku",
         "low",
         false
       );
-    });
+    } catch (error) {
+      this.logger.warn("AmazonDealCheckAnalyzer", `Deal check of ${ad.asin} skipped the filter stage`, {
+        asin: ad.asin,
+        error,
+      });
+      return undefined;
+    }
   }
 
   // An image the API cannot fetch fails the whole call, so it is repeated without images
@@ -166,9 +173,9 @@ export class AmazonDealCheckAnalyzer {
     return url?.replace(/(allegroimg\.com)\/s360\//, "$1/s128/").replace(/(ceneostatic\.pl\/.*\/)f-/, "$1t-");
   }
 
-  // The offers under the given 1-based numbers, each once; numbers out of range are skipped
-  private pick(offers: DealCheckOffer[], numbers: number[]) {
-    return _.uniq(numbers).flatMap((number) => offers[number - 1] ?? []);
+  // The offers under the given 1-based numbers and the offers without an image, which the filter did not see
+  private getKept(offers: DealCheckOffer[], numbers: number[]) {
+    return offers.filter(({ image }, index) => !image || numbers.includes(index + 1));
   }
 
   // null when the request failed or the product page was missing
@@ -250,27 +257,27 @@ export class AmazonDealCheckAnalyzer {
     ].join("\n");
   }
 
-  // Each image right after the text it shows: the product's after its attributes, an offer's after its name
-  private getFilterContent(
-    ad: AmazonAdSelectDto,
-    details: AmazonDetailsOutput | null,
-    offers: DealCheckOffer[]
-  ): ClaudeCliContent[] {
+  // Each item in its own tag with its image inside, so the model does not take an image for the next item's
+  private getTagged(tag: string, lines: string[], image?: string, attributes = ""): ClaudeCliContent[] {
+    return [`<${tag}${attributes}>`, ...lines, ...this.getImage(image), `</${tag}>`];
+  }
+
+  // Only images: the Amazon one, then each offer's under its number; offers without an image are left out
+  private getFilterContent(ad: AmazonAdSelectDto, offers: DealCheckOffer[]): ClaudeCliContent[] {
     return [
-      `Nazwa: ${ad.name}`,
-      "Atrybuty:",
-      ...(details ? this.getDetailsLines(details) : [NO_DATA]),
-      ...this.getImage(ad.image),
-      "Oferty:",
-      ...offers.flatMap(({ name, image }, index) => [`${index + 1}. ${name}`, ...this.getImage(this.getThumbnail(image))]),
+      ...this.getTagged("produkt", [], ad.image),
+      ...offers.flatMap(({ image }, index) => {
+        return image ? this.getTagged("oferta", [], this.getThumbnail(image), ` nr="${index + 1}"`) : [];
+      }),
     ];
   }
 
   private getValuationContent(ad: AmazonAdSelectDto, productPrompt: string, offers: DealCheckOffer[]): ClaudeCliContent[] {
-    const lines = offers.flatMap(({ name, price, marketplace, site, image }, index) => {
-      const notes = [marketplace, site].filter(Boolean).join(", ");
-      return [`${index + 1}. ${name}: ${price} zł (${notes})`, ...this.getImage(image)];
+    const tagged = offers.flatMap(({ name, price, marketplace, site, image }, index) => {
+      const shop = marketplace ? [`Sklep: ${marketplace}`] : [];
+      const lines = [`Nazwa: ${name}`, `Cena: ${price} zł`, ...shop, `Serwis: ${site}`];
+      return this.getTagged("oferta", lines, image, ` nr="${index + 1}"`);
     });
-    return [productPrompt, ...this.getImage(ad.image), "Oferty produktu:", ...(lines.length ? lines : ["brak ofert"])];
+    return [...this.getTagged("produkt", [productPrompt], ad.image), ...(tagged.length ? tagged : ["brak ofert"])];
   }
 }

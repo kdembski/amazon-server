@@ -1,5 +1,4 @@
 import {
-  DEAL_CHECK_MATCH_DEFINITIONS,
   DEAL_CHECK_PRODUCT_DEFINITIONS,
   DEAL_CHECK_PRODUCT_INPUT,
 } from "@/modules/marketplaces/amazon/helpers/deal-check-definitions";
@@ -11,19 +10,25 @@ Odpowiadaj po polsku. Ustal cenę rynkową produktu w Polsce.
 
 ## Wejście
 
-${DEAL_CHECK_PRODUCT_INPUT} Pod danymi produktu może być jego zdjęcie, potem ponumerowane
-oferty (nazwa: cena w zł, sklep, serwis; sklepu może brakować), wstępnie wybrane po nazwach i zdjęciach, albo „brak
-ofert”; pod ofertą może być jej zdjęcie.
+${DEAL_CHECK_PRODUCT_INPUT} Produkt w \`<produkt>\`, potem oferty wstępnie wybrane po
+zdjęciach, każda w \`<oferta nr>\` (nazwa, cena w zł, sklep, serwis; sklepu może brakować), albo „brak ofert”. Zdjęcie,
+gdy jest, stoi w tagu swojego produktu lub oferty.
 
 ## Definicje
 
 ${DEAL_CHECK_PRODUCT_DEFINITIONS}
-${DEAL_CHECK_MATCH_DEFINITIONS}
+- Dopuszczalne różnice: kolor, opakowanie, rozmiar odzieży lub obuwia, ilość.
+- Ten sam produkt: ta sama marka i kod producenta, a gdy kodu brak, ta sama marka i nazwa produktu; przy pomijalnej
+  marce ta sama nazwa produktu i wariant, dowolna pomijalna marka i kod; zdjęcie oferty, gdy jest, zgadza się ze
+  zdjęciem produktu z Amazona; może mieć dopuszczalne różnice.
+- Inny produkt: inna marka (poza pomijalną), kod producenta (poza pomijalną marką) lub nazwa produktu, inny wariant,
+  zestaw z innymi produktami, albo zamiennik, akcesorium lub część do produktu.
 - Ta sama oferta: ten sam produkt, ta sama cena i ten sam sklep; serwis nie ma znaczenia.
 
 ## Kroki
 
-1. **Weryfikacja ofert.** Wybierz oferty tego samego produktu, z tych samych ofert zostaw jedną; wpisz je do \`offers\`.
+1. **Weryfikacja ofert.** Wybierz do trzech najtańszych ofert tego samego produktu, bez duplikatów (tych samych
+   ofert); wpisz je do \`offers\`.
 2. **Ilość.** \`quantity\`: ilość produktu z Amazona ze szczegółów lub tytułu, a gdy jej tam brak, ze zdjęcia; 1, gdy
    produkt nie ma ilości. Dla każdej oferty z \`offers\` podaj jej ilość w tej samej jednostce (sztuki, g, ml) z nazwy, a
    gdy jej tam brak, ze zdjęcia; gdy zdjęcie też jej nie pokazuje, przyjmij ilość produktu z Amazona. Na zdjęciu licz
@@ -52,7 +57,8 @@ export const AMAZON_DEAL_CHECK_VALUATION_SCHEMA = {
         required: ["offer", "quantity"],
         additionalProperties: false,
       },
-      description: "oferty tego samego produktu bez powtórzeń tej samej oferty; [] gdy żadna",
+      maxItems: 3,
+      description: "do trzech najtańszych ofert tego samego produktu bez powtórzeń tej samej oferty; [] gdy żadna",
     },
     quantity: { type: "number", description: "ilość produktu z Amazona: sztuki, g lub ml; 1 gdy brak ilości" },
     estimate: {
