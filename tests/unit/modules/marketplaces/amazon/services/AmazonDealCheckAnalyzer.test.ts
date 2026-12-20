@@ -112,6 +112,7 @@ describe("AmazonDealCheckAnalyzer", () => {
       AMAZON_DEAL_CHECK_PRODUCT_PROMPT,
       AMAZON_DEAL_CHECK_PRODUCT_SCHEMA,
       "haiku",
+      "low",
     ]);
   });
 
@@ -192,6 +193,7 @@ describe("AmazonDealCheckAnalyzer", () => {
       AMAZON_DEAL_CHECK_FILTER_PROMPT,
       AMAZON_DEAL_CHECK_FILTER_SCHEMA,
       "haiku",
+      "low",
     ]);
   });
 

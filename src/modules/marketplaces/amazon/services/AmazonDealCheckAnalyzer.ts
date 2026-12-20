@@ -75,7 +75,8 @@ export class AmazonDealCheckAnalyzer {
       productPrompt,
       AMAZON_DEAL_CHECK_PRODUCT_PROMPT,
       AMAZON_DEAL_CHECK_PRODUCT_SCHEMA,
-      "haiku"
+      "haiku",
+      "low"
     );
     if (!this.isProductOutput(product.output)) {
       this.logNoAnswer(ad, "product", product.output);
@@ -122,7 +123,7 @@ export class AmazonDealCheckAnalyzer {
   private runFilter(productPrompt: string, offers: DealCheckOffer[]) {
     const lines = offers.map(({ name }, index) => `${index + 1}. ${name}`);
     const prompt = [productPrompt, "Oferty:", ...lines].join("\n");
-    return this.claude.run(prompt, AMAZON_DEAL_CHECK_FILTER_PROMPT, AMAZON_DEAL_CHECK_FILTER_SCHEMA, "haiku");
+    return this.claude.run(prompt, AMAZON_DEAL_CHECK_FILTER_PROMPT, AMAZON_DEAL_CHECK_FILTER_SCHEMA, "haiku", "low");
   }
 
   // An image the API cannot fetch fails the whole call, so it is repeated without images

@@ -25,6 +25,8 @@ export type ClaudeCliContent = string | ClaudeCliImage;
 
 export type ClaudeCliModel = "sonnet" | "haiku";
 
+export type ClaudeCliEffort = "low" | "medium" | "high" | "xhigh" | "max";
+
 type ContentBlock = { type: "text"; text: string } | { type: "image"; source: { type: "url"; url: string } };
 
 export interface ClaudeCliRun {
@@ -55,7 +57,8 @@ export class ClaudeCliService {
     content: ClaudeCliContent | ClaudeCliContent[],
     systemPrompt: string,
     schema: object,
-    model: ClaudeCliModel = "sonnet"
+    model: ClaudeCliModel = "sonnet",
+    effort?: ClaudeCliEffort
   ): Promise<ClaudeCliRun> {
     const cli = this.execFile(
       "claude",
@@ -68,6 +71,7 @@ export class ClaudeCliService {
         "--tools", "",
         "--strict-mcp-config",
         "--model", model,
+        ...(effort ? ["--effort", effort] : []),
         "--max-turns", "8",
         "--no-session-persistence",
         "--json-schema", JSON.stringify(schema),
