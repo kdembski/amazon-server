@@ -20,7 +20,12 @@ ${DEAL_CHECK_PRODUCT_DEFINITIONS}
 
 ## Zapytania
 
-\`queries\`, każde maksymalnie 5 słów, bez słów ogólnych; jedno zapytanie za każdy spełniony warunek:
+\`queries\`, każde maksymalnie 5 słów, bez słów ogólnych.
+
+Pomijalna marka: tylko jedno zapytanie, nazwa produktu + wyróżniki, bez marki i kodu
+(\`nocnik muzyczny\`).
+
+W pozostałych przypadkach jedno zapytanie za każdy spełniony warunek:
 - Jest kod producenta: marka + kod + wyróżniki (\`Makita DHP482RFJ wiertarko-wkrętarka\`).
 - Jest marka i nazwa produktu: marka + nazwa produktu + wyróżniki (\`Tech21 EvoArt iPhone 13\`, \`Sun Baby nocnik muzyczny\`).
 - Żaden warunek nie jest spełniony: pusta lista.
@@ -39,7 +44,7 @@ export const AMAZON_DEAL_CHECK_PRODUCT_SCHEMA = {
       items: { type: "string" },
       maxItems: 2,
       description:
-        "zapytania o ten sam produkt, każde maksymalnie 5 słów, z wyróżnikami: marka + pełny kod producenta, gdy jest kod; marka + nazwa produktu, gdy jest nazwa; pusta lista dla produktu bez marki",
+        "zapytania o ten sam produkt, każde maksymalnie 5 słów, z wyróżnikami: marka + pełny kod producenta, gdy jest kod; marka + nazwa produktu, gdy jest nazwa; tylko nazwa produktu bez marki, gdy marka nieznana w Polsce lub pomijalna dla tego typu produktu (pomijalna marka); pusta lista dla produktu bez marki",
     },
   },
   required: ["queries"],
