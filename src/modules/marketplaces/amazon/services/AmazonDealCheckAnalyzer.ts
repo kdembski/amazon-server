@@ -51,7 +51,7 @@ const DETAILS_LABELS: [keyof AmazonDetailsOutput, string][] = [
 
 // Three `claude -p` stages: the product stage reads the Amazon product details and returns up to two search queries, the
 // scrapers search Ceneo, Skąpiec and Allegro with each, the filter stage keeps the offers whose names fit, and the
-// valuation stage compares the cheapest of them by name and image and prices the product. Pages come from the scrapers'
+// valuation stage compares the cheapest of them by name and image, gives their quantities and estimates the price. Pages come from the scrapers'
 // on-demand processes through OnDemandQueue.
 export class AmazonDealCheckAnalyzer {
   private claude;
@@ -110,7 +110,10 @@ export class AmazonDealCheckAnalyzer {
 
     return {
       output: { queries, ...valuationOutput },
-      offers: this.pick(candidates, kept),
+      offers: _.uniqBy(kept, "offer").flatMap(({ offer, quantity }) => {
+        const found = candidates[offer - 1];
+        return found ? [{ ...found, quantity }] : [];
+      }),
       usage: { product: product.usage, ...(filter && { filter: filter.usage }), valuation: valuation.usage },
       sources: { details, offers },
     };
@@ -185,24 +188,25 @@ export class AmazonDealCheckAnalyzer {
   }
 
   private isValuationOutput(output: unknown): output is DealCheckValuationOutput {
-    const { price, estimate, sale, reasoning } = (output ?? {}) as Partial<DealCheckValuationOutput>;
+    const { offers, quantity, estimate, reasoning } = (output ?? {}) as Partial<DealCheckValuationOutput>;
     return (
-      this.isNumbersOutput(output) &&
-      this.isNumberOrNull(price) &&
+      Array.isArray(offers) &&
+      offers.every((item) => Number.isInteger(item?.offer) && this.isQuantity(item.quantity)) &&
+      this.isQuantity(quantity) &&
       this.isArrayOf(estimate, "number") &&
-      this.isNumberOrNull(sale) &&
       typeof reasoning === "string" &&
       this.isSentence(reasoning)
     );
   }
 
-  // The valuation stage sometimes answers with a placeholder reasoning ("placeholder", "x", "Brak.") and a broken sale.
+  // The valuation stage sometimes answers with a placeholder reasoning ("placeholder", "x", "Brak.").
   private isSentence(text: string) {
     return text.trim().split(/\s+/).length >= MIN_REASONING_WORDS;
   }
 
-  private isNumberOrNull(value: unknown) {
-    return value === null || typeof value === "number";
+  // Prices are divided by it
+  private isQuantity(value: unknown) {
+    return typeof value === "number" && value > 0;
   }
 
   private isArrayOf(value: unknown, type: "string" | "number") {

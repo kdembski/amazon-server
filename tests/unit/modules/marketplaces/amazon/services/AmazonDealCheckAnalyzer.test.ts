@@ -18,10 +18,12 @@ import { fakeSystemLogService } from "../../../../../support/fakes";
 const productOutput = (queries: unknown = ["Logitech 910-006559"]) => ({ queries });
 const filterOutput = (offers: unknown = [1, 2, 3]) => ({ offers });
 const valuationOutput = (overrides: object = {}) => ({
-  offers: [1, 2],
-  price: 289,
+  offers: [
+    { offer: 1, quantity: 1 },
+    { offer: 2, quantity: 1 },
+  ],
+  quantity: 1,
   estimate: [320],
-  sale: 305,
   reasoning: "Oferty zgodne z szacunkiem.",
   ...overrides,
 });
@@ -231,11 +233,12 @@ describe("AmazonDealCheckAnalyzer", () => {
   });
 
   it("returns the offers the valuation kept, each once, with the outputs, usages and every offer found", async () => {
-    const { analyzer } = setup([productOutput(), filterOutput([1, 3, 4]), valuationOutput({ offers: [2, 2, 0, 7] })]);
+    const kept = [2, 2, 0, 7].map((offer) => ({ offer, quantity: 2 }));
+    const { analyzer } = setup([productOutput(), filterOutput([1, 3, 4]), valuationOutput({ offers: kept })]);
 
     await expect(analyzer.getAnalysis(ad)).resolves.toEqual({
-      output: { queries: ["Logitech 910-006559"], price: 289, estimate: [320], sale: 305, reasoning: "Oferty zgodne z szacunkiem." },
-      offers: [{ ...ceneo[0], site: "Ceneo" }],
+      output: { queries: ["Logitech 910-006559"], quantity: 1, estimate: [320], reasoning: "Oferty zgodne z szacunkiem." },
+      offers: [{ ...ceneo[0], site: "Ceneo", quantity: 2 }],
       usage: { product: { turns: 1 }, filter: { turns: 2 }, valuation: { turns: 3 } },
       sources: {
         details,
@@ -317,19 +320,14 @@ describe("AmazonDealCheckAnalyzer", () => {
     });
   });
 
-  it("accepts a null sale", async () => {
-    const { analyzer } = setup([productOutput(), filterOutput(), valuationOutput({ sale: null })]);
-
-    await expect(analyzer.getAnalysis(ad)).resolves.toEqual(
-      expect.objectContaining({ output: expect.objectContaining({ sale: null }) })
-    );
-  });
-
   it.each([
     ["no offers", valuationOutput({ offers: undefined })],
-    ["no sale", { offers: [], price: null, estimate: [], reasoning: "?" }],
-    ["a sale not a number", valuationOutput({ sale: "300" })],
-    ["a price not a number", valuationOutput({ price: "299" })],
+    ["offer numbers", valuationOutput({ offers: [1, 2] })],
+    ["an offer number not an integer", valuationOutput({ offers: [{ offer: 1.5, quantity: 1 }] })],
+    ["an offer without quantity", valuationOutput({ offers: [{ offer: 1 }] })],
+    ["an offer quantity of 0", valuationOutput({ offers: [{ offer: 1, quantity: 0 }] })],
+    ["no quantity", valuationOutput({ quantity: undefined })],
+    ["a quantity not a number", valuationOutput({ quantity: "1" })],
     ["no estimate", valuationOutput({ estimate: undefined })],
     ["no reasoning", valuationOutput({ reasoning: undefined })],
     ["a placeholder reasoning", valuationOutput({ reasoning: " placeholder " })],
@@ -352,7 +350,7 @@ describe("AmazonDealCheckAnalyzer", () => {
     const { analyzer, run, logger } = setup([productOutput(), filterOutput(), invalid, valuationOutput()]);
 
     await expect(analyzer.getAnalysis(ad)).resolves.toEqual(
-      expect.objectContaining({ output: expect.objectContaining({ sale: 305 }) })
+      expect.objectContaining({ output: expect.objectContaining({ estimate: [320] }) })
     );
     expect(run).toHaveBeenCalledTimes(4);
     expect(run.mock.calls[3]).toEqual(run.mock.calls[2]);
@@ -370,7 +368,7 @@ describe("AmazonDealCheckAnalyzer", () => {
     run.mockRejectedValueOnce(error).mockResolvedValueOnce({ output: valuationOutput(), usage: { turns: 3 } });
 
     await expect(analyzer.getAnalysis(ad)).resolves.toEqual(
-      expect.objectContaining({ output: expect.objectContaining({ sale: 305 }) })
+      expect.objectContaining({ output: expect.objectContaining({ estimate: [320] }) })
     );
     expect(run.mock.calls[3][0]).toEqual(run.mock.calls[2][0].filter((part: unknown) => typeof part === "string"));
     expect(run.mock.calls[3][0]).toHaveLength(5);
