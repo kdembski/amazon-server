@@ -23,6 +23,8 @@ export interface ClaudeCliImage {
 
 export type ClaudeCliContent = string | ClaudeCliImage;
 
+export type ClaudeCliModel = "sonnet" | "haiku";
+
 type ContentBlock = { type: "text"; text: string } | { type: "image"; source: { type: "url"; url: string } };
 
 export interface ClaudeCliRun {
@@ -49,7 +51,12 @@ export class ClaudeCliService {
   }
 
   // Resolves with the answer matching `schema` (--json-schema) and the usage; images go in by URL where they stand.
-  async run(content: ClaudeCliContent | ClaudeCliContent[], systemPrompt: string, schema: object): Promise<ClaudeCliRun> {
+  async run(
+    content: ClaudeCliContent | ClaudeCliContent[],
+    systemPrompt: string,
+    schema: object,
+    model: ClaudeCliModel = "sonnet"
+  ): Promise<ClaudeCliRun> {
     const cli = this.execFile(
       "claude",
       [
@@ -60,7 +67,7 @@ export class ClaudeCliService {
         "--system-prompt", systemPrompt,
         "--tools", "",
         "--strict-mcp-config",
-        "--model", "sonnet",
+        "--model", model,
         "--max-turns", "8",
         "--no-session-persistence",
         "--json-schema", JSON.stringify(schema),

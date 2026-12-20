@@ -98,6 +98,15 @@ describe("ClaudeCliService", () => {
     ]);
   });
 
+  it("runs claude with the given model", async () => {
+    const { service, execFile } = setup({ is_error: false, result: "{}", structured_output: {} });
+
+    await service.run("p", "s", schema, "haiku");
+
+    const [, args] = execFile.mock.calls[0] as unknown as [string, string[]];
+    expect(args[args.indexOf("--model") + 1]).toBe("haiku");
+  });
+
   it("rejects when claude reports an error", async () => {
     const { service } = setup({ is_error: true, result: "limit reached" });
 

@@ -105,7 +105,12 @@ describe("AmazonDealCheckAnalyzer", () => {
     await analyzer.getAnalysis(ad);
 
     expect(request).toHaveBeenCalledWith("amazon", "details", { asin: "B000TEST01", tld: "pl" });
-    expect(run.mock.calls[0]).toEqual([productPrompt, AMAZON_DEAL_CHECK_PRODUCT_PROMPT, AMAZON_DEAL_CHECK_PRODUCT_SCHEMA]);
+    expect(run.mock.calls[0]).toEqual([
+      productPrompt,
+      AMAZON_DEAL_CHECK_PRODUCT_PROMPT,
+      AMAZON_DEAL_CHECK_PRODUCT_SCHEMA,
+      "haiku",
+    ]);
   });
 
   it("sends the size, capacity and GTIN found and a used product", async () => {
@@ -169,6 +174,7 @@ describe("AmazonDealCheckAnalyzer", () => {
       ].join("\n"),
       AMAZON_DEAL_CHECK_FILTER_PROMPT,
       AMAZON_DEAL_CHECK_FILTER_SCHEMA,
+      "haiku",
     ]);
   });
 
