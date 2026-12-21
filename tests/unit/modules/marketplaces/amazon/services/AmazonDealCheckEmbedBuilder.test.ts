@@ -82,24 +82,23 @@ describe("AmazonDealCheckEmbedBuilder", () => {
     expect(builder.build({}, answer(overrides), []).fields).toEqual([field]);
   });
 
-  it("shows every offer, cheapest first, also several of one marketplace", () => {
-    const offers = [offer(310, "empik"), offer(305), offer(299), { name: "x", price: 340, site: "Skąpiec" }];
+  it("shows the three cheapest offers, cheapest first, also several of one marketplace", () => {
+    const offers = [offer(310, "empik"), offer(305), { name: "x", price: 299, site: "Skąpiec" }, offer(340)];
 
     expect(builder.build({}, answer(), offers).fields![0].value).toBe(
-      "-# [299.00 zł](https://s.test/299), [305.00 zł](https://s.test/305), " +
-        "[310.00 zł](https://s.test/310), 340.00 zł, 280.00 zł\\*"
+      "-# 299.00 zł, [305.00 zł](https://s.test/305), [310.00 zł](https://s.test/310), 280.00 zł\\*"
     );
   });
 
-  it("splits long links into fields Discord accepts and drops the links past the total limit", () => {
-    const offers = [1, 2, 3, 4, 5, 6].map((price) => ({ ...offer(price), url: "u".repeat(700) }));
+  it("splits long links into fields Discord accepts and drops a link too long for a field", () => {
+    const offers = [700, 700, 1100].map((length, index) => ({ ...offer(index + 1), url: "u".repeat(length) }));
     const fields = builder.build({}, answer(), offers).fields!;
 
-    expect(fields).toHaveLength(4);
+    expect(fields).toHaveLength(2);
     expect(fields[0].name).toBe("Wycena: 289.00 zł");
     expect(fields[1].name).toBe("​");
     expect(fields[0].value.endsWith("),")).toBe(true);
-    expect(fields[3].value.endsWith("), 5.00 zł, 6.00 zł, 280.00 zł\\*")).toBe(true);
+    expect(fields[1].value.endsWith("), 3.00 zł, 280.00 zł\\*")).toBe(true);
     expect(fields.every(({ value }) => value.length <= 1024)).toBe(true);
   });
 

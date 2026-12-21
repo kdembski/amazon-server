@@ -9,9 +9,9 @@ const VERDICTS: Record<DealCheckVerdict, string> = {
 };
 // An en space and a thin space, about 0.7 em.
 const GAP = "  ";
+const MAX_OFFERS = 3;
 // Discord rejects a message whose embeds exceed 6000 characters.
 const MAX_QUERY_LENGTH = 200;
-const MAX_LINKS_LENGTH = 3500;
 const MAX_FIELD_LENGTH = 1024;
 const MAX_LINK_LENGTH = 1000;
 // A zero-width space: Discord rejects a field with an empty name or value.
@@ -52,17 +52,15 @@ export class AmazonDealCheckEmbedBuilder {
     return [{ name, value: first }, ...others.map((value) => ({ name: EMPTY, value }))];
   }
 
-  // Cheapest first; past the length limit the price stays without its link.
+  // The cheapest offers, cheapest first; a price with a link too long for a field stays without it.
   private getOfferLinks(offers: DealCheckOffer[]) {
-    let length = 0;
-    return _.sortBy(offers, "price").map(({ price, url }) => {
-      const label = money(price);
-      const link = `[${label}](${url})`;
-      if (!url || link.length > MAX_LINK_LENGTH || length + link.length > MAX_LINKS_LENGTH) return label;
-
-      length += link.length;
-      return link;
-    });
+    return _.sortBy(offers, "price")
+      .slice(0, MAX_OFFERS)
+      .map(({ price, url }) => {
+        const label = money(price);
+        const link = `[${label}](${url})`;
+        return url && link.length <= MAX_LINK_LENGTH ? link : label;
+      });
   }
 
   // A Ceneo link alone takes about 700 characters, so the parts are split into values that fit a field.
