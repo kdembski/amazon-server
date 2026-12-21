@@ -11,6 +11,8 @@ import {
 // The weight of the estimate against one offer in the sale price.
 const ESTIMATE_WEIGHT = 1;
 const USED_DISCOUNT_PERCENT = 50;
+// Below 1, so each further piece is worth less than the previous one.
+const QUANTITY_EXPONENT = 0.9;
 
 const round = (value: number, digits: number) => Number(value.toFixed(digits));
 
@@ -46,10 +48,10 @@ export class AmazonDealCheckCalculator {
     return { ...answer, verdict: this.getVerdict(profit, roi), profit: round(profit, 2), roi: round(roi, 1) };
   }
 
-  // The median of the offers' prices per the product's quantity.
+  // The median of the offers' prices scaled to the product's quantity.
   private getPrice(offers: DealCheckValuedOffer[], quantity: number) {
     if (!offers.length) return null;
-    const prices = _.sortBy(offers.map((offer) => (offer.price * quantity) / offer.quantity));
+    const prices = _.sortBy(offers.map((offer) => offer.price * (quantity / offer.quantity) ** QUANTITY_EXPONENT));
     const middle = (prices.length - 1) / 2;
     return round((prices[Math.floor(middle)] + prices[Math.ceil(middle)]) / 2, 2);
   }

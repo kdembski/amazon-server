@@ -38,7 +38,8 @@ ${DEAL_CHECK_PRODUCT_DEFINITIONS}
 - Cena dotyczy nowego produktu w ilości \`quantity\`, w dzisiejszej dacie; nie cena katalogowa ani cena z
   importu.
 - Punkt odniesienia: wiedza o produkcie, marce i kategorii oraz oferty podobnych produktów z wejścia (ten sam typ i
-  parametry, inna marka), przeliczone na ilość produktu. Pomiń ceny skrajnie odstające od reszty.
+  parametry, inna marka), przeliczone na ilość produktu (każda kolejna sztuka jest warta mniej: 2 sztuki to ok. 1,9
+  ceny jednej, 5 ok. 4,3, 10 ok. 7,9, 20 ok. 14,8). Pomiń ceny skrajnie odstające od reszty.
 - Pomijalna marka: cena jak najtańszych podobnych produktów, bez dopłaty za markę ani opis z tytułu.
 - Znana marka: cena, za jaką jej produkty tej klasy zwykle się sprzedają, z uwzględnieniem wyprzedaży.
 - Produkt sezonowy po sezonie lub tuż przed jego końcem: cena wyprzedażowa.

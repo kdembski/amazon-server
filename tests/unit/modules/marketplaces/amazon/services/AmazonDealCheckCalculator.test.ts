@@ -84,12 +84,12 @@ describe("AmazonDealCheckCalculator", () => {
     );
   });
 
-  it("converts the offer quantities to the product's quantity", () => {
+  it("scales the offer prices to the product's quantity with each further piece worth less", () => {
     const offers = [offer(20, 500), offer(90, 2000)];
 
-    // 20 × 1000 / 500 = 40, 90 × 1000 / 2000 = 45
+    // 20 × 2^0.9 = 37.32, 90 × 0.5^0.9 = 48.23
     expect(calculator.getAnswer(analysis([], offers, { quantity: 1000 }), 10, 10)).toEqual(
-      expect.objectContaining({ price: 42.5, sale: 42.5 })
+      expect.objectContaining({ price: 42.78, sale: 42.78 })
     );
   });
 
@@ -107,7 +107,7 @@ describe("AmazonDealCheckCalculator", () => {
     const answer = calculator.getAnswer(analysis([], [offer(10, 3)]), 1, 11);
     const { profit, roi } = calculator.getAnswer(analysis([33.33]), 7, 11);
 
-    expect(answer).toEqual(expect.objectContaining({ price: 3.33, sale: 3.33 }));
+    expect(answer).toEqual(expect.objectContaining({ price: 3.72, sale: 3.72 }));
     expect(profit).toBe(22.66);
     expect(roi).toBe(323.8);
   });
