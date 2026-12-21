@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { AmazonDealCheckAnalyzer } from "@/modules/marketplaces/amazon/services/AmazonDealCheckAnalyzer";
 import {
   AMAZON_DEAL_CHECK_FILTER_PROMPT,
@@ -100,7 +100,9 @@ const productPrompt = [
 ].join("\n");
 
 const getImage = (image?: string) => (image ? [{ url: image }] : []);
-const product = (image = ad.image) => ["<produkt>", productPrompt, ...getImage(image), "</produkt>"];
+const product = (image = ad.image) => {
+  return ["Dzisiejsza data: 2026-12-21", "<produkt>", productPrompt, ...getImage(image), "</produkt>"];
+};
 const offer = (nr: number, lines: string[], image?: string) => {
   return [`<oferta nr="${nr}">`, ...lines, ...getImage(image), "</oferta>"];
 };
@@ -110,6 +112,13 @@ const ceneoLines = ["Nazwa: Logitech MX Master 3S Grafitowy", "Cena: 299 zł", "
 const skapiecLines = ["Nazwa: Logitech MX Master 3S 910-006559", "Cena: 310 zł", "Sklep: xkom", "Serwis: Skąpiec"];
 
 describe("AmazonDealCheckAnalyzer", () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ now: new Date("2026-12-21T12:00:00Z"), toFake: ["Date"] });
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
   it("asks the queue for the amazon.pl details and sends them with title and category to the product stage", async () => {
     const { analyzer, run, request } = setup();
 
@@ -231,7 +240,7 @@ describe("AmazonDealCheckAnalyzer", () => {
     expect(run.mock.calls[1][0]).toEqual([...product(), ...offer(1, allegroLines)]);
   });
 
-  it("sends the product and each offer in its tag with its image, cheapest first, to the valuation stage", async () => {
+  it("sends the date, the product and each offer in its tag with its image, cheapest first, to the valuation stage", async () => {
     const { analyzer, run } = setup([productOutput(), filterOutput([3, 9]), valuationOutput()]);
 
     await analyzer.getAnalysis(ad);

@@ -46,10 +46,12 @@ export class AmazonDealCheckCalculator {
     return { ...answer, verdict: this.getVerdict(profit, roi), profit: round(profit, 2), roi: round(roi, 1) };
   }
 
-  // The mean of the offers' prices per the product's quantity.
+  // The median of the offers' prices per the product's quantity.
   private getPrice(offers: DealCheckValuedOffer[], quantity: number) {
     if (!offers.length) return null;
-    return round(_.meanBy(offers, (offer) => (offer.price * quantity) / offer.quantity), 2);
+    const prices = _.sortBy(offers.map((offer) => (offer.price * quantity) / offer.quantity));
+    const middle = (prices.length - 1) / 2;
+    return round((prices[Math.floor(middle)] + prices[Math.ceil(middle)]) / 2, 2);
   }
 
   // The middle of the estimate moved towards the offers' price, the more offers, the closer; a used product is cheaper.

@@ -278,6 +278,10 @@ export class AmazonDealCheckAnalyzer {
       const lines = [`Nazwa: ${name}`, `Cena: ${price} zł`, ...shop, `Serwis: ${site}`];
       return this.getTagged("oferta", lines, image, ` nr="${index + 1}"`);
     });
-    return [...this.getTagged("produkt", [productPrompt], ad.image), ...(tagged.length ? tagged : ["brak ofert"])];
+    return [
+      `Dzisiejsza data: ${new Date().toISOString().slice(0, 10)}`,
+      ...this.getTagged("produkt", [productPrompt], ad.image),
+      ...(tagged.length ? tagged : ["brak ofert"]),
+    ];
   }
 }

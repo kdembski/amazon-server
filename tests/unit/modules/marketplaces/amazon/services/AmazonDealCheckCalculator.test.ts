@@ -75,10 +75,10 @@ describe("AmazonDealCheckCalculator", () => {
     });
   });
 
-  it("prices the offers per the product's quantity and moves the estimate towards them", () => {
-    const offers = [offer(100, 2), offer(30, 1, "Allegro"), offer(40, 1)];
+  it("takes the median of the offers per the product's quantity and moves the estimate towards it", () => {
+    const offers = [offer(400, 2), offer(30, 1, "Allegro"), offer(40, 1)];
 
-    // (50 + 30 + 40) / 3 = 40; (3 × 40 + 60) / 4 = 45
+    // The median of 200, 30 and 40 is 40; (3 × 40 + 60) / 4 = 45
     expect(calculator.getAnswer(analysis([50, 70], offers), 10, 10)).toEqual(
       expect.objectContaining({ price: 40, sale: 45 })
     );
@@ -90,6 +90,12 @@ describe("AmazonDealCheckCalculator", () => {
     // 20 × 1000 / 500 = 40, 90 × 1000 / 2000 = 45
     expect(calculator.getAnswer(analysis([], offers, { quantity: 1000 }), 10, 10)).toEqual(
       expect.objectContaining({ price: 42.5, sale: 42.5 })
+    );
+  });
+
+  it("rates a product estimated at 0 as NIE", () => {
+    expect(calculator.getAnswer(analysis([0]), 10, 10)).toEqual(
+      expect.objectContaining({ sale: 0, verdict: "NIE", profit: -10, roi: -100 })
     );
   });
 
