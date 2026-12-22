@@ -53,12 +53,12 @@ export class AmazonDealCheckCalculator {
   }
 
   // The mean of the offers' prices scaled to the product's quantity, weighted by their ratings and then by their price
-  // factor; a rating of 1 drops the offer and match counts squared. weight is the sum of the rating weights only.
+  // factor; a rating of 0 drops the offer and match counts squared. weight is the sum of the rating weights only.
   private getPrice(offers: DealCheckValuedOffer[], quantity: number) {
     const prices = offers.map((offer) => {
       const value = offer.price * (quantity / offer.quantity) ** QUANTITY_EXPONENT;
-      const match = (offer.match - 1) / 4;
-      const quality = (offer.quality - 1) / 4;
+      const match = offer.match / 5;
+      const quality = offer.quality / 5;
       return { value, rating: match * quality, weight: match ** 2 * quality };
     });
     const weight = _.sumBy(prices, "weight");

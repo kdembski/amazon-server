@@ -23,7 +23,7 @@ export interface DealCheckFilterOutput {
 }
 
 // An offer the valuation stage kept: its 1-based number, its quantity in the unit of the product's quantity and two
-// ratings from 1 to 5: how surely it is the Amazon product and the quality of the offer regardless of its price.
+// percentages from 0 to 100: how surely it is the Amazon product and the quality of the offer regardless of its price.
 export interface DealCheckValuationOffer {
   offer: number;
   quantity: number;
@@ -44,7 +44,7 @@ export interface DealCheckValuationOutput {
 
 export interface DealCheckOutput extends DealCheckProductOutput, Omit<DealCheckValuationOutput, "offers"> {}
 
-// An offer the valuation stage kept, with the quantity and ratings it gave.
+// An offer the valuation stage kept, with the quantity it gave and its percentages as ratings from 0 to 5 in halves.
 export interface DealCheckValuedOffer extends DealCheckOffer, Omit<DealCheckValuationOffer, "offer"> {}
 
 export interface DealCheckAnalysis {
