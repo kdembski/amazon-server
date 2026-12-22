@@ -57,7 +57,7 @@ describe("ClaudeCliService", () => {
       "--system-prompt", "system",
       "--tools", "",
       "--strict-mcp-config",
-      "--model", "sonnet",
+      "--model", "opus",
       "--max-turns", "8",
       "--no-session-persistence",
       "--json-schema", JSON.stringify(schema),
