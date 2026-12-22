@@ -24,9 +24,7 @@ export class AmazonPriceDropDiscordService {
   getCountries(countryPrices: ListingPrice[][]) {
     return countryPrices.map((countryHistory) => {
       const { code, name } = countryHistory[0].country;
-      // Country names start with their Unicode flag, replaced by the server emoji.
-      const label = name.replace(/^[\u{1F1E6}-\u{1F1FF}]{2}\s*/u, "");
-      return [`${getFlag(code)}${ICON_GAP}${label}`, ...this.getLines(countryHistory)].join("\n");
+      return [`${getFlag(code)}${ICON_GAP}${name}`, ...this.getLines(countryHistory)].join("\n");
     });
   }
 

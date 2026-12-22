@@ -9,7 +9,7 @@ const build = (channel = fakeDiscordChannelService()) => new AmazonPriceDropDisc
 
 describe("AmazonPriceDropDiscordService", () => {
   it("renders the flag and country name, then the price history oldest-first with a link on the newest price", () => {
-    const country = { name: "🇩🇪 Niemcy", code: "de", currencyCode: "EUR" };
+    const country = { name: "Niemcy", code: "de", currencyCode: "EUR" };
     const newest = buildListingPrice({
       value: 50,
       url: "https://www.amazon.de/dp/B0X",
