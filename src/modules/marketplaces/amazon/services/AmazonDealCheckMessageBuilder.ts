@@ -15,11 +15,9 @@ const VERDICT_ICONS: Record<DealCheckVerdict, string> = {
   MOŻE: formatEmoji(EMOJIS.question),
   NIE: "❌",
 };
-const MAX_OFFERS = 3;
-const PREFERRED_SITES = ["allegro", "ceneo", "skąpiec"];
 // Discord rejects a message whose texts exceed 4000 characters.
 const MAX_TEXT_LENGTH = 4000;
-const OFFERS_LEGEND = "-# Serwis / Cena / Ilość / Zgodność / Wiarygodność";
+const OFFERS_LEGEND = "-# Serwis / Cena / Ilość / Zgodność / Jakość";
 
 const money = (value: number) => `${value.toFixed(2)} PLN`;
 
@@ -33,7 +31,7 @@ export class AmazonDealCheckMessageBuilder {
 
   // A Ceneo link alone takes about 700 characters, so the most expensive offers lose their links until the texts fit.
   build(ad: AmazonAdSelectDto, countries: string[], answer: DealCheckAnswer, analysis: DealCheckAnalysis) {
-    const offers = this.getShownOffers(analysis.offers);
+    const offers = _.sortBy(analysis.offers, "price");
     for (let links = offers.length; ; links--) {
       const message = {
         header: `${VERDICT_ICONS[answer.verdict]}\u2002**${answer.verdict}**`,
@@ -44,15 +42,6 @@ export class AmazonDealCheckMessageBuilder {
       };
       if (!links || this.adBuilder.getTextLength(ad, message) <= MAX_TEXT_LENGTH) return this.adBuilder.build(ad, message);
     }
-  }
-
-  // The cheapest offer of each preferred site, then the cheapest others, cheapest first.
-  private getShownOffers(offers: DealCheckValuedOffer[]) {
-    const sorted = _.sortBy(offers, "price");
-    const preferred = PREFERRED_SITES.map((site) => sorted.find((offer) => offer.site.toLowerCase() === site))
-      .filter((offer) => offer !== undefined);
-    const others = sorted.filter((offer) => !preferred.includes(offer));
-    return _.sortBy([...preferred, ...others].slice(0, MAX_OFFERS), "price");
   }
 
   private getDetails(ad: AmazonAdSelectDto, { quantity, unit }: DealCheckAnswer, { sources }: DealCheckAnalysis) {
@@ -69,10 +58,10 @@ export class AmazonDealCheckMessageBuilder {
   // The first `links` offers keep their links.
   private getOffers(offers: DealCheckValuedOffer[], { unit }: DealCheckAnswer, links: number) {
     if (!offers.length) return null;
-    const lines = offers.map(({ site, price, url, quantity, match, credibility }, i) => {
+    const lines = offers.map(({ site, price, url, quantity, match, quality }, i) => {
       const label = `${getSiteIcon(site) ?? site}${ICON_GAP}${money(price)}`;
       const priced = url && i < links ? `[${label}](${url})` : label;
-      return `${priced}\u2002${quantity} ${unit}\u2002${match}/5\u2002${credibility}/5`;
+      return `${priced}\u2002${quantity} ${unit}\u2002${match}/5\u2002${quality}/5`;
     });
     return [OFFERS_LEGEND, ...lines].join("\n");
   }

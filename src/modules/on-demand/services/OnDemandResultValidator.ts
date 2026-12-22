@@ -48,8 +48,24 @@ export class OnDemandResultValidator {
       typeof offer.name === "string" &&
       typeof offer.price === "number" &&
       (offer.url === undefined || typeof offer.url === "string") &&
-      (offer.image === undefined || typeof offer.image === "string")
+      (offer.image === undefined || typeof offer.image === "string") &&
+      (offer.additionalImages === undefined || this.isStrings(offer.additionalImages)) &&
+      (offer.rating === undefined ||
+        (this.isRecord(offer.rating) &&
+          typeof offer.rating.average === "number" &&
+          typeof offer.rating.count === "number")) &&
+      (offer.recentlyBought === undefined || typeof offer.recentlyBought === "number") &&
+      (offer.offerCount === undefined || typeof offer.offerCount === "number") &&
+      (offer.parameters === undefined ||
+        (Array.isArray(offer.parameters) &&
+          offer.parameters.every((item) => {
+            return this.isRecord(item) && typeof item.name === "string" && this.isStrings(item.values);
+          })))
     );
+  }
+
+  private isStrings(value: unknown) {
+    return Array.isArray(value) && value.every((item) => typeof item === "string");
   }
 
   private isRecord(value: unknown): value is Record<string, unknown> {

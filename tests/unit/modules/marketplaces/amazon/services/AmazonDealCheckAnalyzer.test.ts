@@ -19,8 +19,8 @@ const productOutput = (queries: unknown = ["Logitech 910-006559"]) => ({ queries
 const filterOutput = (offers: unknown = [1, 2, 3]) => ({ offers });
 const valuationOutput = (overrides: object = {}) => ({
   offers: [
-    { offer: 1, quantity: 1, match: 5, credibility: 4 },
-    { offer: 2, quantity: 1, match: 3, credibility: 5 },
+    { offer: 1, quantity: 1, match: 5, quality: 4 },
+    { offer: 2, quantity: 1, match: 3, quality: 5 },
   ],
   quantity: 1,
   unit: "szt.",
@@ -30,11 +30,23 @@ const valuationOutput = (overrides: object = {}) => ({
 });
 
 const ceneo = [
-  { name: "Logitech MX Master 3S Grafitowy", price: 299, marketplace: "empik", image: "https://img/c1" },
+  { name: "Logitech MX Master 3S Grafitowy", price: 299, marketplace: "empik", image: "https://img/c1", recentlyBought: 5 },
   { name: "Etui na mysz Logitech", price: 39, marketplace: "allegro" },
 ];
-const skapiec = [{ name: "Logitech MX Master 3S 910-006559", price: 310, marketplace: "xkom", image: "https://img/s1" }];
-const allegro = [{ name: "Logitech MX Master 3S", price: 289, marketplace: "allegro", url: "https://allegro.pl/oferta/1" }];
+const skapiec = [
+  { name: "Logitech MX Master 3S 910-006559", price: 310, marketplace: "xkom", image: "https://img/s1", recentlyBought: 3 },
+];
+const allegro = [
+  {
+    name: "Logitech MX Master 3S",
+    price: 289,
+    marketplace: "allegro",
+    url: "https://allegro.pl/oferta/1",
+    rating: { average: 4.9, count: 11 },
+    recentlyBought: 20,
+    offerCount: 7,
+  },
+];
 
 const details = {
   brand: "Logitech",
@@ -108,8 +120,16 @@ const offer = (nr: number, lines: string[], image?: string) => {
   return [`<oferta nr="${nr}">`, ...lines, ...getImage(image), "</oferta>"];
 };
 const etuiLines = ["Nazwa: Etui na mysz Logitech", "Cena: 39 zł", "Sklep: allegro", "Serwis: Ceneo"];
-const allegroLines = ["Nazwa: Logitech MX Master 3S", "Cena: 289 zł", "Sklep: allegro", "Serwis: Allegro"];
-const ceneoLines = ["Nazwa: Logitech MX Master 3S Grafitowy", "Cena: 299 zł", "Sklep: empik", "Serwis: Ceneo"];
+const allegroLines = [
+  "Nazwa: Logitech MX Master 3S",
+  "Cena: 289 zł",
+  "Sklep: allegro",
+  "Serwis: Allegro",
+  "Ocena: 4.9/5 (11 opinii)",
+  "Kupione w ostatnich 30 dniach: 20",
+  "Liczba ofert produktu: 7",
+];
+const ceneoLines = ["Nazwa: Logitech MX Master 3S Grafitowy", "Cena: 299 zł", "Sklep: empik", "Serwis: Ceneo", "Kupione w ostatnich 90 dniach: 5"];
 const skapiecLines = ["Nazwa: Logitech MX Master 3S 910-006559", "Cena: 310 zł", "Sklep: xkom", "Serwis: Skąpiec"];
 
 describe("AmazonDealCheckAnalyzer", () => {
@@ -253,6 +273,39 @@ describe("AmazonDealCheckAnalyzer", () => {
     ]);
   });
 
+  it("sends the offer parameters and every offer image to the valuation stage", async () => {
+    const found = {
+      name: "P",
+      price: 1,
+      image: "https://img/1",
+      additionalImages: ["https://img/2", "https://img/3"],
+      parameters: [
+        { name: "Liczba sztuk", values: ["2"] },
+        { name: "Kolor", values: ["czarny", "biały"] },
+      ],
+    };
+    const { analyzer, run } = setup([productOutput(), filterOutput([1]), valuationOutput()], {
+      ...noOffers,
+      ceneo: { offers: [found] },
+    });
+
+    await analyzer.getAnalysis(ad);
+
+    expect(run.mock.calls[2][0].slice(product().length)).toEqual([
+      '<oferta nr="1">',
+      "Nazwa: P",
+      "Cena: 1 zł",
+      "Serwis: Ceneo",
+      "Parametry:",
+      "- Liczba sztuk: 2",
+      "- Kolor: czarny, biały",
+      { url: "https://img/1" },
+      { url: "https://img/2" },
+      { url: "https://img/3" },
+      "</oferta>",
+    ]);
+  });
+
   it("sends at most the 10 cheapest offers to the valuation stage", async () => {
     const many = Array.from({ length: 12 }, (_, i) => ({ name: `P${i}`, price: 100 - i }));
     const { analyzer, run } = setup([productOutput(), valuationOutput()], { ...noOffers, ceneo: { offers: many } });
@@ -267,7 +320,7 @@ describe("AmazonDealCheckAnalyzer", () => {
   });
 
   it("returns the offers the valuation kept, each once, with the outputs, usages and every offer found", async () => {
-    const kept = [2, 2, 0, 7].map((offer) => ({ offer, quantity: 2, match: 4, credibility: 3 }));
+    const kept = [2, 2, 0, 7].map((offer) => ({ offer, quantity: 2, match: 4, quality: 3 }));
     const { analyzer } = setup([productOutput(), filterOutput([1, 3, 4]), valuationOutput({ offers: kept })]);
 
     await expect(analyzer.getAnalysis(ad)).resolves.toEqual({
@@ -278,7 +331,7 @@ describe("AmazonDealCheckAnalyzer", () => {
         estimate: [320],
         reasoning: "Oferty zgodne z szacunkiem.",
       },
-      offers: [{ ...allegro[0], site: "Allegro", quantity: 2, match: 4, credibility: 3 }],
+      offers: [{ ...allegro[0], site: "Allegro", quantity: 2, match: 4, quality: 3 }],
       usage: { product: { turns: 1 }, filter: { turns: 2 }, valuation: { turns: 3 } },
       sources: {
         details,
@@ -368,11 +421,11 @@ describe("AmazonDealCheckAnalyzer", () => {
     ["offer numbers", valuationOutput({ offers: [1, 2] })],
     ["an offer number not an integer", valuationOutput({ offers: [{ offer: 1.5, quantity: 1 }] })],
     ["an offer without quantity", valuationOutput({ offers: [{ offer: 1 }] })],
-    ["an offer quantity of 0", valuationOutput({ offers: [{ offer: 1, quantity: 0, match: 5, credibility: 5 }] })],
-    ["an offer without match", valuationOutput({ offers: [{ offer: 1, quantity: 1, credibility: 5 }] })],
-    ["an offer match of 0", valuationOutput({ offers: [{ offer: 1, quantity: 1, match: 0, credibility: 5 }] })],
-    ["an offer credibility of 6", valuationOutput({ offers: [{ offer: 1, quantity: 1, match: 5, credibility: 6 }] })],
-    ["an offer credibility not an integer", valuationOutput({ offers: [{ offer: 1, quantity: 1, match: 5, credibility: 2.5 }] })],
+    ["an offer quantity of 0", valuationOutput({ offers: [{ offer: 1, quantity: 0, match: 5, quality: 5 }] })],
+    ["an offer without match", valuationOutput({ offers: [{ offer: 1, quantity: 1, quality: 5 }] })],
+    ["an offer match of 0", valuationOutput({ offers: [{ offer: 1, quantity: 1, match: 0, quality: 5 }] })],
+    ["an offer quality of 6", valuationOutput({ offers: [{ offer: 1, quantity: 1, match: 5, quality: 6 }] })],
+    ["an offer quality not an integer", valuationOutput({ offers: [{ offer: 1, quantity: 1, match: 5, quality: 2.5 }] })],
     ["no quantity", valuationOutput({ quantity: undefined })],
     ["a quantity not a number", valuationOutput({ quantity: "1" })],
     ["no unit", valuationOutput({ unit: undefined })],

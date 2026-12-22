@@ -39,6 +39,9 @@ const SITES: [Site, string][] = [
   ["allegro", "Allegro"],
 ];
 
+// Allegro counts buyers in 30 days, Ceneo pieces in 90 days; Skąpiec has no count.
+const RECENTLY_BOUGHT_DAYS: Record<string, number> = { Allegro: 30, Ceneo: 90 };
+
 const DETAILS_LABELS: [keyof AmazonDetailsOutput, string][] = [
   ["brand", "Marka"],
   ["model", "Model"],
@@ -117,9 +120,9 @@ export class AmazonDealCheckAnalyzer {
 
     return {
       output: { queries, ...valuationOutput },
-      offers: _.uniqBy(kept, "offer").flatMap(({ offer, quantity, match, credibility }) => {
+      offers: _.uniqBy(kept, "offer").flatMap(({ offer, quantity, match, quality }) => {
         const found = candidates[offer - 1];
-        return found ? [{ ...found, quantity, match, credibility }] : [];
+        return found ? [{ ...found, quantity, match, quality }] : [];
       }),
       usage: { product: product.usage, ...(filter && { filter: filter.usage }), valuation: valuation.usage },
       sources: { details, offers },
@@ -224,7 +227,7 @@ export class AmazonDealCheckAnalyzer {
           Number.isInteger(item?.offer) &&
           this.isQuantity(item.quantity) &&
           this.isRating(item.match) &&
-          this.isRating(item.credibility)
+          this.isRating(item.quality)
         );
       }) &&
       this.isQuantity(quantity) &&
@@ -271,30 +274,52 @@ export class AmazonDealCheckAnalyzer {
     ].join("\n");
   }
 
-  // Each item in its own tag with its image inside, so the model does not take an image for the next item's
-  private getTagged(tag: string, lines: string[], image?: string, attributes = ""): ClaudeCliContent[] {
-    return [`<${tag}${attributes}>`, ...lines, ...this.getImage(image), `</${tag}>`];
+  // Each item in its own tag with its images inside, so the model does not take an image for the next item's
+  private getTagged(tag: string, lines: string[], images: (string | undefined)[], attributes = ""): ClaudeCliContent[] {
+    return [`<${tag}${attributes}>`, ...lines, ...images.flatMap((url) => this.getImage(url)), `</${tag}>`];
   }
 
   // Only images: the Amazon one, then each offer's under its number; offers without an image are left out
   private getFilterContent(ad: AmazonAdSelectDto, offers: DealCheckOffer[]): ClaudeCliContent[] {
     return [
-      ...this.getTagged("produkt", [], ad.image),
+      ...this.getTagged("produkt", [], [ad.image]),
       ...offers.flatMap(({ image }, index) => {
-        return image ? this.getTagged("oferta", [], this.getThumbnail(image), ` nr="${index + 1}"`) : [];
+        return image ? this.getTagged("oferta", [], [this.getThumbnail(image)], ` nr="${index + 1}"`) : [];
       }),
     ];
   }
 
+  private getPopularityLines({ site, rating, recentlyBought, offerCount }: DealCheckOffer) {
+    const days = RECENTLY_BOUGHT_DAYS[site];
+    return [
+      ...(rating ? [`Ocena: ${rating.average}/5 (${rating.count} opinii)`] : []),
+      ...(recentlyBought && days ? [`Kupione w ostatnich ${days} dniach: ${recentlyBought}`] : []),
+      ...(offerCount ? [`Liczba ofert produktu: ${offerCount}`] : []),
+    ];
+  }
+
+  private getParameterLines({ parameters }: DealCheckOffer) {
+    if (!parameters?.length) return [];
+    return ["Parametry:", ...parameters.map(({ name, values }) => `- ${name}: ${values.join(", ")}`)];
+  }
+
   private getValuationContent(ad: AmazonAdSelectDto, productPrompt: string, offers: DealCheckOffer[]): ClaudeCliContent[] {
-    const tagged = offers.flatMap(({ name, price, marketplace, site, image }, index) => {
+    const tagged = offers.flatMap((offer, index) => {
+      const { name, price, marketplace, site, image, additionalImages = [] } = offer;
       const shop = marketplace ? [`Sklep: ${marketplace}`] : [];
-      const lines = [`Nazwa: ${name}`, `Cena: ${price} zł`, ...shop, `Serwis: ${site}`];
-      return this.getTagged("oferta", lines, image, ` nr="${index + 1}"`);
+      const lines = [
+        `Nazwa: ${name}`,
+        `Cena: ${price} zł`,
+        ...shop,
+        `Serwis: ${site}`,
+        ...this.getPopularityLines(offer),
+        ...this.getParameterLines(offer),
+      ];
+      return this.getTagged("oferta", lines, [image, ...additionalImages], ` nr="${index + 1}"`);
     });
     return [
       `Dzisiejsza data: ${new Date().toISOString().slice(0, 10)}`,
-      ...this.getTagged("produkt", [productPrompt], ad.image),
+      ...this.getTagged("produkt", [productPrompt], [ad.image]),
       ...(tagged.length ? tagged : ["brak ofert"]),
     ];
   }
