@@ -115,9 +115,9 @@ export class AmazonDealCheckAnalyzer {
 
     return {
       output: { queries, ...valuationOutput },
-      offers: _.uniqBy(kept, "offer").flatMap(({ offer, quantity, match, chance }) => {
+      offers: _.uniqBy(kept, "offer").flatMap(({ offer, quantity, match, credibility }) => {
         const found = candidates[offer - 1];
-        return found ? [{ ...found, quantity, match, chance }] : [];
+        return found ? [{ ...found, quantity, match, credibility }] : [];
       }),
       usage: { product: product.usage, ...(filter && { filter: filter.usage }), valuation: valuation.usage },
       sources: { details, offers },
@@ -222,7 +222,7 @@ export class AmazonDealCheckAnalyzer {
           Number.isInteger(item?.offer) &&
           this.isQuantity(item.quantity) &&
           this.isRating(item.match) &&
-          this.isRating(item.chance)
+          this.isRating(item.credibility)
         );
       }) &&
       this.isQuantity(quantity) &&

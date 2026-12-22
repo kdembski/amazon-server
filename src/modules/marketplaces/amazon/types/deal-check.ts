@@ -29,7 +29,7 @@ export interface DealCheckValuationOffer {
   offer: number;
   quantity: number;
   match: number;
-  chance: number;
+  credibility: number;
 }
 
 // The answer of the valuation stage of `claude -p`; quantity is the Amazon product's.

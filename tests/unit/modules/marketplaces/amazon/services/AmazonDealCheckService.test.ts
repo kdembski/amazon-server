@@ -36,7 +36,7 @@ const setup = (output: object | Error | undefined, settings: { [K in SettingKey]
 
 const usage = { product: { turns: 1 }, filter: { turns: 1 }, valuation: { turns: 2 } };
 const offers = [
-  { name: "Bosch", price: 289, marketplace: "allegro", url: "https://c.test/1", site: "Ceneo", quantity: 1, match: 5, chance: 5 },
+  { name: "Bosch", price: 289, marketplace: "allegro", url: "https://c.test/1", site: "Ceneo", quantity: 1, match: 5, credibility: 5 },
 ];
 const sources = { details: null, offers: [...offers, { name: "Etui Bosch", price: 19, site: "Allegro" }] };
 const ad = buildAd({ asin: "B000TEST01", name: "Bosch drill" });

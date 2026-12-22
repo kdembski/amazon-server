@@ -8,7 +8,7 @@ import {
   DealCheckVerdict,
 } from "@/modules/marketplaces/amazon/types/deal-check";
 
-// The weight of the estimate in the sale price, half of an offer rated 5 for match and chance.
+// The weight of the estimate in the sale price, half of an offer rated 5 for match and credibility.
 const ESTIMATE_WEIGHT = 0.5;
 const USED_DISCOUNT_PERCENT = 50;
 // Below 1, so each further piece is worth less than the previous one.
@@ -53,7 +53,7 @@ export class AmazonDealCheckCalculator {
   private getPrice(offers: DealCheckValuedOffer[], quantity: number) {
     const prices = offers.map((offer) => {
       const value = offer.price * (quantity / offer.quantity) ** QUANTITY_EXPONENT;
-      return { value, weight: ((offer.match - 1) / 4) ** 2 * ((offer.chance - 1) / 4) };
+      return { value, weight: ((offer.match - 1) / 4) ** 2 * ((offer.credibility - 1) / 4) };
     });
     const weight = _.sumBy(prices, "weight");
     if (!weight) return { price: null, weight };
