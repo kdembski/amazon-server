@@ -115,9 +115,9 @@ export class AmazonDealCheckAnalyzer {
 
     return {
       output: { queries, ...valuationOutput },
-      offers: _.uniqBy(kept, "offer").flatMap(({ offer, quantity }) => {
+      offers: _.uniqBy(kept, "offer").flatMap(({ offer, quantity, match, chance }) => {
         const found = candidates[offer - 1];
-        return found ? [{ ...found, quantity }] : [];
+        return found ? [{ ...found, quantity, match, chance }] : [];
       }),
       usage: { product: product.usage, ...(filter && { filter: filter.usage }), valuation: valuation.usage },
       sources: { details, offers },
@@ -217,7 +217,14 @@ export class AmazonDealCheckAnalyzer {
     const { offers, quantity, estimate, reasoning } = (output ?? {}) as Partial<DealCheckValuationOutput>;
     return (
       Array.isArray(offers) &&
-      offers.every((item) => Number.isInteger(item?.offer) && this.isQuantity(item.quantity)) &&
+      offers.every((item) => {
+        return (
+          Number.isInteger(item?.offer) &&
+          this.isQuantity(item.quantity) &&
+          this.isRating(item.match) &&
+          this.isRating(item.chance)
+        );
+      }) &&
       this.isQuantity(quantity) &&
       this.isArrayOf(estimate, "number") &&
       typeof reasoning === "string" &&
@@ -233,6 +240,10 @@ export class AmazonDealCheckAnalyzer {
   // Prices are divided by it
   private isQuantity(value: unknown) {
     return typeof value === "number" && value > 0;
+  }
+
+  private isRating(value: unknown) {
+    return typeof value === "number" && Number.isInteger(value) && value >= 1 && value <= 5;
   }
 
   private isArrayOf(value: unknown, type: "string" | "number") {

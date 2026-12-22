@@ -8,9 +8,11 @@ import {
   DealCheckVerdict,
 } from "@/modules/marketplaces/amazon/types/deal-check";
 
-// The weight of the estimate against one offer in the sale price.
-const ESTIMATE_WEIGHT = 1;
+// The weight of the estimate in the sale price, half of an offer rated 5 for match and chance.
+const ESTIMATE_WEIGHT = 0.5;
 const USED_DISCOUNT_PERCENT = 50;
+// Below 1, so each further piece is worth less than the previous one.
+const QUANTITY_EXPONENT = 0.9;
 
 const round = (value: number, digits: number) => Number(value.toFixed(digits));
 
@@ -34,8 +36,8 @@ export class AmazonDealCheckCalculator {
 
   // Without a sale price or a cost the listing still needs a look, so the verdict is MOŻE.
   getAnswer({ output, offers, sources }: DealCheckAnalysis, cost: number | null, commission: number): DealCheckAnswer {
-    const price = this.getPrice(offers, output.quantity);
-    const sale = this.getSale(price, offers.length, output.estimate, sources.details?.used ?? false);
+    const { price, weight } = this.getPrice(offers, output.quantity);
+    const sale = this.getSale(price, weight, output.estimate, sources.details?.used ?? false);
     const answer = { ...output, price, sale, cost, commission };
     if (sale === null || cost === null || cost <= 0) {
       return { ...answer, verdict: "MOŻE", profit: null, roi: null };
@@ -46,19 +48,23 @@ export class AmazonDealCheckCalculator {
     return { ...answer, verdict: this.getVerdict(profit, roi), profit: round(profit, 2), roi: round(roi, 1) };
   }
 
-  // The median of the offers' prices per the product's quantity.
+  // The mean of the offers' prices scaled to the product's quantity, weighted by their ratings; a rating of 1 drops the
+  // offer and match counts squared. weight is the sum of the offers' weights.
   private getPrice(offers: DealCheckValuedOffer[], quantity: number) {
-    if (!offers.length) return null;
-    const prices = _.sortBy(offers.map((offer) => (offer.price * quantity) / offer.quantity));
-    const middle = (prices.length - 1) / 2;
-    return round((prices[Math.floor(middle)] + prices[Math.ceil(middle)]) / 2, 2);
+    const prices = offers.map((offer) => {
+      const value = offer.price * (quantity / offer.quantity) ** QUANTITY_EXPONENT;
+      return { value, weight: ((offer.match - 1) / 4) ** 2 * ((offer.chance - 1) / 4) };
+    });
+    const weight = _.sumBy(prices, "weight");
+    if (!weight) return { price: null, weight };
+    return { price: round(_.sumBy(prices, (price) => price.value * price.weight) / weight, 2), weight };
   }
 
-  // The middle of the estimate moved towards the offers' price, the more offers, the closer; a used product is cheaper.
-  private getSale(price: number | null, count: number, estimate: number[], used: boolean) {
+  // The middle of the estimate moved towards the offers' price by their weight; a used product is cheaper.
+  private getSale(price: number | null, weight: number, estimate: number[], used: boolean) {
     const guess = estimate.length ? _.mean(estimate) : null;
     const prices = [
-      ...(price === null ? [] : [{ value: price, weight: count }]),
+      ...(price === null ? [] : [{ value: price, weight }]),
       ...(guess === null ? [] : [{ value: guess, weight: ESTIMATE_WEIGHT }]),
     ];
     if (!prices.length) return null;
