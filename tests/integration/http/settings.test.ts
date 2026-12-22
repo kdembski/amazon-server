@@ -106,7 +106,8 @@ describe("/settings", () => {
     });
     for (const id of [1, 2]) {
       const [message] = messagesSentToToken(discordChannelToken(id));
-      expect((message.options as { embeds: { fields: unknown[] }[] }).embeds[0].fields).toHaveLength(2);
+      // The title, one text per country, the image and the category
+      expect((message.options as { components: { components: unknown[] }[] }).components[0].components).toHaveLength(5);
     }
     const events = await prisma.businessLog.findMany({ where: { type: "price_drop_sent" } });
     expect(events.map((event) => (event.data as { channel: string }).channel).sort()).toEqual(["1", "2"]);

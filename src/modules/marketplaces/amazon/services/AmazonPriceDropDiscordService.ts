@@ -1,5 +1,4 @@
 import { ICON_GAP, getFlag } from "@/modules/marketplaces/amazon/helpers/discord-emojis";
-import { AmazonAdEmbedBuilder } from "@/modules/marketplaces/amazon/services/AmazonAdEmbedBuilder";
 import { AmazonAdMessageBuilder } from "@/modules/marketplaces/amazon/services/AmazonAdMessageBuilder";
 import { NumberFormatter } from "@/shared/utils/NumberFormatter";
 import { format } from "date-fns";
@@ -9,16 +8,10 @@ import { DiscordChannelService } from "@/modules/settings/services/DiscordChanne
 
 export class AmazonPriceDropDiscordService {
   private service;
-  private embedBuilder;
   private messageBuilder;
 
-  constructor(
-    service = new DiscordChannelService(),
-    embedBuilder = new AmazonAdEmbedBuilder(),
-    messageBuilder = new AmazonAdMessageBuilder()
-  ) {
+  constructor(service = new DiscordChannelService(), messageBuilder = new AmazonAdMessageBuilder()) {
     this.service = service;
-    this.embedBuilder = embedBuilder;
     this.messageBuilder = messageBuilder;
   }
 
@@ -33,14 +26,6 @@ export class AmazonPriceDropDiscordService {
       const flag = getFlag(countryHistory[0].country.code);
       return `${flag}${ICON_GAP}${this.getLines(countryHistory).join("\n")}`;
     });
-  }
-
-  buildEmbed(ad: AmazonAdSelectDto, countryPrices: ListingPrice[][]) {
-    const fields = countryPrices.map((countryHistory) => ({
-      name: countryHistory[0].country.name,
-      value: this.getLines(countryHistory).join("\n"),
-    }));
-    return this.embedBuilder.build(ad, fields);
   }
 
   // Oldest first, the newest price linked.

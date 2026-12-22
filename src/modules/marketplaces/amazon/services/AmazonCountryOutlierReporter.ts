@@ -32,9 +32,9 @@ export class AmazonCountryOutlierReporter
       value: price.value.toNumber(),
       currency: "PLN",
     }));
-    const alert = this.discordService.buildEmbed(ad, prices, difference);
+    const countries = this.discordService.getCountries(prices, difference);
     await this.log(ad, prices, channelId);
-    this.dealCheckService.check(ad, dealPrices, alert, channelId);
+    this.dealCheckService.check(ad, dealPrices, countries, channelId);
   }
 
   getReportedPrice(ad: AmazonAdSelectDto, price: ListingPrice) {

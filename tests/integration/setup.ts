@@ -7,9 +7,14 @@ import { ActivityCounter } from "@/modules/monitoring/services/ActivityCounter";
 import { SettingCache } from "@/modules/settings/services/SettingCache";
 import { seedDiscordChannels, seedSettings } from "../support/integration/seed";
 
-vi.mock("discord.js", async () => {
+// The enums the message builders use stay real; only the webhook client is replaced.
+vi.mock("discord.js", async (importOriginal) => {
   const { discordInbox } = await import("../support/integration/discordInbox");
+  const { ButtonStyle, ComponentType, MessageFlags } = await importOriginal<typeof import("discord.js")>();
   return {
+    ButtonStyle,
+    ComponentType,
+    MessageFlags,
     WebhookClient: class {
       private url: string;
       constructor(options: { url: string }) {

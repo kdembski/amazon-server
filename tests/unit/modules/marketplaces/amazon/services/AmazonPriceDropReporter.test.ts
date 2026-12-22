@@ -20,7 +20,7 @@ const setup = () => {
 };
 
 describe("AmazonPriceDropReporter.checkDeal", () => {
-  it("logs the event and passes the newest price of each country and the alert embed to the deal check without sending", async () => {
+  it("logs the event and passes the newest price of each country and the country texts to the deal check without sending", async () => {
     const { reporter, log, discord, dealCheck } = setup();
     const ad = buildAd({ asin: "B000TEST01", name: "Bosch drill" });
     const de = { name: "Niemcy", code: "de", currencyCode: "EUR" };
@@ -33,11 +33,11 @@ describe("AmazonPriceDropReporter.checkDeal", () => {
 
     await reporter.checkDeal(ad, countryPrices, 9);
 
-    expect(discord.buildEmbed).toHaveBeenCalledWith(ad, countryPrices);
+    expect(discord.getCountries).toHaveBeenCalledWith(countryPrices);
     expect(dealCheck.check).toHaveBeenCalledWith(
       ad,
       [{ value: 10, currency: "EUR" }],
-      { title: "alert" },
+      ["countries"],
       9
     );
     expect(log.create).toHaveBeenCalledWith({

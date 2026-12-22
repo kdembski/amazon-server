@@ -1,4 +1,3 @@
-import { APIEmbed } from "discord.js";
 import { AmazonDetailsOutput } from "@/modules/on-demand/types/on-demand-output";
 import { SearchOffer } from "@/modules/on-demand/types/search-offer";
 import { ClaudeCliRun } from "@/shared/claude/ClaudeCliService";
@@ -76,7 +75,8 @@ export interface DealCheckAnswer extends DealCheckOutput {
   commission: number;
 }
 
+// countries: the country texts of the alert the deal check was asked for
 export interface DealCheckWaiter {
-  alert: APIEmbed;
+  countries: string[];
   channelId: number;
 }

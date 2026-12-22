@@ -1,5 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { AmazonDealCheckCalculator } from "@/modules/marketplaces/amazon/services/AmazonDealCheckCalculator";
+import { AmazonAdMessageBuilder } from "@/modules/marketplaces/amazon/services/AmazonAdMessageBuilder";
+import { AmazonDealCheckMessageBuilder } from "@/modules/marketplaces/amazon/services/AmazonDealCheckMessageBuilder";
 import { AmazonDealCheckService } from "@/modules/marketplaces/amazon/services/AmazonDealCheckService";
 import { SettingKey, Settings } from "@/modules/settings/types/settings";
 import { ConcurrencyQueue } from "@/shared/utils/ConcurrencyQueue";
@@ -40,7 +42,8 @@ const offers = [
 ];
 const sources = { details: null, offers: [...offers, { name: "Etui Bosch", price: 19, site: "Allegro" }] };
 const ad = buildAd({ asin: "B000TEST01", name: "Bosch drill" });
-const alert = { title: "Bosch drill" };
+const alert = ["countries"];
+const plain = (countries = alert) => new AmazonAdMessageBuilder().build(ad, { countries });
 const prices = [
   { value: 89.4, currency: "PLN" },
   { value: 200, currency: "PLN" },
@@ -48,6 +51,7 @@ const prices = [
 const output = (overrides: object = {}) => ({
   queries: ["bosch gsr 12v-15"],
   quantity: 1,
+  unit: "szt.",
   estimate: [289],
   reasoning: "Cena z Allegro zgodna z szacunkiem.",
   ...overrides,
@@ -66,22 +70,9 @@ describe("AmazonDealCheckService", () => {
       marketplace: "amazon",
       data: { asin: "B000TEST01", name: "Bosch drill", ...output(), ...computed, offers, usage, sources },
     });
-    expect(discord.send).toHaveBeenCalledWith(
-      5,
-      {
-        embeds: [
-          {
-            author: { name: "✅ KUPUJ" },
-            title: "Bosch drill",
-            description:
-              "[Google](https://www.google.com/search?q=bosch+gsr+12v-15)\u2002\u2009" +
-              "[Allegro](https://allegro.pl/listing?string=bosch+gsr+12v-15&order=p)",
-            fields: [{ name: "Wycena: 289.00 zł", value: "-# [289.00 zł](https://c.test/1), 289.00 zł\\*" }],
-          },
-        ],
-      },
-      { asin: "B000TEST01" }
-    );
+    const answer = { ...output(), ...computed };
+    const message = new AmazonDealCheckMessageBuilder().build(ad, alert, answer as never, { output: output(), offers, usage, sources } as never);
+    expect(discord.send).toHaveBeenCalledWith(5, message, { asin: "B000TEST01" });
   });
 
   it("logs the answer and sends nothing when the verdict is NIE", async () => {
@@ -104,7 +95,7 @@ describe("AmazonDealCheckService", () => {
 
     expect(run).not.toHaveBeenCalled();
     expect(log.create).not.toHaveBeenCalled();
-    expect(discord.send).toHaveBeenCalledWith(5, { embeds: [alert] }, { asin: "B000TEST01" });
+    expect(discord.send).toHaveBeenCalledWith(5, plain(), { asin: "B000TEST01" });
   });
 
   it("sends the alert alone and logs nothing when the analysis has no answer", async () => {
@@ -115,7 +106,7 @@ describe("AmazonDealCheckService", () => {
 
     expect(run).toHaveBeenCalledWith(ad);
     expect(log.create).not.toHaveBeenCalled();
-    expect(discord.send).toHaveBeenCalledWith(5, { embeds: [alert] }, { asin: "B000TEST01" });
+    expect(discord.send).toHaveBeenCalledWith(5, plain(), { asin: "B000TEST01" });
   });
 
   it("logs an error and sends the alert alone when the analysis fails", async () => {
@@ -125,7 +116,7 @@ describe("AmazonDealCheckService", () => {
     service.check(ad, prices, alert, 5);
     await flush();
 
-    expect(discord.send).toHaveBeenCalledWith(5, { embeds: [alert] }, { asin: "B000TEST01" });
+    expect(discord.send).toHaveBeenCalledWith(5, plain(), { asin: "B000TEST01" });
     expect(log.create).not.toHaveBeenCalled();
     expect(logger.error).toHaveBeenCalledWith("AmazonDealCheckService", "Deal check of B000TEST01 failed", {
       asin: "B000TEST01",
@@ -135,7 +126,7 @@ describe("AmazonDealCheckService", () => {
 
   it("analyses an ad once and posts its alerts to every channel that asked meanwhile", async () => {
     const { service, run, log, discord, flush } = setup(output());
-    const other = { title: "Price drop" };
+    const other = ["other"];
 
     service.check(ad, prices, alert, 5);
     service.check(ad, prices, other, 9);
@@ -143,9 +134,10 @@ describe("AmazonDealCheckService", () => {
 
     expect(run).toHaveBeenCalledTimes(1);
     expect(log.create).toHaveBeenCalledTimes(1);
-    const sent = (title: string) => ({ embeds: [expect.objectContaining({ title, author: { name: "✅ KUPUJ" } })] });
-    expect(discord.send).toHaveBeenNthCalledWith(1, 5, sent("Bosch drill"), { asin: "B000TEST01" });
-    expect(discord.send).toHaveBeenNthCalledWith(2, 9, sent("Price drop"), { asin: "B000TEST01" });
+    const sent = (countries: string[]) => JSON.stringify(discord.send.mock.calls.find(([, message]) => JSON.stringify(message).includes(countries[0]))?.[1]);
+    expect(discord.send.mock.calls.map(([channelId]) => channelId)).toEqual([5, 9]);
+    expect(sent(alert)).toContain("**KUPUJ**");
+    expect(sent(other)).toContain("**KUPUJ**");
   });
 
   it("analyses the ad again once the previous analysis has finished", async () => {

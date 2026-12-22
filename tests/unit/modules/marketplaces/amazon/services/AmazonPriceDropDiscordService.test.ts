@@ -96,14 +96,4 @@ describe("AmazonPriceDropDiscordService", () => {
       "**1.00 EUR** (12%)"
     );
   });
-
-
-  it("builds the embed the deal check extends, one field per country", () => {
-    const country = { name: "Germany", code: "de", currencyCode: "EUR" };
-    const prices = [buildListingPrice({ value: 50, url: "u", country }), buildListingPrice({ value: 100, country })];
-
-    expect(build().buildEmbed(buildAd(), [prices]).fields).toEqual([
-      { name: "Germany", value: build().getCountries([prices])[0].replace("<:flag_de:1584841945480433735> \u2009", "") },
-    ]);
-  });
 });

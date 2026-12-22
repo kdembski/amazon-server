@@ -1,4 +1,5 @@
 import { beforeAll, describe, expect, it, vi } from "vitest";
+import { MessageFlags } from "discord.js";
 import request from "supertest";
 import type { Express } from "express";
 import { FIXED_DATE } from "../../support/factories";
@@ -67,7 +68,7 @@ describe("GET /amazon/ads/scrap", () => {
 });
 
 describe("PUT /amazon/ads/:id", () => {
-  it("stores prices, counts ad_scraped and posts a price drop embed to Discord", async () => {
+  it("stores prices, counts ad_scraped and posts a price drop message to Discord", async () => {
     const ad = await seedAd();
     const { countryId } = await seedAmazonCountry();
     await seedPrice({ adId: ad.id, countryId, value: 100, createdAt: new Date(Date.now() - 3_600_000) });
@@ -83,9 +84,9 @@ describe("PUT /amazon/ads/:id", () => {
       expect(messagesSentToToken(discordChannelToken(7))).toHaveLength(1)
     );
     expect(await prisma.businessLog.count({ where: { type: "price_drop_sent" } })).toBe(1);
-    expect(messagesSentToToken(discordChannelToken(7))[0].options).toMatchObject({
-      embeds: [{ title: ad.name, description: ad.asin }],
-    });
+    const { options } = messagesSentToToken(discordChannelToken(7))[0];
+    expect(options).toMatchObject({ flags: MessageFlags.IsComponentsV2, withComponents: true });
+    expect(JSON.stringify(options)).toContain(JSON.stringify(`### ${ad.name}\n-# ${ad.asin}`));
   });
 });
 

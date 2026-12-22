@@ -43,14 +43,4 @@ describe("AmazonCountryOutlierDiscordService", () => {
     const message = new AmazonAdMessageBuilder().build(ad, { countries: service.getCountries(prices, -20) });
     expect(discord.send).toHaveBeenCalledWith(3, message, { asin: "B0X" });
   });
-
-  it("builds the embed the deal check extends, one field per country", () => {
-    const service = new AmazonCountryOutlierDiscordService(fakeDiscordChannelService().service);
-    const prices = [buildListingPrice({ value: 60, url: "de" }), buildListingPrice({ value: 100, url: "pl" })];
-
-    const values = service.buildEmbed(buildAd(), prices, -40).fields.map(({ value }) => value);
-
-    expect(values).toEqual(["[60.00 PLN](de) *(-40%)*", "[100.00 PLN](pl)"]);
-    expect(service.buildEmbed(buildAd(), prices).fields[0].value).toBe("[60.00 PLN](de)");
-  });
 });

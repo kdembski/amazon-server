@@ -1,8 +1,8 @@
 import { Prisma } from "@prisma/client";
-import { APIEmbed } from "discord.js";
 import { AmazonAdSelectDto } from "@/modules/marketplaces/amazon/dtos/AmazonAdDtos";
 import { AmazonDealCheckCalculator } from "@/modules/marketplaces/amazon/services/AmazonDealCheckCalculator";
-import { AmazonDealCheckEmbedBuilder } from "@/modules/marketplaces/amazon/services/AmazonDealCheckEmbedBuilder";
+import { AmazonAdMessageBuilder } from "@/modules/marketplaces/amazon/services/AmazonAdMessageBuilder";
+import { AmazonDealCheckMessageBuilder } from "@/modules/marketplaces/amazon/services/AmazonDealCheckMessageBuilder";
 import { AmazonDealCheckAnalyzer } from "@/modules/marketplaces/amazon/services/AmazonDealCheckAnalyzer";
 import {
   DealCheckAnalysis,
@@ -32,7 +32,8 @@ export class AmazonDealCheckService {
   private queue;
   private settings;
   private calculator;
-  private embedBuilder;
+  private messageBuilder;
+  private adBuilder;
 
   constructor(
     analyzer = new AmazonDealCheckAnalyzer(),
@@ -42,7 +43,8 @@ export class AmazonDealCheckService {
     queue = new ConcurrencyQueue(1),
     settings = new SettingService(),
     calculator = new AmazonDealCheckCalculator(),
-    embedBuilder = new AmazonDealCheckEmbedBuilder()
+    messageBuilder = new AmazonDealCheckMessageBuilder(),
+    adBuilder = new AmazonAdMessageBuilder()
   ) {
     this.analyzer = analyzer;
     this.discord = discord;
@@ -51,7 +53,8 @@ export class AmazonDealCheckService {
     this.queue = queue;
     this.settings = settings;
     this.calculator = calculator;
-    this.embedBuilder = embedBuilder;
+    this.messageBuilder = messageBuilder;
+    this.adBuilder = adBuilder;
   }
 
   public static getInstance(): AmazonDealCheckService {
@@ -62,14 +65,14 @@ export class AmazonDealCheckService {
     return AmazonDealCheckService.instance;
   }
 
-  check(ad: AmazonAdSelectDto, prices: DealCheckPrice[], alert: APIEmbed, channelId: number) {
+  check(ad: AmazonAdSelectDto, prices: DealCheckPrice[], countries: string[], channelId: number) {
     const waiters = this.waiters.get(ad.asin);
     if (waiters) {
-      waiters.push({ alert, channelId });
+      waiters.push({ countries, channelId });
       return;
     }
 
-    this.waiters.set(ad.asin, [{ alert, channelId }]);
+    this.waiters.set(ad.asin, [{ countries, channelId }]);
     this.queue.add(() => this.run(ad, prices));
   }
 
@@ -79,8 +82,8 @@ export class AmazonDealCheckService {
     this.waiters.delete(ad.asin);
     if (result) await this.logDone(ad, result.answer, result.analysis);
     if (result?.answer.verdict === "NIE") return;
-    for (const { alert, channelId } of waiters) {
-      await this.post(ad, alert, channelId, result);
+    for (const { countries, channelId } of waiters) {
+      await this.post(ad, countries, channelId, result);
     }
   }
 
@@ -122,11 +125,13 @@ export class AmazonDealCheckService {
   }
 
   // Without an answer the rule still caught the listing, so the channel gets the alert alone.
-  private async post(ad: AmazonAdSelectDto, alert: APIEmbed, channelId: number, result?: DealCheckResult) {
+  private async post(ad: AmazonAdSelectDto, countries: string[], channelId: number, result?: DealCheckResult) {
     const context = { asin: ad.asin };
     try {
-      const embeds = [result ? this.embedBuilder.build(alert, result.answer, result.analysis.offers) : alert];
-      await this.discord.send(channelId, { embeds }, context);
+      const message = result
+        ? this.messageBuilder.build(ad, countries, result.answer, result.analysis)
+        : this.adBuilder.build(ad, { countries });
+      await this.discord.send(channelId, message, context);
     } catch (error) {
       this.logger.error("AmazonDealCheckService", `Posting the deal check of ${ad.asin} failed`, {
         ...context,
