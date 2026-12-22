@@ -8,8 +8,8 @@ import { fakeDiscordChannelService } from "../../../../../support/fakes";
 const build = (channel = fakeDiscordChannelService()) => new AmazonPriceDropDiscordService(channel.service);
 
 describe("AmazonPriceDropDiscordService", () => {
-  it("renders price history oldest-first with the flag and a link on the newest price", () => {
-    const country = { name: "Germany", code: "de", currencyCode: "EUR" };
+  it("renders the flag and country name, then the price history oldest-first with a link on the newest price", () => {
+    const country = { name: "🇩🇪 Niemcy", code: "de", currencyCode: "EUR" };
     const newest = buildListingPrice({
       value: 50,
       url: "https://www.amazon.de/dp/B0X",
@@ -22,8 +22,9 @@ describe("AmazonPriceDropDiscordService", () => {
     const olderDate = format(older.createdAt, "d MMM HH:mm");
     expect(build().getCountries([[newest, older]])).toEqual([
       [
-        `<:flag_de:1584841945480433735> \u2009${olderDate} – **100.00 EUR**`,
-        `${newestDate} – [**50.00 EUR** (-50%)](https://www.amazon.de/dp/B0X)`,
+        "<:flag_de:1584841945480433735> \u2009Niemcy",
+        `${olderDate} – **100.00 EUR**`,
+        `${newestDate} – [**50.00 EUR**](https://www.amazon.de/dp/B0X) (-50%)`,
       ].join("\n"),
     ]);
   });
@@ -59,7 +60,7 @@ describe("AmazonPriceDropDiscordService", () => {
   });
 
   it("renders only price changes, dated when each price first appeared", () => {
-    const country = { name: "Germany", code: "de", currencyCode: "EUR" };
+    const country = { name: "Niemcy", code: "de", currencyCode: "EUR" };
     const at = (hour: number) => new Date(2026, 0, 1, hour);
     const history = [
       [50, 14],
@@ -79,10 +80,11 @@ describe("AmazonPriceDropDiscordService", () => {
     const date = (hour: number) => format(at(hour), "d MMM HH:mm");
     expect(build().getCountries([history])[0]).toBe(
       [
-        `<:flag_de:1584841945480433735> \u2009${date(8)} – **100.00 EUR**`,
+        "<:flag_de:1584841945480433735> \u2009Niemcy",
+        `${date(8)} – **100.00 EUR**`,
         `${date(9)} – **80.00 EUR** (-20%)`,
         `${date(10)} – **100.00 EUR** (25%)`,
-        `${date(14)} – [**50.00 EUR** (-50%)](https://www.amazon.de/dp/B0X)`,
+        `${date(14)} – [**50.00 EUR**](https://www.amazon.de/dp/B0X) (-50%)`,
       ].join("\n")
     );
   });

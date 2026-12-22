@@ -20,11 +20,13 @@ export class AmazonPriceDropDiscordService {
     await this.service.send(channelId, message, { asin: ad.asin });
   }
 
-  // One text per country, its flag before the first line.
+  // One text per country: its flag and name, then the prices.
   getCountries(countryPrices: ListingPrice[][]) {
     return countryPrices.map((countryHistory) => {
-      const flag = getFlag(countryHistory[0].country.code);
-      return `${flag}${ICON_GAP}${this.getLines(countryHistory).join("\n")}`;
+      const { code, name } = countryHistory[0].country;
+      // Country names start with their Unicode flag, replaced by the server emoji.
+      const label = name.replace(/^[\u{1F1E6}-\u{1F1FF}]{2}\s*/u, "");
+      return [`${getFlag(code)}${ICON_GAP}${label}`, ...this.getLines(countryHistory)].join("\n");
     });
   }
 
@@ -37,8 +39,8 @@ export class AmazonPriceDropDiscordService {
         const date = format(price.createdAt, "d MMM HH:mm");
         const value = price.value.toNumber();
         const withCurrency = this.getValueWithCurrency(value, currencyCode);
-        const text = this.getFullText(withCurrency, this.getDifference(value, prices, i));
-        return i === 0 ? `${date} – [${text}](${price.url})` : `${date} – ${text}`;
+        const linked = i === 0 ? `[${withCurrency}](${price.url})` : withCurrency;
+        return `${date} – ${this.getFullText(linked, this.getDifference(value, prices, i))}`;
       })
       .reverse();
   }
