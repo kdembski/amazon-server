@@ -10,8 +10,8 @@ const analysis = (estimate: number[], offers: object[] = [], { quantity = 1, use
     sources: { details: used ? { used } : null, offers: [] },
   } as never;
 };
-const offer = (price: number, quantity: number, match = 5, credibility = 5) => {
-  return { name: "Bosch", price, quantity, match, credibility, site: "Ceneo" };
+const offer = (price: number, quantity: number, match = 5, quality = 5) => {
+  return { name: "Bosch", price, quantity, match, quality, site: "Ceneo" };
 };
 
 describe("AmazonDealCheckCalculator", () => {

@@ -8,14 +8,14 @@ import {
   DealCheckVerdict,
 } from "@/modules/marketplaces/amazon/types/deal-check";
 
-// The weight of the estimate in the sale price, half of an offer rated 5 for match and credibility.
+// The weight of the estimate in the sale price, half of an offer rated 5 for match and quality.
 const ESTIMATE_WEIGHT = 0.5;
 const USED_DISCOUNT_PERCENT = 50;
 // Below 1, so each further piece is worth less than the previous one.
 const QUANTITY_EXPONENT = 0.9;
 // The most an offer's price against the offers' mean can multiply or divide its weight.
 const PRICE_RATIO_LIMIT = 2;
-// The power of the price factor for an offer rated 5 for match and credibility, so the cheapest such offer prevails.
+// The power of the price factor for an offer rated 5 for match and quality, so the cheapest such offer prevails.
 const PRICE_EXPONENT = 4;
 
 const round = (value: number, digits: number) => Number(value.toFixed(digits));
@@ -58,8 +58,8 @@ export class AmazonDealCheckCalculator {
     const prices = offers.map((offer) => {
       const value = offer.price * (quantity / offer.quantity) ** QUANTITY_EXPONENT;
       const match = (offer.match - 1) / 4;
-      const credibility = (offer.credibility - 1) / 4;
-      return { value, rating: match * credibility, weight: match ** 2 * credibility };
+      const quality = (offer.quality - 1) / 4;
+      return { value, rating: match * quality, weight: match ** 2 * quality };
     });
     const weight = _.sumBy(prices, "weight");
     if (!weight) return { price: null, weight };

@@ -48,7 +48,13 @@ export class OnDemandResultValidator {
       typeof offer.name === "string" &&
       typeof offer.price === "number" &&
       (offer.url === undefined || typeof offer.url === "string") &&
-      (offer.image === undefined || typeof offer.image === "string")
+      (offer.image === undefined || typeof offer.image === "string") &&
+      (offer.rating === undefined ||
+        (this.isRecord(offer.rating) &&
+          typeof offer.rating.average === "number" &&
+          typeof offer.rating.count === "number")) &&
+      (offer.recentlyBought === undefined || typeof offer.recentlyBought === "number") &&
+      (offer.offerCount === undefined || typeof offer.offerCount === "number")
     );
   }
 

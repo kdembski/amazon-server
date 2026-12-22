@@ -23,12 +23,12 @@ export interface DealCheckFilterOutput {
 }
 
 // An offer the valuation stage kept: its 1-based number, its quantity in the unit of the product's quantity and two
-// ratings from 1 to 5: how surely it is the Amazon product and how likely the product sells at its price.
+// ratings from 1 to 5: how surely it is the Amazon product and the quality of the offer regardless of its price.
 export interface DealCheckValuationOffer {
   offer: number;
   quantity: number;
   match: number;
-  credibility: number;
+  quality: number;
 }
 
 export type DealCheckUnit = "szt." | "g" | "ml";

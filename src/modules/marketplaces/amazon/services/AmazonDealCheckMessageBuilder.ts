@@ -19,7 +19,7 @@ const MAX_OFFERS = 3;
 const PREFERRED_SITES = ["allegro", "ceneo", "skąpiec"];
 // Discord rejects a message whose texts exceed 4000 characters.
 const MAX_TEXT_LENGTH = 4000;
-const OFFERS_LEGEND = "-# Serwis / Cena / Ilość / Zgodność / Wiarygodność";
+const OFFERS_LEGEND = "-# Serwis / Cena / Ilość / Zgodność / Jakość";
 
 const money = (value: number) => `${value.toFixed(2)} PLN`;
 
@@ -69,10 +69,10 @@ export class AmazonDealCheckMessageBuilder {
   // The first `links` offers keep their links.
   private getOffers(offers: DealCheckValuedOffer[], { unit }: DealCheckAnswer, links: number) {
     if (!offers.length) return null;
-    const lines = offers.map(({ site, price, url, quantity, match, credibility }, i) => {
+    const lines = offers.map(({ site, price, url, quantity, match, quality }, i) => {
       const label = `${getSiteIcon(site) ?? site}${ICON_GAP}${money(price)}`;
       const priced = url && i < links ? `[${label}](${url})` : label;
-      return `${priced}\u2002${quantity} ${unit}\u2002${match}/5\u2002${credibility}/5`;
+      return `${priced}\u2002${quantity} ${unit}\u2002${match}/5\u2002${quality}/5`;
     });
     return [OFFERS_LEGEND, ...lines].join("\n");
   }

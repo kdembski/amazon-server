@@ -49,6 +49,11 @@ describe("OnDemandResultValidator", () => {
     ];
     const search = [
       { id: "r2", status: "ok", output: { offers: [offer, { name: "b", price: 1, image: "https://a.allegroimg.com/s360/1" }] } },
+      {
+        id: "r5",
+        status: "ok",
+        output: { offers: [{ ...offer, rating: { average: 4.9, count: 11 }, recentlyBought: 20, offerCount: 7 }] },
+      },
       { id: "r3", status: "ok", output: { offers: [] } },
     ];
 
@@ -62,6 +67,11 @@ describe("OnDemandResultValidator", () => {
     ["search", { offers: [{ name: 1, price: 1 }] }],
     ["search", { offers: [{ name: "a", price: 1, image: 1 }] }],
     ["search", { offers: [null] }],
+    ["search", { offers: [{ ...offer, rating: 4.9 }] }],
+    ["search", { offers: [{ ...offer, rating: { average: "4.9", count: 11 } }] }],
+    ["search", { offers: [{ ...offer, rating: { average: 4.9 } }] }],
+    ["search", { offers: [{ ...offer, recentlyBought: "20" }] }],
+    ["search", { offers: [{ ...offer, offerCount: "7" }] }],
     ["search", null],
     ["details", { details: "Tytuł: x" }],
     ["details", { offers: [] }],

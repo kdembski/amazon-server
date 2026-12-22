@@ -29,7 +29,7 @@ const offer = (overrides: Partial<DealCheckValuedOffer> = {}): DealCheckValuedOf
   site: "Allegro",
   quantity: 1,
   match: 5,
-  credibility: 4,
+  quality: 4,
   ...overrides,
 });
 const details = { brand: "Witz", model: "Sport Case", quantity: 1, used: false } as AmazonDetailsOutput;
@@ -38,7 +38,7 @@ const analysis = (offers: DealCheckValuedOffer[] = [offer()], sourceDetails: Ama
 const adBuilder = new AmazonAdMessageBuilder();
 const build = (a = answer(), an = analysis()) => new AmazonDealCheckMessageBuilder().build(ad, countries, a, an);
 
-const offersSection = (...lines: string[]) => ["-# Serwis / Cena / Ilość / Zgodność / Wiarygodność", ...lines].join("\n");
+const offersSection = (...lines: string[]) => ["-# Serwis / Cena / Ilość / Zgodność / Jakość", ...lines].join("\n");
 
 describe("AmazonDealCheckMessageBuilder", () => {
   it("builds the ad message with the verdict, details, valuation, offers and search query", () => {
@@ -101,7 +101,7 @@ describe("AmazonDealCheckMessageBuilder", () => {
       offer({ price: 20, site: "Ceneo", url: undefined }),
       offer({ price: 50, site: "eBay", url: "https://ebay.test/1" }),
       offer({ price: 25, site: "Ceneo", url: "https://ceneo.test/2" }),
-      offer({ price: 30, site: "Skąpiec", url: "https://skapiec.test/1", quantity: 2, match: 3, credibility: 5 }),
+      offer({ price: 30, site: "Skąpiec", url: "https://skapiec.test/1", quantity: 2, match: 3, quality: 5 }),
     ];
 
     expect(JSON.stringify(build(answer(), analysis(offers)))).toContain(
