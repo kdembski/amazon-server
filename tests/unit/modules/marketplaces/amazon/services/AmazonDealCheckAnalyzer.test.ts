@@ -320,7 +320,7 @@ describe("AmazonDealCheckAnalyzer", () => {
   });
 
   it("returns the offers the valuation kept, each once, with the outputs, usages and every offer found", async () => {
-    const kept = [2, 2, 0, 7].map((offer) => ({ offer, quantity: 2, match: 4, quality: 3 }));
+    const kept = [2, 2, 0, 7].map((offer) => ({ offer, quantity: 2, match: 73, quality: 4 }));
     const { analyzer } = setup([productOutput(), filterOutput([1, 3, 4]), valuationOutput({ offers: kept })]);
 
     await expect(analyzer.getAnalysis(ad)).resolves.toEqual({
@@ -331,7 +331,7 @@ describe("AmazonDealCheckAnalyzer", () => {
         estimate: [320],
         reasoning: "Oferty zgodne z szacunkiem.",
       },
-      offers: [{ ...allegro[0], site: "Allegro", quantity: 2, match: 4, quality: 3 }],
+      offers: [{ ...allegro[0], site: "Allegro", quantity: 2, match: 3.5, quality: 0 }],
       usage: { product: { turns: 1 }, filter: { turns: 2 }, valuation: { turns: 3 } },
       sources: {
         details,
@@ -423,9 +423,9 @@ describe("AmazonDealCheckAnalyzer", () => {
     ["an offer without quantity", valuationOutput({ offers: [{ offer: 1 }] })],
     ["an offer quantity of 0", valuationOutput({ offers: [{ offer: 1, quantity: 0, match: 5, quality: 5 }] })],
     ["an offer without match", valuationOutput({ offers: [{ offer: 1, quantity: 1, quality: 5 }] })],
-    ["an offer match of 0", valuationOutput({ offers: [{ offer: 1, quantity: 1, match: 0, quality: 5 }] })],
-    ["an offer quality of 6", valuationOutput({ offers: [{ offer: 1, quantity: 1, match: 5, quality: 6 }] })],
-    ["an offer quality not an integer", valuationOutput({ offers: [{ offer: 1, quantity: 1, match: 5, quality: 2.5 }] })],
+    ["an offer match of -1", valuationOutput({ offers: [{ offer: 1, quantity: 1, match: -1, quality: 5 }] })],
+    ["an offer quality of 101", valuationOutput({ offers: [{ offer: 1, quantity: 1, match: 5, quality: 101 }] })],
+    ["an offer quality not an integer", valuationOutput({ offers: [{ offer: 1, quantity: 1, match: 5, quality: 50.5 }] })],
     ["no quantity", valuationOutput({ quantity: undefined })],
     ["a quantity not a number", valuationOutput({ quantity: "1" })],
     ["no unit", valuationOutput({ unit: undefined })],

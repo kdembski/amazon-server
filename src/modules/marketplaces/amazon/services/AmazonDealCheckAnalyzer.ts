@@ -122,7 +122,7 @@ export class AmazonDealCheckAnalyzer {
       output: { queries, ...valuationOutput },
       offers: _.uniqBy(kept, "offer").flatMap(({ offer, quantity, match, quality }) => {
         const found = candidates[offer - 1];
-        return found ? [{ ...found, quantity, match, quality }] : [];
+        return found ? [{ ...found, quantity, match: this.toRating(match), quality: this.toRating(quality) }] : [];
       }),
       usage: { product: product.usage, ...(filter && { filter: filter.usage }), valuation: valuation.usage },
       sources: { details, offers },
@@ -249,7 +249,12 @@ export class AmazonDealCheckAnalyzer {
   }
 
   private isRating(value: unknown) {
-    return typeof value === "number" && Number.isInteger(value) && value >= 1 && value <= 5;
+    return typeof value === "number" && Number.isInteger(value) && value >= 0 && value <= 100;
+  }
+
+  // A percentage as a rating from 0 to 5 rounded to halves
+  private toRating(percent: number) {
+    return Math.round(percent / 10) / 2;
   }
 
   private isArrayOf(value: unknown, type: "string" | "number") {

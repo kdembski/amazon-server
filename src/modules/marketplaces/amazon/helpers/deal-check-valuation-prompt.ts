@@ -32,14 +32,12 @@ ${DEAL_CHECK_PRODUCT_DEFINITIONS}
    parametrów i wszystkich zdjęć oferty; gdy żadne z nich jej nie pokazuje, przyjmij ilość produktu z Amazona. Na
    zdjęciach licz sztuki w zestawie, nie ujęcia, warianty kolorów ani rekwizyty. \`unit\`: jednostka tych ilości: \`szt.\`, \`g\` albo
    \`ml\`; \`szt.\`, gdy produkt nie ma ilości.
-3. **Oceny.** Dla każdej oferty z \`offers\` podaj dwie oceny od 1 do 5:
+3. **Oceny.** Dla każdej oferty z \`offers\` podaj dwie oceny w procentach, na ciągłej skali od 0 do 100:
    - \`match\`: pewność, że oferta to ten sam produkt co z Amazona, według nazwy, parametrów i wszystkich zdjęć oferty:
-     5 zgodny kod producenta albo wszystkie cechy i zdjęcie, 3 zgodna marka i typ bez kodu ani zdjęcia do
-     potwierdzenia, 1 prawie na pewno inny produkt.
+     0 zupełnie inny produkt, 100 jeden do jednego ten sam produkt.
    - \`quality\`: jakość oferty, bez względu na cenę. Weź pod uwagę ocenę i liczbę opinii, liczbę kupionych i liczbę
      ofert produktu (gdy ich brak, nie obniżaj za to oceny) oraz staranność ogłoszenia (konkretna nazwa, prawdziwe
-     zdjęcie produktu). 5 ocena od 4,5 z wieloma opiniami albo wielu kupujących, 3 brak opinii i sprzedaży albo
-     ogólnikowe ogłoszenie, 1 ocena poniżej 3,5.
+     zdjęcie produktu): 0 oferta zupełnie niewiarygodna, 100 oferta w pełni wiarygodna.
 4. **Szacunek.** \`estimate\`: zawsze oszacuj według zasad szacunku, za jaką cenę produkt realnie sprzeda się w Polsce:
    cena lub przedział.
 
@@ -76,8 +74,8 @@ export const AMAZON_DEAL_CHECK_VALUATION_SCHEMA = {
         properties: {
           offer: { type: "integer", description: "numer oferty" },
           quantity: { type: "number", description: "ilość w ofercie w jednostce quantity" },
-          match: { type: "integer", minimum: 1, maximum: 5, description: "zgodność z produktem z Amazona, 1-5" },
-          quality: { type: "integer", minimum: 1, maximum: 5, description: "jakość oferty, 1-5" },
+          match: { type: "integer", minimum: 0, maximum: 100, description: "zgodność z produktem z Amazona, 0-100" },
+          quality: { type: "integer", minimum: 0, maximum: 100, description: "jakość oferty, 0-100" },
         },
         required: ["offer", "quantity", "match", "quality"],
         additionalProperties: false,

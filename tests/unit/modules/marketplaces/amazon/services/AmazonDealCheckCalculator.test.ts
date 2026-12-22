@@ -78,13 +78,13 @@ describe("AmazonDealCheckCalculator", () => {
   });
 
   it("weights the offers by their ratings and moves the estimate towards them by the offers' weight", () => {
-    const offers = [offer(30, 1), offer(60, 1, 4, 3), offer(500, 1, 1, 5), offer(900, 1, 5, 1)];
+    const offers = [offer(30, 1), offer(60, 1, 4, 3), offer(500, 1, 0, 5), offer(900, 1, 5, 0)];
 
-    // Weights 1, 0.75² × 0.5 = 0.28125, 0, 0; mean 36.59; price factors (36.59 / 30)^4 = 2.2117,
-    // (36.59 / 60)^(4 × 0.75 × 0.5) = 0.4762; price (30 × 2.2117 + 60 × 0.1339) / 2.3456 = 31.71,
-    // sale (31.71 × 1.28125 + 0.5 × 60) / 1.78125 = 39.7
+    // Weights 1, 0.8² × 0.6 = 0.384, 0, 0; mean 38.32; price factors (38.32 / 30)^4 = 2.6631,
+    // (38.32 / 60)^(4 × 0.8 × 0.6) = 0.4229; price (30 × 2.6631 + 60 × 0.1624) / 2.8255 = 31.72,
+    // sale (31.72 × 1.384 + 0.5 × 60) / 1.884 = 39.2
     expect(calculator.getAnswer(analysis([50, 70], offers), 10, 10)).toEqual(
-      expect.objectContaining({ price: 31.71, sale: 39.7 })
+      expect.objectContaining({ price: 31.72, sale: 39.2 })
     );
   });
 
@@ -95,8 +95,8 @@ describe("AmazonDealCheckCalculator", () => {
     );
   });
 
-  it("leaves the price empty and takes the estimate when every offer has a rating of 1", () => {
-    expect(calculator.getAnswer(analysis([80], [offer(30, 1, 1, 5)]), 10, 10)).toEqual(
+  it("leaves the price empty and takes the estimate when every offer has a rating of 0", () => {
+    expect(calculator.getAnswer(analysis([80], [offer(30, 1, 0, 5)]), 10, 10)).toEqual(
       expect.objectContaining({ price: null, sale: 80 })
     );
   });
