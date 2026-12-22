@@ -17,14 +17,13 @@ const MAX_BUTTON_URL_LENGTH = 512;
 const ALLEGRO_URL = "https://allegro.pl/listing?string=";
 const ALLEGRO_SUFFIX = "&order=p";
 
-// The Discord Components V2 message of an alert about an ad; red in development
+// The Discord Components V2 message of an alert about an ad
 export class AmazonAdMessageBuilder {
   build(ad: AmazonAdSelectDto, message: AmazonAdMessage): WebhookMessageCreateOptions {
     const { body, footer } = this.getTexts(ad, message);
     const container: APIContainerComponent = {
       type: ComponentType.Container,
       components: [...body.map(text), gallery(ad.image), text(footer)],
-      ...(process.env.NODE_ENV === "development" && { accent_color: 0xe50000 }),
     };
     const components: APIMessageTopLevelComponent[] = [container];
     if (message.query) components.push(this.getSearchButtons(message.query));

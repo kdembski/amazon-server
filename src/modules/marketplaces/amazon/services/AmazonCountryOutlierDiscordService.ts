@@ -30,7 +30,7 @@ export class AmazonCountryOutlierDiscordService {
       const flag = getFlag(price.country.code);
       const value = `${NumberFormatter.round(price.value, 2)} zł`;
       if (i) return `${flag}${ICON_GAP}${value}`;
-      return `[${flag}${ICON_GAP}**${value}**](${price.url})${difference ? ` (${difference}%)` : ""}`;
+      return `${flag}${ICON_GAP}[**${value}**](${price.url})${difference ? ` (${difference}%)` : ""}`;
     });
     return [lines.join("\n")];
   }

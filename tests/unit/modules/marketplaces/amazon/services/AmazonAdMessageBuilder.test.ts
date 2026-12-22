@@ -1,15 +1,12 @@
 import { ComponentType, MessageFlags } from "discord.js";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 import { EMOJIS } from "@/modules/marketplaces/amazon/helpers/discord-emojis";
 import { AmazonAdMessageBuilder } from "@/modules/marketplaces/amazon/services/AmazonAdMessageBuilder";
 import { gallery, linkButton, text } from "@/shared/discord/helpers/message-components";
 import { buildAd } from "../../../../../support/factories";
 
 describe("AmazonAdMessageBuilder", () => {
-  afterEach(() => vi.unstubAllEnvs());
-
   it("shows the title with the ASIN, one text per country, the image and the category", () => {
-    vi.stubEnv("NODE_ENV", "production");
     const ad = buildAd();
 
     expect(new AmazonAdMessageBuilder().build(ad, { countries: ["a", "b"] })).toEqual({
@@ -51,14 +48,6 @@ describe("AmazonAdMessageBuilder", () => {
         text(`-# ${ad.category.name}`),
       ],
     });
-  });
-
-  it("colors the container red in development", () => {
-    vi.stubEnv("NODE_ENV", "development");
-
-    const message = new AmazonAdMessageBuilder().build(buildAd(), { countries: [] });
-
-    expect(message.components?.[0]).toMatchObject({ accent_color: 0xe50000 });
   });
 
   it("adds Google and Allegro search buttons under the container for a query", () => {
