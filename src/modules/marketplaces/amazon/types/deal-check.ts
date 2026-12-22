@@ -23,10 +23,13 @@ export interface DealCheckFilterOutput {
   offers: number[];
 }
 
-// An offer the valuation stage kept: its 1-based number and its quantity in the unit of the product's quantity.
+// An offer the valuation stage kept: its 1-based number, its quantity in the unit of the product's quantity and two
+// ratings from 1 to 5: how surely it is the Amazon product and how likely the product sells at its price.
 export interface DealCheckValuationOffer {
   offer: number;
   quantity: number;
+  match: number;
+  chance: number;
 }
 
 // The answer of the valuation stage of `claude -p`; quantity is the Amazon product's.
@@ -39,10 +42,8 @@ export interface DealCheckValuationOutput {
 
 export interface DealCheckOutput extends DealCheckProductOutput, Omit<DealCheckValuationOutput, "offers"> {}
 
-// An offer the valuation stage kept, with the quantity it gave.
-export interface DealCheckValuedOffer extends DealCheckOffer {
-  quantity: number;
-}
+// An offer the valuation stage kept, with the quantity and ratings it gave.
+export interface DealCheckValuedOffer extends DealCheckOffer, Omit<DealCheckValuationOffer, "offer"> {}
 
 export interface DealCheckAnalysis {
   output: DealCheckOutput;

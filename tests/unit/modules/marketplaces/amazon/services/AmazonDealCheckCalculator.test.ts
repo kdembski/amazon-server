@@ -10,7 +10,9 @@ const analysis = (estimate: number[], offers: object[] = [], { quantity = 1, use
     sources: { details: used ? { used } : null, offers: [] },
   } as never;
 };
-const offer = (price: number, quantity: number, site = "Ceneo") => ({ name: "Bosch", price, quantity, site });
+const offer = (price: number, quantity: number, match = 5, chance = 5) => {
+  return { name: "Bosch", price, quantity, match, chance, site: "Ceneo" };
+};
 
 describe("AmazonDealCheckCalculator", () => {
   const getPlnRates = vi.fn().mockResolvedValue([{ source: { code: "EUR" }, value: 4.25 }]);
@@ -75,12 +77,19 @@ describe("AmazonDealCheckCalculator", () => {
     });
   });
 
-  it("takes the median of the offers per the product's quantity and moves the estimate towards it", () => {
-    const offers = [offer(400, 2), offer(30, 1, "Allegro"), offer(40, 1)];
+  it("weights the offers by their ratings and moves the estimate towards them by the offers' weight", () => {
+    const offers = [offer(30, 1), offer(60, 1, 4, 3), offer(500, 1, 1, 5), offer(900, 1, 5, 1)];
 
-    // The median of 200, 30 and 40 is 40; (3 × 40 + 60) / 4 = 45
+    // Weights 1, 0.75² × 0.5 = 0.28125, 0, 0; price (30 + 60 × 0.28125) / 1.28125 = 36.59,
+    // sale (46.875 + 0.5 × 60) / 1.78125 = 43.16
     expect(calculator.getAnswer(analysis([50, 70], offers), 10, 10)).toEqual(
-      expect.objectContaining({ price: 40, sale: 45 })
+      expect.objectContaining({ price: 36.59, sale: 43.16 })
+    );
+  });
+
+  it("leaves the price empty and takes the estimate when every offer has a rating of 1", () => {
+    expect(calculator.getAnswer(analysis([80], [offer(30, 1, 1, 5)]), 10, 10)).toEqual(
+      expect.objectContaining({ price: null, sale: 80 })
     );
   });
 

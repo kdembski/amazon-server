@@ -3,8 +3,8 @@ import { DEAL_CHECK_PRODUCT_DEFINITIONS } from "@/modules/marketplaces/amazon/he
 // The valuation stage of the deal check: `claude -p` without tools prices the product from the offers the server found.
 export const AMAZON_DEAL_CHECK_VALUATION_PROMPT = `# Deal check: wycena
 
-Odpowiadaj po polsku. Wybierz wszystkie oferty tego samego produktu, ustal ilości i oszacuj cenę sprzedaży produktu w
-Polsce.
+Odpowiadaj po polsku. Wybierz wszystkie oferty tego samego produktu, ustal ilości, oceń oferty i oszacuj cenę sprzedaży
+produktu w Polsce.
 
 ## Wejście
 
@@ -30,7 +30,13 @@ ${DEAL_CHECK_PRODUCT_DEFINITIONS}
    produkt nie ma ilości. Dla każdej oferty z \`offers\` podaj jej ilość w tej samej jednostce (sztuki, g, ml) z nazwy, a
    gdy jej tam brak, ze zdjęcia; gdy zdjęcie też jej nie pokazuje, przyjmij ilość produktu z Amazona. Na zdjęciu licz
    sztuki w zestawie, nie ujęcia, warianty kolorów ani rekwizyty.
-3. **Szacunek.** \`estimate\`: zawsze oszacuj według zasad szacunku, za jaką cenę produkt realnie sprzeda się w Polsce:
+3. **Oceny.** Dla każdej oferty z \`offers\` podaj dwie oceny od 1 do 5:
+   - \`match\`: pewność, że oferta to ten sam produkt co z Amazona: 5 zgodny kod producenta albo wszystkie cechy i
+     zdjęcie, 3 zgodna marka i typ bez kodu ani zdjęcia do potwierdzenia, 1 prawie na pewno inny produkt.
+   - \`chance\`: szansa, że produkt realnie sprzeda się w Polsce w cenie tej oferty przeliczonej na ilość
+     \`quantity\`: 5 cena typowa lub niższa od innych ofert i wiedzy o rynku, 3 cena wyraźnie wyższa od typowej, 1 cena
+     skrajnie odstająca lub nierealna.
+4. **Szacunek.** \`estimate\`: zawsze oszacuj według zasad szacunku, za jaką cenę produkt realnie sprzeda się w Polsce:
    cena lub przedział.
 
 ## Zasady szacunku
@@ -52,8 +58,8 @@ ${DEAL_CHECK_PRODUCT_DEFINITIONS}
 
 ## Odpowiedź
 
-Według schematu; liczby bez dopisków poza \`reasoning\`. \`reasoning\`: 2-4 zdania o ofertach z wejścia, ich ilościach i
-podstawie szacunku; przy \`[0]\` podaj powód.
+Według schematu; liczby bez dopisków poza \`reasoning\`. \`reasoning\`: 2-4 zdania o ofertach z wejścia, ich ilościach,
+ocenach i podstawie szacunku; przy \`[0]\` podaj powód.
 `;
 
 // The answer the valuation stage asks `claude -p` for (--json-schema).
@@ -67,8 +73,10 @@ export const AMAZON_DEAL_CHECK_VALUATION_SCHEMA = {
         properties: {
           offer: { type: "integer", description: "numer oferty" },
           quantity: { type: "number", description: "ilość w ofercie w jednostce quantity" },
+          match: { type: "integer", minimum: 1, maximum: 5, description: "zgodność z produktem z Amazona, 1-5" },
+          chance: { type: "integer", minimum: 1, maximum: 5, description: "szansa sprzedaży w cenie oferty, 1-5" },
         },
-        required: ["offer", "quantity"],
+        required: ["offer", "quantity", "match", "chance"],
         additionalProperties: false,
       },
       description: "wszystkie oferty tego samego produktu bez powtórzeń; [] gdy żadna",
