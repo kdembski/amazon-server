@@ -53,7 +53,7 @@ export class AmazonAdMessageBuilder {
       type: ComponentType.ActionRow,
       components: [
         linkButton("Szukaj", EMOJIS.google, `https://www.google.com/search?q=${words}`),
-        linkButton("Szukaj", EMOJIS.allegro, `${ALLEGRO_URL}${words}${ALLEGRO_SUFFIX}`),
+        linkButton("Szukaj", EMOJIS.allegroLogo, `${ALLEGRO_URL}${words}${ALLEGRO_SUFFIX}`),
       ],
     };
   }
