@@ -48,8 +48,8 @@ describe("AmazonDealCheckMessageBuilder", () => {
         details: ["B0FVXQYZLM", "Witz", "Sport Case", "1 szt."],
         countries,
         sections: [
-          "Wycena: 65.35 zł\nSzacunek AI: 30.00 – 70.00 zł",
-          offersSection("[<:allegro:1584865629779923035> \u200970.16 zł](https://allegro.pl/oferta/1) (1 szt.)\u20025/5\u20024/5"),
+          "Wycena: 65.35 PLN\nSzacunek AI: 30.00 – 70.00 PLN",
+          offersSection("[<:allegro:1584865629779923035> \u200970.16 PLN](https://allegro.pl/oferta/1) (1 szt.)\u20025/5\u20024/5"),
         ],
         query: "witz sport case",
       })
@@ -75,7 +75,7 @@ describe("AmazonDealCheckMessageBuilder", () => {
         header: "<:check:1584846573450432554>\u2002**KUPUJ**",
         details: ["B0FVXQYZLM", "Witz", "Sport Case", "1 szt."],
         countries,
-        sections: ["Szacunek AI: 40.00 zł"],
+        sections: ["Szacunek AI: 40.00 PLN"],
         query: "witz sport case",
       })
     );
@@ -106,9 +106,9 @@ describe("AmazonDealCheckMessageBuilder", () => {
     expect(JSON.stringify(build(answer(), analysis(offers)))).toContain(
       JSON.stringify(
         offersSection(
-          "<:ceneo:1584865632405430286> \u200920.00 zł (1 szt.)\u20025/5\u20024/5",
-          "[<:skapiec:1584865636260126921> \u200930.00 zł](https://skapiec.test/1) (2 szt.)\u20023/5\u20025/5",
-          "[eBay \u200950.00 zł](https://ebay.test/1) (1 szt.)\u20025/5\u20024/5"
+          "<:ceneo:1584865632405430286> \u200920.00 PLN (1 szt.)\u20025/5\u20024/5",
+          "[<:skapiec:1584865636260126921> \u200930.00 PLN](https://skapiec.test/1) (2 szt.)\u20023/5\u20025/5",
+          "[eBay \u200950.00 PLN](https://ebay.test/1) (1 szt.)\u20025/5\u20024/5"
         )
       )
     );

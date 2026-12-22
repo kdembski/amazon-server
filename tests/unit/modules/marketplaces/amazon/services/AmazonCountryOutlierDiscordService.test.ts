@@ -17,9 +17,9 @@ describe("AmazonCountryOutlierDiscordService", () => {
 
     expect(service.getCountries(prices, -14)).toEqual([
       [
-        "<:flag_pl:1584841943030960230> \u2009[**5.20 zł**](https://www.amazon.pl/dp/B0X) (-14%)",
-        "<:flag_be:1584841958680166410> \u200927.87 zł",
-        "🇹🇷 \u200932.44 zł",
+        "<:flag_pl:1584841943030960230> \u2009[**5.20 PLN**](https://www.amazon.pl/dp/B0X) (-14%)",
+        "<:flag_be:1584841958680166410> \u200927.87 PLN",
+        "🇹🇷 \u200932.44 PLN",
       ].join("\n"),
     ]);
   });
@@ -28,7 +28,7 @@ describe("AmazonCountryOutlierDiscordService", () => {
     const service = new AmazonCountryOutlierDiscordService(fakeDiscordChannelService().service);
     const prices = [buildListingPrice({ value: 10, url: "u", country: country("pl") })];
 
-    expect(service.getCountries(prices)).toEqual(["<:flag_pl:1584841943030960230> \u2009[**10.00 zł**](u)"]);
+    expect(service.getCountries(prices)).toEqual(["<:flag_pl:1584841943030960230> \u2009[**10.00 PLN**](u)"]);
     expect(service.getCountries(prices, 0)).toEqual(service.getCountries(prices));
   });
 

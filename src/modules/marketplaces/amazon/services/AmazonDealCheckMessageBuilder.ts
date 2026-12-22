@@ -20,7 +20,7 @@ const MAX_OFFERS = 3;
 const MAX_TEXT_LENGTH = 4000;
 const OFFERS_LEGEND = "-# Serwis / Cena / Ilość / Zgodność / Wiarygodność";
 
-const money = (value: number) => `${value.toFixed(2)} zł`;
+const money = (value: number) => `${value.toFixed(2)} PLN`;
 
 // The ad message of a deal check: verdict, product details, valuation and the offers it priced from.
 export class AmazonDealCheckMessageBuilder {
