@@ -273,6 +273,39 @@ describe("AmazonDealCheckAnalyzer", () => {
     ]);
   });
 
+  it("sends the offer parameters and every offer image to the valuation stage", async () => {
+    const found = {
+      name: "P",
+      price: 1,
+      image: "https://img/1",
+      additionalImages: ["https://img/2", "https://img/3"],
+      parameters: [
+        { name: "Liczba sztuk", values: ["2"] },
+        { name: "Kolor", values: ["czarny", "biały"] },
+      ],
+    };
+    const { analyzer, run } = setup([productOutput(), filterOutput([1]), valuationOutput()], {
+      ...noOffers,
+      ceneo: { offers: [found] },
+    });
+
+    await analyzer.getAnalysis(ad);
+
+    expect(run.mock.calls[2][0].slice(product().length)).toEqual([
+      '<oferta nr="1">',
+      "Nazwa: P",
+      "Cena: 1 zł",
+      "Serwis: Ceneo",
+      "Parametry:",
+      "- Liczba sztuk: 2",
+      "- Kolor: czarny, biały",
+      { url: "https://img/1" },
+      { url: "https://img/2" },
+      { url: "https://img/3" },
+      "</oferta>",
+    ]);
+  });
+
   it("sends at most the 10 cheapest offers to the valuation stage", async () => {
     const many = Array.from({ length: 12 }, (_, i) => ({ name: `P${i}`, price: 100 - i }));
     const { analyzer, run } = setup([productOutput(), valuationOutput()], { ...noOffers, ceneo: { offers: many } });

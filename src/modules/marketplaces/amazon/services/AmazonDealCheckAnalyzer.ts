@@ -274,17 +274,17 @@ export class AmazonDealCheckAnalyzer {
     ].join("\n");
   }
 
-  // Each item in its own tag with its image inside, so the model does not take an image for the next item's
-  private getTagged(tag: string, lines: string[], image?: string, attributes = ""): ClaudeCliContent[] {
-    return [`<${tag}${attributes}>`, ...lines, ...this.getImage(image), `</${tag}>`];
+  // Each item in its own tag with its images inside, so the model does not take an image for the next item's
+  private getTagged(tag: string, lines: string[], images: (string | undefined)[], attributes = ""): ClaudeCliContent[] {
+    return [`<${tag}${attributes}>`, ...lines, ...images.flatMap((url) => this.getImage(url)), `</${tag}>`];
   }
 
   // Only images: the Amazon one, then each offer's under its number; offers without an image are left out
   private getFilterContent(ad: AmazonAdSelectDto, offers: DealCheckOffer[]): ClaudeCliContent[] {
     return [
-      ...this.getTagged("produkt", [], ad.image),
+      ...this.getTagged("produkt", [], [ad.image]),
       ...offers.flatMap(({ image }, index) => {
-        return image ? this.getTagged("oferta", [], this.getThumbnail(image), ` nr="${index + 1}"`) : [];
+        return image ? this.getTagged("oferta", [], [this.getThumbnail(image)], ` nr="${index + 1}"`) : [];
       }),
     ];
   }
@@ -298,16 +298,28 @@ export class AmazonDealCheckAnalyzer {
     ];
   }
 
+  private getParameterLines({ parameters }: DealCheckOffer) {
+    if (!parameters?.length) return [];
+    return ["Parametry:", ...parameters.map(({ name, values }) => `- ${name}: ${values.join(", ")}`)];
+  }
+
   private getValuationContent(ad: AmazonAdSelectDto, productPrompt: string, offers: DealCheckOffer[]): ClaudeCliContent[] {
     const tagged = offers.flatMap((offer, index) => {
-      const { name, price, marketplace, site, image } = offer;
+      const { name, price, marketplace, site, image, additionalImages = [] } = offer;
       const shop = marketplace ? [`Sklep: ${marketplace}`] : [];
-      const lines = [`Nazwa: ${name}`, `Cena: ${price} zł`, ...shop, `Serwis: ${site}`, ...this.getPopularityLines(offer)];
-      return this.getTagged("oferta", lines, image, ` nr="${index + 1}"`);
+      const lines = [
+        `Nazwa: ${name}`,
+        `Cena: ${price} zł`,
+        ...shop,
+        `Serwis: ${site}`,
+        ...this.getPopularityLines(offer),
+        ...this.getParameterLines(offer),
+      ];
+      return this.getTagged("oferta", lines, [image, ...additionalImages], ` nr="${index + 1}"`);
     });
     return [
       `Dzisiejsza data: ${new Date().toISOString().slice(0, 10)}`,
-      ...this.getTagged("produkt", [productPrompt], ad.image),
+      ...this.getTagged("produkt", [productPrompt], [ad.image]),
       ...(tagged.length ? tagged : ["brak ofert"]),
     ];
   }

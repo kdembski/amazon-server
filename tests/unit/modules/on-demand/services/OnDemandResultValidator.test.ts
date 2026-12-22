@@ -54,6 +54,13 @@ describe("OnDemandResultValidator", () => {
         status: "ok",
         output: { offers: [{ ...offer, rating: { average: 4.9, count: 11 }, recentlyBought: 20, offerCount: 7 }] },
       },
+      {
+        id: "r6",
+        status: "ok",
+        output: {
+          offers: [{ ...offer, additionalImages: ["https://img/2"], parameters: [{ name: "Kolor", values: ["czarny"] }] }],
+        },
+      },
       { id: "r3", status: "ok", output: { offers: [] } },
     ];
 
@@ -72,6 +79,12 @@ describe("OnDemandResultValidator", () => {
     ["search", { offers: [{ ...offer, rating: { average: 4.9 } }] }],
     ["search", { offers: [{ ...offer, recentlyBought: "20" }] }],
     ["search", { offers: [{ ...offer, offerCount: "7" }] }],
+    ["search", { offers: [{ ...offer, additionalImages: "https://img/2" }] }],
+    ["search", { offers: [{ ...offer, additionalImages: [1] }] }],
+    ["search", { offers: [{ ...offer, parameters: {} }] }],
+    ["search", { offers: [{ ...offer, parameters: [null] }] }],
+    ["search", { offers: [{ ...offer, parameters: [{ name: 1, values: [] }] }] }],
+    ["search", { offers: [{ ...offer, parameters: [{ name: "Kolor", values: "czarny" }] }] }],
     ["search", null],
     ["details", { details: "Tytuł: x" }],
     ["details", { offers: [] }],
