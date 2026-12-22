@@ -70,7 +70,7 @@ export class AmazonDealCheckCalculator {
     if (!prices.length) return null;
 
     const sale = _.sumBy(prices, ({ value, weight }) => value * weight) / _.sumBy(prices, "weight");
-    return round(used ? sale * (1 - USED_DISCOUNT_PERCENT / 100) : sale, 2);
+    return round(used ? sale * (1 - USED_DISCOUNT_PERCENT / 100) : sale, 1);
   }
 
   private getVerdict(profit: number, roi: number): DealCheckVerdict {
