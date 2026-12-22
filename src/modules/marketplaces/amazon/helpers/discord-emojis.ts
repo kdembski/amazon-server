@@ -42,3 +42,6 @@ export const getSiteIcon = (site: string) => {
   const emoji = SITE_ICONS[site.toLowerCase()];
   return emoji ? formatEmoji(emoji) : null;
 };
+
+// A space and a thin space after an emoji: a little wider than a space alone.
+export const ICON_GAP = " \u2009";
