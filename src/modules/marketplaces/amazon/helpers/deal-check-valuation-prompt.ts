@@ -29,13 +29,15 @@ ${DEAL_CHECK_PRODUCT_DEFINITIONS}
 2. **Ilość.** \`quantity\`: ilość produktu z Amazona ze szczegółów lub tytułu, a gdy jej tam brak, ze zdjęcia; 1, gdy
    produkt nie ma ilości. Dla każdej oferty z \`offers\` podaj jej ilość w tej samej jednostce (sztuki, g, ml) z nazwy, a
    gdy jej tam brak, ze zdjęcia; gdy zdjęcie też jej nie pokazuje, przyjmij ilość produktu z Amazona. Na zdjęciu licz
-   sztuki w zestawie, nie ujęcia, warianty kolorów ani rekwizyty.
+   sztuki w zestawie, nie ujęcia, warianty kolorów ani rekwizyty. \`unit\`: jednostka tych ilości: \`szt.\`, \`g\` albo
+   \`ml\`; \`szt.\`, gdy produkt nie ma ilości.
 3. **Oceny.** Dla każdej oferty z \`offers\` podaj dwie oceny od 1 do 5:
    - \`match\`: pewność, że oferta to ten sam produkt co z Amazona: 5 zgodny kod producenta albo wszystkie cechy i
      zdjęcie, 3 zgodna marka i typ bez kodu ani zdjęcia do potwierdzenia, 1 prawie na pewno inny produkt.
-   - \`chance\`: szansa, że produkt realnie sprzeda się w Polsce w cenie tej oferty przeliczonej na ilość
-     \`quantity\`: 5 cena typowa lub niższa od innych ofert i wiedzy o rynku, 3 cena wyraźnie wyższa od typowej, 1 cena
-     skrajnie odstająca lub nierealna.
+   - \`credibility\`: wiarygodność oferty, czyli pewność, że to realna oferta nowego produktu, której cena
+     przeliczona na ilość \`quantity\` odpowiada rynkowi w Polsce: 5 cena typowa na tle innych ofert i wiedzy o rynku,
+     3 cena wyraźnie odstająca w górę lub w dół albo niejasny stan produktu, 1 cena nierealna, oferta podejrzana,
+     używana lub uszkodzona.
 4. **Szacunek.** \`estimate\`: zawsze oszacuj według zasad szacunku, za jaką cenę produkt realnie sprzeda się w Polsce:
    cena lub przedział.
 
@@ -74,14 +76,15 @@ export const AMAZON_DEAL_CHECK_VALUATION_SCHEMA = {
           offer: { type: "integer", description: "numer oferty" },
           quantity: { type: "number", description: "ilość w ofercie w jednostce quantity" },
           match: { type: "integer", minimum: 1, maximum: 5, description: "zgodność z produktem z Amazona, 1-5" },
-          chance: { type: "integer", minimum: 1, maximum: 5, description: "szansa sprzedaży w cenie oferty, 1-5" },
+          credibility: { type: "integer", minimum: 1, maximum: 5, description: "wiarygodność oferty, 1-5" },
         },
-        required: ["offer", "quantity", "match", "chance"],
+        required: ["offer", "quantity", "match", "credibility"],
         additionalProperties: false,
       },
       description: "wszystkie oferty tego samego produktu bez powtórzeń; [] gdy żadna",
     },
     quantity: { type: "number", description: "ilość produktu z Amazona: sztuki, g lub ml; 1 gdy brak ilości" },
+    unit: { type: "string", enum: ["szt.", "g", "ml"], description: "jednostka quantity i ilości ofert" },
     estimate: {
       type: "array",
       items: { type: "number" },
@@ -93,6 +96,6 @@ export const AMAZON_DEAL_CHECK_VALUATION_SCHEMA = {
     },
     reasoning: { type: "string", description: "krótkie uzasadnienie wyboru ofert, ilości i szacunku" },
   },
-  required: ["offers", "quantity", "estimate", "reasoning"],
+  required: ["offers", "quantity", "unit", "estimate", "reasoning"],
   additionalProperties: false,
 };

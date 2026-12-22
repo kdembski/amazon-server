@@ -1,5 +1,9 @@
 import {
+  APIComponentInContainer,
+  APIContainerComponent,
   APIEmbed,
+  APITextDisplayComponent,
+  ComponentType,
   MessagePayload,
   WebhookClient,
   WebhookMessageCreateOptions,
@@ -7,6 +11,10 @@ import {
 import { SystemLogService } from "@/shared/logging/services/SystemLogService";
 
 const MAX_EMBED_TITLE_LENGTH = 256;
+
+const isTextDisplay = (component: APIComponentInContainer): component is APITextDisplayComponent => {
+  return component.type === ComponentType.TextDisplay;
+};
 
 export class DiscordService {
   private baseUrl = "https://discord.com/api/webhooks/";
@@ -97,10 +105,14 @@ export class DiscordService {
   ) {
     if (typeof options === "string") return { content: options };
 
-    const { content, embeds } = options as WebhookMessageCreateOptions;
+    const { content, embeds, components } = options as WebhookMessageCreateOptions;
     return {
       content,
       embedTitles: embeds?.map((embed) => (embed as APIEmbed).title),
+      texts: components?.flatMap((component) => {
+        const { components: children = [] } = component as APIContainerComponent;
+        return children.filter(isTextDisplay).map(({ content }) => content);
+      }),
     };
   }
 }

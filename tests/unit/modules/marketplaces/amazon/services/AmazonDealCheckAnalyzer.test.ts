@@ -19,10 +19,11 @@ const productOutput = (queries: unknown = ["Logitech 910-006559"]) => ({ queries
 const filterOutput = (offers: unknown = [1, 2, 3]) => ({ offers });
 const valuationOutput = (overrides: object = {}) => ({
   offers: [
-    { offer: 1, quantity: 1, match: 5, chance: 4 },
-    { offer: 2, quantity: 1, match: 3, chance: 5 },
+    { offer: 1, quantity: 1, match: 5, credibility: 4 },
+    { offer: 2, quantity: 1, match: 3, credibility: 5 },
   ],
   quantity: 1,
+  unit: "szt.",
   estimate: [320],
   reasoning: "Oferty zgodne z szacunkiem.",
   ...overrides,
@@ -266,12 +267,18 @@ describe("AmazonDealCheckAnalyzer", () => {
   });
 
   it("returns the offers the valuation kept, each once, with the outputs, usages and every offer found", async () => {
-    const kept = [2, 2, 0, 7].map((offer) => ({ offer, quantity: 2, match: 4, chance: 3 }));
+    const kept = [2, 2, 0, 7].map((offer) => ({ offer, quantity: 2, match: 4, credibility: 3 }));
     const { analyzer } = setup([productOutput(), filterOutput([1, 3, 4]), valuationOutput({ offers: kept })]);
 
     await expect(analyzer.getAnalysis(ad)).resolves.toEqual({
-      output: { queries: ["Logitech 910-006559"], quantity: 1, estimate: [320], reasoning: "Oferty zgodne z szacunkiem." },
-      offers: [{ ...allegro[0], site: "Allegro", quantity: 2, match: 4, chance: 3 }],
+      output: {
+        queries: ["Logitech 910-006559"],
+        quantity: 1,
+        unit: "szt.",
+        estimate: [320],
+        reasoning: "Oferty zgodne z szacunkiem.",
+      },
+      offers: [{ ...allegro[0], site: "Allegro", quantity: 2, match: 4, credibility: 3 }],
       usage: { product: { turns: 1 }, filter: { turns: 2 }, valuation: { turns: 3 } },
       sources: {
         details,
@@ -361,13 +368,15 @@ describe("AmazonDealCheckAnalyzer", () => {
     ["offer numbers", valuationOutput({ offers: [1, 2] })],
     ["an offer number not an integer", valuationOutput({ offers: [{ offer: 1.5, quantity: 1 }] })],
     ["an offer without quantity", valuationOutput({ offers: [{ offer: 1 }] })],
-    ["an offer quantity of 0", valuationOutput({ offers: [{ offer: 1, quantity: 0, match: 5, chance: 5 }] })],
-    ["an offer without match", valuationOutput({ offers: [{ offer: 1, quantity: 1, chance: 5 }] })],
-    ["an offer match of 0", valuationOutput({ offers: [{ offer: 1, quantity: 1, match: 0, chance: 5 }] })],
-    ["an offer chance of 6", valuationOutput({ offers: [{ offer: 1, quantity: 1, match: 5, chance: 6 }] })],
-    ["an offer chance not an integer", valuationOutput({ offers: [{ offer: 1, quantity: 1, match: 5, chance: 2.5 }] })],
+    ["an offer quantity of 0", valuationOutput({ offers: [{ offer: 1, quantity: 0, match: 5, credibility: 5 }] })],
+    ["an offer without match", valuationOutput({ offers: [{ offer: 1, quantity: 1, credibility: 5 }] })],
+    ["an offer match of 0", valuationOutput({ offers: [{ offer: 1, quantity: 1, match: 0, credibility: 5 }] })],
+    ["an offer credibility of 6", valuationOutput({ offers: [{ offer: 1, quantity: 1, match: 5, credibility: 6 }] })],
+    ["an offer credibility not an integer", valuationOutput({ offers: [{ offer: 1, quantity: 1, match: 5, credibility: 2.5 }] })],
     ["no quantity", valuationOutput({ quantity: undefined })],
     ["a quantity not a number", valuationOutput({ quantity: "1" })],
+    ["no unit", valuationOutput({ unit: undefined })],
+    ["an unknown unit", valuationOutput({ unit: "kg" })],
     ["no estimate", valuationOutput({ estimate: undefined })],
     ["no reasoning", valuationOutput({ reasoning: undefined })],
     ["a placeholder reasoning", valuationOutput({ reasoning: " placeholder " })],

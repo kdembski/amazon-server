@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { WebhookClient } from "discord.js";
+import { ComponentType, WebhookClient } from "discord.js";
 import { DiscordService } from "@/shared/discord/DiscordService";
 import { fakeSystemLogService } from "../../../support/fakes";
 
@@ -105,6 +105,29 @@ describe("DiscordService", () => {
         attempt: 3,
         payload: { content: "c", embedTitles: ["Daily status"] },
       }
+    );
+  });
+
+  it("logs the texts of a Components V2 message that was not sent", async () => {
+    const logger = fakeSystemLogService();
+    webhookSend.mockRejectedValueOnce(new Error("network"));
+
+    await connected([], logger.service).send({
+      components: [
+        {
+          type: ComponentType.Container,
+          components: [
+            { type: ComponentType.TextDisplay, content: "### Bosch" },
+            { type: ComponentType.MediaGallery, items: [] },
+          ],
+        },
+      ],
+    });
+
+    expect(logger.error).toHaveBeenCalledWith(
+      "DiscordService",
+      "Discord message was not sent after all retries",
+      expect.objectContaining({ payload: { content: undefined, embedTitles: undefined, texts: ["### Bosch"] } })
     );
   });
 

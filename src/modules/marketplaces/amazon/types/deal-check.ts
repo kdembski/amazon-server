@@ -1,4 +1,3 @@
-import { APIEmbed } from "discord.js";
 import { AmazonDetailsOutput } from "@/modules/on-demand/types/on-demand-output";
 import { SearchOffer } from "@/modules/on-demand/types/search-offer";
 import { ClaudeCliRun } from "@/shared/claude/ClaudeCliService";
@@ -29,13 +28,16 @@ export interface DealCheckValuationOffer {
   offer: number;
   quantity: number;
   match: number;
-  chance: number;
+  credibility: number;
 }
 
-// The answer of the valuation stage of `claude -p`; quantity is the Amazon product's.
+export type DealCheckUnit = "szt." | "g" | "ml";
+
+// The answer of the valuation stage of `claude -p`; quantity is the Amazon product's, in unit like the offers'.
 export interface DealCheckValuationOutput {
   offers: DealCheckValuationOffer[];
   quantity: number;
+  unit: DealCheckUnit;
   estimate: number[];
   reasoning: string;
 }
@@ -73,7 +75,8 @@ export interface DealCheckAnswer extends DealCheckOutput {
   commission: number;
 }
 
+// countries: the country texts of the alert the deal check was asked for
 export interface DealCheckWaiter {
-  alert: APIEmbed;
+  countries: string[];
   channelId: number;
 }

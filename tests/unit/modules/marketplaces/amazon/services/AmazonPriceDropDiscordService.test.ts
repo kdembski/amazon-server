@@ -1,5 +1,6 @@
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 import { format } from "date-fns";
+import { AmazonAdMessageBuilder } from "@/modules/marketplaces/amazon/services/AmazonAdMessageBuilder";
 import { AmazonPriceDropDiscordService } from "@/modules/marketplaces/amazon/services/AmazonPriceDropDiscordService";
 import { buildAd, buildListingPrice } from "../../../../../support/factories";
 import { fakeDiscordChannelService } from "../../../../../support/fakes";
@@ -7,73 +8,44 @@ import { fakeDiscordChannelService } from "../../../../../support/fakes";
 const build = (channel = fakeDiscordChannelService()) => new AmazonPriceDropDiscordService(channel.service);
 
 describe("AmazonPriceDropDiscordService", () => {
-  it("renders price history oldest-first with a link on the newest price", async () => {
-    const discord = fakeDiscordChannelService();
-    const service = build(discord);
-    const ad = buildAd({
-      name: "Drill",
-      asin: "B0X",
-      image: "img",
-      category: { id: 1, name: "tools", active: true },
-    });
-    const country = {
-      name: "Germany",
-      code: "de",
-      currencyCode: "EUR",
-    };
+  it("renders the flag and country name, then the price history oldest-first with a link on the newest price", () => {
+    const country = { name: "Niemcy", code: "de", currencyCode: "EUR" };
     const newest = buildListingPrice({
       value: 50,
       url: "https://www.amazon.de/dp/B0X",
       country,
       createdAt: new Date("2026-01-02T10:00:00"),
     });
-    const older = buildListingPrice({
-      value: 100,
-      country,
-      createdAt: new Date("2026-01-01T09:30:00"),
-    });
-
-    await service.send(ad, [[newest, older]], 7);
+    const older = buildListingPrice({ value: 100, country, createdAt: new Date("2026-01-01T09:30:00") });
 
     const newestDate = format(newest.createdAt, "d MMM HH:mm");
     const olderDate = format(older.createdAt, "d MMM HH:mm");
-    expect(discord.send).toHaveBeenCalledWith(7, {
-      embeds: [
-        {
-          title: "Drill",
-          description: "B0X",
-          image: { url: "img", height: 200 },
-          fields: [
-            {
-              name: "Germany",
-              value: [
-                `${olderDate} – **100.00 EUR**`,
-                `${newestDate} – [**50.00 EUR** *(-50%)*](https://www.amazon.de/dp/B0X)`,
-              ].join("\n"),
-            },
-          ],
-          footer: { text: "tools" },
-          color: undefined,
-        },
-      ],
-    }, { asin: "B0X" });
+    expect(build().getCountries([[newest, older]])).toEqual([
+      [
+        "<:flag_de:1584841945480433735> \u2009Niemcy",
+        `${olderDate} – 100.00 EUR`,
+        `${newestDate} – [**50.00 EUR**](https://www.amazon.de/dp/B0X) (-50%)`,
+      ].join("\n"),
+    ]);
   });
 
-  it("sends to the given channel", async () => {
-    const discord = fakeDiscordChannelService();
+  it("gives one text per country", () => {
+    const pl = buildListingPrice();
+    const de = buildListingPrice({ country: { name: "Germany", code: "de", currencyCode: "EUR" } });
 
-    await build(discord).send(buildAd(), [[buildListingPrice()]], 9);
-
-    expect(discord.send.mock.calls[0][0]).toBe(9);
+    expect(build().getCountries([[pl], [de]])).toHaveLength(2);
   });
 
-  it("uses the red color in development", async () => {
-    vi.stubEnv("NODE_ENV", "development");
+  it("sends the message of the ad with the country texts to the given channel", async () => {
     const discord = fakeDiscordChannelService();
+    const service = build(discord);
+    const ad = buildAd({ asin: "B0X" });
+    const countryPrices = [[buildListingPrice({ value: 40 }), buildListingPrice({ value: 100 })]];
 
-    await build(discord).send(buildAd(), [[buildListingPrice()]], 7);
+    await service.send(ad, countryPrices, 9);
 
-    expect(discord.send.mock.calls[0][1].embeds[0].color).toBe(0xe50000);
+    const message = new AmazonAdMessageBuilder().build(ad, { countries: service.getCountries(countryPrices) });
+    expect(discord.send).toHaveBeenCalledWith(9, message, { asin: "B0X" });
   });
 
   it("getDifference rounds the percentage to the next price and is undefined for the last one", () => {
@@ -87,10 +59,8 @@ describe("AmazonPriceDropDiscordService", () => {
     expect(service.getDifference(100, prices, 1)).toBeUndefined();
   });
 
-  it("renders only price changes, dated when each price first appeared", async () => {
-    const discord = fakeDiscordChannelService();
-    const service = build(discord);
-    const country = { name: "Germany", code: "de", currencyCode: "EUR" };
+  it("renders only price changes, dated when each price first appeared", () => {
+    const country = { name: "Niemcy", code: "de", currencyCode: "EUR" };
     const at = (hour: number) => new Date(2026, 0, 1, hour);
     const history = [
       [50, 14],
@@ -107,15 +77,14 @@ describe("AmazonPriceDropDiscordService", () => {
       })
     );
 
-    await service.send(buildAd({ asin: "B0X" }), [history], 7);
-
     const date = (hour: number) => format(at(hour), "d MMM HH:mm");
-    expect(discord.send.mock.calls[0][1].embeds[0].fields[0].value).toBe(
+    expect(build().getCountries([history])[0]).toBe(
       [
-        `${date(8)} – **100.00 EUR**`,
-        `${date(9)} – **80.00 EUR** *(-20%)*`,
-        `${date(10)} – **100.00 EUR** *(25%)*`,
-        `${date(14)} – [**50.00 EUR** *(-50%)*](https://www.amazon.de/dp/B0X)`,
+        "<:flag_de:1584841945480433735> \u2009Niemcy",
+        `${date(8)} – 100.00 EUR`,
+        `${date(9)} – 80.00 EUR (-20%)`,
+        `${date(10)} – 100.00 EUR (25%)`,
+        `${date(14)} – [**50.00 EUR**](https://www.amazon.de/dp/B0X) (-50%)`,
       ].join("\n")
     );
   });
@@ -126,18 +95,7 @@ describe("AmazonPriceDropDiscordService", () => {
     expect(service.getFullText("**1.00 EUR**")).toBe("**1.00 EUR**");
     expect(service.getFullText("**1.00 EUR**", 0)).toBe("**1.00 EUR**");
     expect(service.getFullText("**1.00 EUR**", 12)).toBe(
-      "**1.00 EUR** *(12%)*"
+      "**1.00 EUR** (12%)"
     );
-  });
-
-  it("builds the same embed it sends", async () => {
-    const discord = fakeDiscordChannelService();
-    const service = build(discord);
-    const ad = buildAd();
-    const countryPrices = [[buildListingPrice({ value: 40 }), buildListingPrice({ value: 100 })]];
-
-    await service.send(ad, countryPrices, 7);
-
-    expect(discord.send.mock.calls[0][1]).toEqual({ embeds: [service.buildEmbed(ad, countryPrices)] });
   });
 });

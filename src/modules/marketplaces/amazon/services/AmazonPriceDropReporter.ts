@@ -28,9 +28,9 @@ export class AmazonPriceDropReporter
       value: newest.value.toNumber(),
       currency: newest.country.currencyCode,
     }));
-    const alert = this.discordService.buildEmbed(ad, countryPrices);
+    const countries = this.discordService.getCountries(countryPrices);
     await this.log(ad, countryPrices, channelId);
-    this.dealCheckService.check(ad, dealPrices, alert, channelId);
+    this.dealCheckService.check(ad, dealPrices, countries, channelId);
   }
 
   async report(ad: AmazonAdSelectDto, countryPrices: ListingPrice[][], channelId: number) {

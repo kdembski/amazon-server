@@ -18,6 +18,7 @@ import {
   DealCheckFilterOutput,
   DealCheckOffer,
   DealCheckProductOutput,
+  DealCheckUnit,
   DealCheckValuationOutput,
 } from "@/modules/marketplaces/amazon/types/deal-check";
 import { OnDemandQueue } from "@/modules/on-demand/services/OnDemandQueue";
@@ -30,6 +31,7 @@ const MIN_REASONING_WORDS = 3;
 const NO_DATA = "brak danych";
 const MAX_VALUATION_OFFERS = 10;
 const MAX_QUERIES = 2;
+const UNITS: DealCheckUnit[] = ["szt.", "g", "ml"];
 
 const SITES: [Site, string][] = [
   ["ceneo", "Ceneo"],
@@ -115,9 +117,9 @@ export class AmazonDealCheckAnalyzer {
 
     return {
       output: { queries, ...valuationOutput },
-      offers: _.uniqBy(kept, "offer").flatMap(({ offer, quantity, match, chance }) => {
+      offers: _.uniqBy(kept, "offer").flatMap(({ offer, quantity, match, credibility }) => {
         const found = candidates[offer - 1];
-        return found ? [{ ...found, quantity, match, chance }] : [];
+        return found ? [{ ...found, quantity, match, credibility }] : [];
       }),
       usage: { product: product.usage, ...(filter && { filter: filter.usage }), valuation: valuation.usage },
       sources: { details, offers },
@@ -214,7 +216,7 @@ export class AmazonDealCheckAnalyzer {
   }
 
   private isValuationOutput(output: unknown): output is DealCheckValuationOutput {
-    const { offers, quantity, estimate, reasoning } = (output ?? {}) as Partial<DealCheckValuationOutput>;
+    const { offers, quantity, unit, estimate, reasoning } = (output ?? {}) as Partial<DealCheckValuationOutput>;
     return (
       Array.isArray(offers) &&
       offers.every((item) => {
@@ -222,10 +224,11 @@ export class AmazonDealCheckAnalyzer {
           Number.isInteger(item?.offer) &&
           this.isQuantity(item.quantity) &&
           this.isRating(item.match) &&
-          this.isRating(item.chance)
+          this.isRating(item.credibility)
         );
       }) &&
       this.isQuantity(quantity) &&
+      UNITS.includes(unit as DealCheckUnit) &&
       this.isArrayOf(estimate, "number") &&
       typeof reasoning === "string" &&
       this.isSentence(reasoning)

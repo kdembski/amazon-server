@@ -10,8 +10,8 @@ const analysis = (estimate: number[], offers: object[] = [], { quantity = 1, use
     sources: { details: used ? { used } : null, offers: [] },
   } as never;
 };
-const offer = (price: number, quantity: number, match = 5, chance = 5) => {
-  return { name: "Bosch", price, quantity, match, chance, site: "Ceneo" };
+const offer = (price: number, quantity: number, match = 5, credibility = 5) => {
+  return { name: "Bosch", price, quantity, match, credibility, site: "Ceneo" };
 };
 
 describe("AmazonDealCheckCalculator", () => {
@@ -81,9 +81,9 @@ describe("AmazonDealCheckCalculator", () => {
     const offers = [offer(30, 1), offer(60, 1, 4, 3), offer(500, 1, 1, 5), offer(900, 1, 5, 1)];
 
     // Weights 1, 0.75² × 0.5 = 0.28125, 0, 0; price (30 + 60 × 0.28125) / 1.28125 = 36.59,
-    // sale (46.875 + 0.5 × 60) / 1.78125 = 43.16
+    // sale (46.875 + 0.5 × 60) / 1.78125 = 43.2
     expect(calculator.getAnswer(analysis([50, 70], offers), 10, 10)).toEqual(
-      expect.objectContaining({ price: 36.59, sale: 43.16 })
+      expect.objectContaining({ price: 36.59, sale: 43.2 })
     );
   });
 
@@ -98,7 +98,7 @@ describe("AmazonDealCheckCalculator", () => {
 
     // 20 × 2^0.9 = 37.32, 90 × 0.5^0.9 = 48.23
     expect(calculator.getAnswer(analysis([], offers, { quantity: 1000 }), 10, 10)).toEqual(
-      expect.objectContaining({ price: 42.78, sale: 42.78 })
+      expect.objectContaining({ price: 42.78, sale: 42.8 })
     );
   });
 
@@ -112,12 +112,12 @@ describe("AmazonDealCheckCalculator", () => {
     expect(calculator.getAnswer(analysis([100], [], { used: true }), 10, 10).sale).toBe(50);
   });
 
-  it("rounds the price and sale to 2, the profit to 2 and the ROI to 1 decimal place", () => {
+  it("rounds the price to 2, the sale to 1, the profit to 2 and the ROI to 1 decimal place", () => {
     const answer = calculator.getAnswer(analysis([], [offer(10, 3)]), 1, 11);
-    const { profit, roi } = calculator.getAnswer(analysis([33.33]), 7, 11);
+    const { profit, roi } = calculator.getAnswer(analysis([33.3]), 7, 11);
 
-    expect(answer).toEqual(expect.objectContaining({ price: 3.72, sale: 3.72 }));
-    expect(profit).toBe(22.66);
-    expect(roi).toBe(323.8);
+    expect(answer).toEqual(expect.objectContaining({ price: 3.72, sale: 3.7 }));
+    expect(profit).toBe(22.64);
+    expect(roi).toBe(323.4);
   });
 });

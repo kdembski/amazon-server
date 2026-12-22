@@ -1,4 +1,5 @@
-import { AmazonAdEmbedBuilder } from "@/modules/marketplaces/amazon/services/AmazonAdEmbedBuilder";
+import { ICON_GAP, getFlag } from "@/modules/marketplaces/amazon/helpers/discord-emojis";
+import { AmazonAdMessageBuilder } from "@/modules/marketplaces/amazon/services/AmazonAdMessageBuilder";
 import { NumberFormatter } from "@/shared/utils/NumberFormatter";
 import { ListingPrice } from "@/modules/anomalies/types/listing-price";
 import { AmazonAdSelectDto } from "@/modules/marketplaces/amazon/dtos/AmazonAdDtos";
@@ -6,11 +7,11 @@ import { DiscordChannelService } from "@/modules/settings/services/DiscordChanne
 
 export class AmazonCountryOutlierDiscordService {
   private service;
-  private embedBuilder;
+  private messageBuilder;
 
-  constructor(service = new DiscordChannelService(), embedBuilder = new AmazonAdEmbedBuilder()) {
+  constructor(service = new DiscordChannelService(), messageBuilder = new AmazonAdMessageBuilder()) {
     this.service = service;
-    this.embedBuilder = embedBuilder;
+    this.messageBuilder = messageBuilder;
   }
 
   async send(
@@ -19,18 +20,19 @@ export class AmazonCountryOutlierDiscordService {
     prices: ListingPrice[],
     difference?: number
   ) {
-    const embed = this.buildEmbed(ad, prices, difference);
-    await this.service.send(channelId, { embeds: [embed] }, { asin: ad.asin });
+    const message = this.messageBuilder.build(ad, { countries: this.getCountries(prices, difference) });
+    await this.service.send(channelId, message, { asin: ad.asin });
   }
 
-  buildEmbed(ad: AmazonAdSelectDto, prices: ListingPrice[], difference?: number) {
-    const fields = prices.map((price, i) => {
-      const link = `[${NumberFormatter.round(price.value, 2)} PLN](${price.url})`;
-      return {
-        name: price.country.name,
-        value: i === 0 && difference ? `${link} *(${difference}%)*` : link,
-      };
+  // The prices are in PLN, cheapest first: only the cheapest one is bold and linked, with its drop.
+  getCountries(prices: ListingPrice[], difference?: number) {
+    const lines = prices.map((price, i) => {
+      const flag = getFlag(price.country.code);
+      const value = `${NumberFormatter.round(price.value, 2)} PLN`;
+      if (i) return `${flag}${ICON_GAP}${value}`;
+      return `${flag}${ICON_GAP}[**${value}**](${price.url})${difference ? ` (${difference}%)` : ""}`;
     });
-    return this.embedBuilder.build(ad, fields);
+    return [lines.join("\n")];
   }
+
 }

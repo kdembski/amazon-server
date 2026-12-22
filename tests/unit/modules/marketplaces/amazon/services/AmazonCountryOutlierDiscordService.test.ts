@@ -1,82 +1,46 @@
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
+import { AmazonAdMessageBuilder } from "@/modules/marketplaces/amazon/services/AmazonAdMessageBuilder";
 import { AmazonCountryOutlierDiscordService } from "@/modules/marketplaces/amazon/services/AmazonCountryOutlierDiscordService";
 import { buildAd, buildListingPrice } from "../../../../../support/factories";
 import { fakeDiscordChannelService } from "../../../../../support/fakes";
 
+const country = (code: string) => ({ name: code, code, currencyCode: "PLN" });
+
 describe("AmazonCountryOutlierDiscordService", () => {
-  it("sends an embed with one field per country linking to the marketplace", async () => {
-    const discord = fakeDiscordChannelService();
-    const service = new AmazonCountryOutlierDiscordService(discord.service);
-    const ad = buildAd({
-      name: "Drill",
-      asin: "B0X",
-      image: "img",
-      category: { id: 1, name: "tools", active: true },
-    });
-    const de = buildListingPrice({
-      value: 12.344,
-      url: "https://www.amazon.de/dp/B0X",
-      country: { name: "Germany", code: "de", currencyCode: "EUR" },
-    });
-
-    await service.send(3, ad, [de]);
-
-    expect(discord.send).toHaveBeenCalledWith(3, {
-      embeds: [
-        {
-          title: "Drill",
-          description: "B0X",
-          image: { url: "img", height: 200 },
-          fields: [
-            {
-              name: "Germany",
-              value: "[12.34 PLN](https://www.amazon.de/dp/B0X)",
-            },
-          ],
-          footer: { text: "tools" },
-          color: undefined,
-        },
-      ],
-    }, { asin: "B0X" });
-  });
-
-  it("shows the drop of the first price in percent", async () => {
-    const discord = fakeDiscordChannelService();
-    const service = new AmazonCountryOutlierDiscordService(discord.service);
+  it("lists the countries in one text, the cheapest bold with its link and drop", () => {
+    const service = new AmazonCountryOutlierDiscordService(fakeDiscordChannelService().service);
     const prices = [
-      buildListingPrice({ value: 60, url: "de" }),
-      buildListingPrice({ value: 100, url: "pl" }),
+      buildListingPrice({ value: 5.2, url: "https://www.amazon.pl/dp/B0X", country: country("pl") }),
+      buildListingPrice({ value: 27.874, country: country("be") }),
+      buildListingPrice({ value: 32.44, country: country("tr") }),
     ];
 
-    await service.send(1, buildAd(), prices, -40);
-
-    const values = discord.send.mock.calls[0][1].embeds[0].fields.map(
-      (field: { value: string }) => field.value
-    );
-    expect(values).toEqual(["[60.00 PLN](de) *(-40%)*", "[100.00 PLN](pl)"]);
+    expect(service.getCountries(prices, -14)).toEqual([
+      [
+        "<:flag_pl:1584841943030960230> \u2009[**5.20 PLN**](https://www.amazon.pl/dp/B0X) (-14%)",
+        "<:flag_be:1584841958680166410> \u200927.87 PLN",
+        "🇹🇷 \u200932.44 PLN",
+      ].join("\n"),
+    ]);
   });
 
-  it("uses the red color in development", async () => {
-    vi.stubEnv("NODE_ENV", "development");
-    const discord = fakeDiscordChannelService();
+  it("leaves out a missing or zero drop", () => {
+    const service = new AmazonCountryOutlierDiscordService(fakeDiscordChannelService().service);
+    const prices = [buildListingPrice({ value: 10, url: "u", country: country("pl") })];
 
-    await new AmazonCountryOutlierDiscordService(discord.service).send(
-      1,
-      buildAd(),
-      [buildListingPrice()]
-    );
-
-    expect(discord.send.mock.calls[0][1].embeds[0].color).toBe(0xe50000);
+    expect(service.getCountries(prices)).toEqual(["<:flag_pl:1584841943030960230> \u2009[**10.00 PLN**](u)"]);
+    expect(service.getCountries(prices, 0)).toEqual(service.getCountries(prices));
   });
 
-  it("builds the same embed it sends", async () => {
+  it("sends the message of the ad with the country texts", async () => {
     const discord = fakeDiscordChannelService();
     const service = new AmazonCountryOutlierDiscordService(discord.service);
-    const ad = buildAd();
+    const ad = buildAd({ asin: "B0X" });
     const prices = [buildListingPrice({ value: 10 }), buildListingPrice({ value: 50 })];
 
     await service.send(3, ad, prices, -20);
 
-    expect(discord.send.mock.calls[0][1]).toEqual({ embeds: [service.buildEmbed(ad, prices, -20)] });
+    const message = new AmazonAdMessageBuilder().build(ad, { countries: service.getCountries(prices, -20) });
+    expect(discord.send).toHaveBeenCalledWith(3, message, { asin: "B0X" });
   });
 });

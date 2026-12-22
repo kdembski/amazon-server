@@ -23,7 +23,7 @@ export interface ClaudeCliImage {
 
 export type ClaudeCliContent = string | ClaudeCliImage;
 
-export type ClaudeCliModel = "sonnet" | "haiku";
+export type ClaudeCliModel = "opus" | "haiku";
 
 export type ClaudeCliEffort = "low" | "medium" | "high" | "xhigh" | "max";
 
@@ -58,7 +58,7 @@ export class ClaudeCliService {
     content: ClaudeCliContent | ClaudeCliContent[],
     systemPrompt: string,
     schema: object,
-    model: ClaudeCliModel = "sonnet",
+    model: ClaudeCliModel = "opus",
     effort?: ClaudeCliEffort,
     cached = true
   ): Promise<ClaudeCliRun> {

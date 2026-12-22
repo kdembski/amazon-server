@@ -27,7 +27,7 @@ const setup = () => {
 };
 
 describe("AmazonCountryOutlierReporter.checkDeal", () => {
-  it("logs the event and passes the PLN prices and the alert embed to the deal check without sending", async () => {
+  it("logs the event and passes the PLN prices and the country texts to the deal check without sending", async () => {
     const { reporter, log, discord, dealCheck } = setup();
     const ad = buildAd({ asin: "B000TEST01", name: "Bosch drill" });
     const prices = [
@@ -41,14 +41,14 @@ describe("AmazonCountryOutlierReporter.checkDeal", () => {
 
     await reporter.checkDeal(ad, prices, 10, -50);
 
-    expect(discord.buildEmbed).toHaveBeenCalledWith(ad, prices, -50);
+    expect(discord.getCountries).toHaveBeenCalledWith(prices, -50);
     expect(dealCheck.check).toHaveBeenCalledWith(
       ad,
       [
         { value: 49.21246953, currency: "PLN" },
         { value: 200, currency: "PLN" },
       ],
-      { title: "alert" },
+      ["countries"],
       10
     );
     expect(log.create).toHaveBeenCalledWith({

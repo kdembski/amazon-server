@@ -110,9 +110,9 @@ export function fakeScraperConfigService() {
 
 export function fakeAmazonCountryOutlierDiscordService() {
   const send = vi.fn().mockResolvedValue(undefined);
-  const buildEmbed = vi.fn().mockReturnValue({ title: "alert" });
-  const service = { send, buildEmbed } as unknown as AmazonCountryOutlierDiscordService;
-  return { service, send, buildEmbed };
+  const getCountries = vi.fn().mockReturnValue(["countries"]);
+  const service = { send, getCountries } as unknown as AmazonCountryOutlierDiscordService;
+  return { service, send, getCountries };
 }
 
 // Keys missing in `values` come from TEST_SETTINGS; pass a key as undefined for a missing setting.
@@ -182,9 +182,9 @@ export function fakeDiscordChannelService() {
 
 export function fakeAmazonPriceDropDiscordService() {
   const send = vi.fn().mockResolvedValue(undefined);
-  const buildEmbed = vi.fn().mockReturnValue({ title: "alert" });
-  const service = { send, buildEmbed } as unknown as AmazonPriceDropDiscordService;
-  return { service, send, buildEmbed };
+  const getCountries = vi.fn().mockReturnValue(["countries"]);
+  const service = { send, getCountries } as unknown as AmazonPriceDropDiscordService;
+  return { service, send, getCountries };
 }
 
 export function fakeDiscordService() {
