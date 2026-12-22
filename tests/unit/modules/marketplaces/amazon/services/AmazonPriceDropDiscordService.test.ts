@@ -23,7 +23,7 @@ describe("AmazonPriceDropDiscordService", () => {
     expect(build().getCountries([[newest, older]])).toEqual([
       [
         "<:flag_de:1584841945480433735> \u2009Niemcy",
-        `${olderDate} – **100.00 EUR**`,
+        `${olderDate} – 100.00 EUR`,
         `${newestDate} – [**50.00 EUR**](https://www.amazon.de/dp/B0X) (-50%)`,
       ].join("\n"),
     ]);
@@ -81,9 +81,9 @@ describe("AmazonPriceDropDiscordService", () => {
     expect(build().getCountries([history])[0]).toBe(
       [
         "<:flag_de:1584841945480433735> \u2009Niemcy",
-        `${date(8)} – **100.00 EUR**`,
-        `${date(9)} – **80.00 EUR** (-20%)`,
-        `${date(10)} – **100.00 EUR** (25%)`,
+        `${date(8)} – 100.00 EUR`,
+        `${date(9)} – 80.00 EUR (-20%)`,
+        `${date(10)} – 100.00 EUR (25%)`,
         `${date(14)} – [**50.00 EUR**](https://www.amazon.de/dp/B0X) (-50%)`,
       ].join("\n")
     );

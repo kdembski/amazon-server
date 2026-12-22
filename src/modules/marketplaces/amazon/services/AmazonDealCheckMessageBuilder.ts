@@ -62,7 +62,7 @@ export class AmazonDealCheckMessageBuilder {
 
   private getValuation({ sale, estimate: [min, max] }: DealCheckAnswer) {
     const estimate = max === undefined || max === min ? min !== undefined && money(min) : `${min.toFixed(2)} – ${money(max)}`;
-    const lines = [sale !== null && `Wycena: ${money(sale)}`, estimate && `Szacunek AI: ${estimate}`].filter(Boolean);
+    const lines = [sale !== null && `Wycena: **${money(sale)}**`, estimate && `Szacunek AI: ${estimate}`].filter(Boolean);
     return lines.length ? lines.join("\n") : null;
   }
 

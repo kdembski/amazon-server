@@ -48,7 +48,7 @@ describe("AmazonDealCheckMessageBuilder", () => {
         details: ["B0FVXQYZLM", "Witz", "Sport Case", "1 szt."],
         countries,
         sections: [
-          "Wycena: 65.35 PLN\nSzacunek AI: 30.00 – 70.00 PLN",
+          "Wycena: **65.35 PLN**\nSzacunek AI: 30.00 – 70.00 PLN",
           offersSection("[<:allegro:1584865629779923035> \u200970.16 PLN](https://allegro.pl/oferta/1)\u20021 szt.\u20025/5\u20024/5"),
         ],
         query: "witz sport case",

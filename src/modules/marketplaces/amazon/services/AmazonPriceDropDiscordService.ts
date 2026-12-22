@@ -37,7 +37,7 @@ export class AmazonPriceDropDiscordService {
         const date = format(price.createdAt, "d MMM HH:mm");
         const value = price.value.toNumber();
         const withCurrency = this.getValueWithCurrency(value, currencyCode);
-        const linked = i === 0 ? `[${withCurrency}](${price.url})` : withCurrency;
+        const linked = i === 0 ? `[**${withCurrency}**](${price.url})` : withCurrency;
         return `${date} – ${this.getFullText(linked, this.getDifference(value, prices, i))}`;
       })
       .reverse();
@@ -58,7 +58,7 @@ export class AmazonPriceDropDiscordService {
   }
 
   getValueWithCurrency(value: number, currencyCode: string) {
-    return `**${NumberFormatter.round(value, 2)} ${currencyCode}**`;
+    return `${NumberFormatter.round(value, 2)} ${currencyCode}`;
   }
 
   getFullText(withCurrency: string, difference?: number) {
