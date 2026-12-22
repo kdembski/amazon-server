@@ -16,6 +16,7 @@ const VERDICT_ICONS: Record<DealCheckVerdict, string> = {
   NIE: "❌",
 };
 const MAX_OFFERS = 3;
+const PREFERRED_SITES = ["allegro", "ceneo", "skąpiec"];
 // Discord rejects a message whose texts exceed 4000 characters.
 const MAX_TEXT_LENGTH = 4000;
 const OFFERS_LEGEND = "-# Serwis / Cena / Ilość / Zgodność / Wiarygodność";
@@ -32,7 +33,7 @@ export class AmazonDealCheckMessageBuilder {
 
   // A Ceneo link alone takes about 700 characters, so the most expensive offers lose their links until the texts fit.
   build(ad: AmazonAdSelectDto, countries: string[], answer: DealCheckAnswer, analysis: DealCheckAnalysis) {
-    const offers = _.sortBy(analysis.offers, "price").slice(0, MAX_OFFERS);
+    const offers = this.getShownOffers(analysis.offers);
     for (let links = offers.length; ; links--) {
       const message = {
         header: `${VERDICT_ICONS[answer.verdict]}\u2002**${answer.verdict}**`,
@@ -43,6 +44,15 @@ export class AmazonDealCheckMessageBuilder {
       };
       if (!links || this.adBuilder.getTextLength(ad, message) <= MAX_TEXT_LENGTH) return this.adBuilder.build(ad, message);
     }
+  }
+
+  // The cheapest offer of each preferred site, then the cheapest others, cheapest first.
+  private getShownOffers(offers: DealCheckValuedOffer[]) {
+    const sorted = _.sortBy(offers, "price");
+    const preferred = PREFERRED_SITES.map((site) => sorted.find((offer) => offer.site.toLowerCase() === site))
+      .filter((offer) => offer !== undefined);
+    const others = sorted.filter((offer) => !preferred.includes(offer));
+    return _.sortBy([...preferred, ...others].slice(0, MAX_OFFERS), "price");
   }
 
   private getDetails(ad: AmazonAdSelectDto, { quantity, unit }: DealCheckAnswer, { sources }: DealCheckAnalysis) {

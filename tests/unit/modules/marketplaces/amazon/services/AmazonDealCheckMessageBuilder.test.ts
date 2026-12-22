@@ -95,11 +95,12 @@ describe("AmazonDealCheckMessageBuilder", () => {
     );
   });
 
-  it("lists the three cheapest offers, an unknown site by name and an offer without url without a link", () => {
+  it("lists the cheapest offer of Allegro, Ceneo and Skąpiec cheapest first, an offer without url without a link", () => {
     const offers = [
       offer({ price: 90 }),
       offer({ price: 20, site: "Ceneo", url: undefined }),
       offer({ price: 50, site: "eBay", url: "https://ebay.test/1" }),
+      offer({ price: 25, site: "Ceneo", url: "https://ceneo.test/2" }),
       offer({ price: 30, site: "Skąpiec", url: "https://skapiec.test/1", quantity: 2, match: 3, credibility: 5 }),
     ];
 
@@ -108,7 +109,26 @@ describe("AmazonDealCheckMessageBuilder", () => {
         offersSection(
           "<:ceneo:1584865632405430286> \u200920.00 PLN\u20021 szt.\u20025/5\u20024/5",
           "[<:skapiec:1584865636260126921> \u200930.00 PLN](https://skapiec.test/1)\u20022 szt.\u20023/5\u20025/5",
-          "[eBay \u200950.00 PLN](https://ebay.test/1)\u20021 szt.\u20025/5\u20024/5"
+          "[<:allegro:1584865629779923035> \u200990.00 PLN](https://allegro.pl/oferta/1)\u20021 szt.\u20025/5\u20024/5"
+        )
+      )
+    );
+  });
+
+  it("fills a missing site with the cheapest other offers, an unknown site by name", () => {
+    const offers = [
+      offer({ price: 40 }),
+      offer({ price: 30, site: "Ceneo", url: "https://ceneo.test/2" }),
+      offer({ price: 20, site: "eBay", url: "https://ebay.test/1" }),
+      offer({ price: 10, site: "Ceneo", url: "https://ceneo.test/1" }),
+    ];
+
+    expect(JSON.stringify(build(answer(), analysis(offers)))).toContain(
+      JSON.stringify(
+        offersSection(
+          "[<:ceneo:1584865632405430286> \u200910.00 PLN](https://ceneo.test/1)\u20021 szt.\u20025/5\u20024/5",
+          "[eBay \u200920.00 PLN](https://ebay.test/1)\u20021 szt.\u20025/5\u20024/5",
+          "[<:allegro:1584865629779923035> \u200940.00 PLN](https://allegro.pl/oferta/1)\u20021 szt.\u20025/5\u20024/5"
         )
       )
     );
