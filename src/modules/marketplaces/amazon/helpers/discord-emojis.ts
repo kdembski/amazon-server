@@ -4,8 +4,6 @@ export const EMOJIS = {
   question: { name: "question", id: "1584846577284030464" },
   google: { name: "google", id: "1576896483024834650" },
   allegro: { name: "allegro", id: "1584865629779923035" },
-  // The bare logo, without the round background of the site icons
-  allegroLogo: { name: "allegro", id: "1576896536724373504" },
   ceneo: { name: "ceneo", id: "1584865632405430286" },
   skapiec: { name: "skapiec", id: "1584865636260126921" },
 };

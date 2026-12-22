@@ -57,7 +57,7 @@ describe("AmazonAdMessageBuilder", () => {
       type: ComponentType.ActionRow,
       components: [
         linkButton("Szukaj", EMOJIS.google, "https://www.google.com/search?q=bosch+gsr+%28x%29"),
-        linkButton("Szukaj", { name: "allegro", id: "1576896536724373504" }, "https://allegro.pl/listing?string=bosch+gsr+%28x%29&order=p"),
+        linkButton("Szukaj", EMOJIS.allegro, "https://allegro.pl/listing?string=bosch+gsr+%28x%29&order=p"),
       ],
     });
   });
