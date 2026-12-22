@@ -56,7 +56,7 @@ describe("AmazonAdMessageBuilder", () => {
     expect(message.components?.[1]).toEqual({
       type: ComponentType.ActionRow,
       components: [
-        linkButton("Szukaj", EMOJIS.google, "https://www.google.com/search?q=bosch+gsr+%28x%29"),
+        linkButton("Szukaj", { name: "google", id: "1584956596826677368" }, "https://www.google.com/search?q=bosch+gsr+%28x%29"),
         linkButton("Szukaj", EMOJIS.allegro, "https://allegro.pl/listing?string=bosch+gsr+%28x%29&order=p"),
       ],
     });

@@ -2,7 +2,7 @@
 export const EMOJIS = {
   check: { name: "check", id: "1584846573450432554" },
   question: { name: "question", id: "1584846577284030464" },
-  google: { name: "google", id: "1576896483024834650" },
+  google: { name: "google", id: "1584956596826677368" },
   allegro: { name: "allegro", id: "1584865629779923035" },
   ceneo: { name: "ceneo", id: "1584865632405430286" },
   skapiec: { name: "skapiec", id: "1584865636260126921" },

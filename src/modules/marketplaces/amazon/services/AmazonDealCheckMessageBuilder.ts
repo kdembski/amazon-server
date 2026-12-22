@@ -62,7 +62,7 @@ export class AmazonDealCheckMessageBuilder {
     const lines = offers.map(({ site, price, url, quantity, match, credibility }, i) => {
       const label = `${getSiteIcon(site) ?? site}${ICON_GAP}${money(price)}`;
       const priced = url && i < links ? `[${label}](${url})` : label;
-      return `${priced} (${quantity} ${unit})\u2002${match}/5\u2002${credibility}/5`;
+      return `${priced}\u2002${quantity} ${unit}\u2002${match}/5\u2002${credibility}/5`;
     });
     return [OFFERS_LEGEND, ...lines].join("\n");
   }

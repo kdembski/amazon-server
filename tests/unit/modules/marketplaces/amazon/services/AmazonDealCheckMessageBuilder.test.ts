@@ -49,7 +49,7 @@ describe("AmazonDealCheckMessageBuilder", () => {
         countries,
         sections: [
           "Wycena: 65.35 PLN\nSzacunek AI: 30.00 – 70.00 PLN",
-          offersSection("[<:allegro:1584865629779923035> \u200970.16 PLN](https://allegro.pl/oferta/1) (1 szt.)\u20025/5\u20024/5"),
+          offersSection("[<:allegro:1584865629779923035> \u200970.16 PLN](https://allegro.pl/oferta/1)\u20021 szt.\u20025/5\u20024/5"),
         ],
         query: "witz sport case",
       })
@@ -64,7 +64,7 @@ describe("AmazonDealCheckMessageBuilder", () => {
     const message = build(answer({ quantity: 500, unit: "g" }), analysis([offer({ quantity: 250 })], null));
 
     expect(JSON.stringify(message)).toContain("-# B0FVXQYZLM • 500 g");
-    expect(JSON.stringify(message)).toContain("(250 g)");
+    expect(JSON.stringify(message)).toContain("\u2002250 g\u2002");
   });
 
   it("leaves out a missing sale price and prints a single estimate without a range", () => {
@@ -106,9 +106,9 @@ describe("AmazonDealCheckMessageBuilder", () => {
     expect(JSON.stringify(build(answer(), analysis(offers)))).toContain(
       JSON.stringify(
         offersSection(
-          "<:ceneo:1584865632405430286> \u200920.00 PLN (1 szt.)\u20025/5\u20024/5",
-          "[<:skapiec:1584865636260126921> \u200930.00 PLN](https://skapiec.test/1) (2 szt.)\u20023/5\u20025/5",
-          "[eBay \u200950.00 PLN](https://ebay.test/1) (1 szt.)\u20025/5\u20024/5"
+          "<:ceneo:1584865632405430286> \u200920.00 PLN\u20021 szt.\u20025/5\u20024/5",
+          "[<:skapiec:1584865636260126921> \u200930.00 PLN](https://skapiec.test/1)\u20022 szt.\u20023/5\u20025/5",
+          "[eBay \u200950.00 PLN](https://ebay.test/1)\u20021 szt.\u20025/5\u20024/5"
         )
       )
     );
