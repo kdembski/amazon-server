@@ -36,8 +36,7 @@ ${DEAL_CHECK_PRODUCT_DEFINITIONS}
    - \`match\`: pewność, że oferta to ten sam produkt co z Amazona, według nazwy, parametrów i wszystkich zdjęć oferty:
      0 zupełnie inny produkt, 100 jeden do jednego ten sam produkt.
    - \`quality\`: jakość oferty, bez względu na cenę. Weź pod uwagę ocenę i liczbę opinii, liczbę kupionych i liczbę
-     ofert produktu (gdy ich brak, nie obniżaj za to oceny) oraz staranność ogłoszenia (konkretna nazwa, prawdziwe
-     zdjęcie produktu): 0 oferta zupełnie niewiarygodna, 100 oferta w pełni wiarygodna.
+     ofert produktu (brak danych oznacza 0 i obniża ocenę): 0 oferta bardzo słaba, 100 oferta bardzo dobra.
 4. **Szacunek.** \`estimate\`: zawsze oszacuj według zasad szacunku, za jaką cenę produkt realnie sprzeda się w Polsce:
    cena lub przedział.
 
