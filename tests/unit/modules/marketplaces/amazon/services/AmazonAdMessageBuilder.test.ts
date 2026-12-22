@@ -81,6 +81,15 @@ describe("AmazonAdMessageBuilder", () => {
     });
   });
 
+  it("keeps the search button URLs within Discord's 512 characters for a query of diacritics", () => {
+    const message = new AmazonAdMessageBuilder().build(buildAd(), { countries: [], query: "ż".repeat(200) });
+    const [google, allegro] = (message.components?.[1] as { components: { url: string }[] }).components;
+
+    expect(allegro.url.length).toBeLessThanOrEqual(512);
+    expect(allegro.url.length).toBeGreaterThan(500);
+    expect(google.url).toBe(`https://www.google.com/search?q=${"%C5%BC".repeat(78)}`);
+  });
+
   it("counts the characters of every text", () => {
     const builder = new AmazonAdMessageBuilder();
     const ad = buildAd();

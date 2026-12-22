@@ -13,6 +13,9 @@ import { AmazonAdMessage } from "@/modules/marketplaces/amazon/types/amazon-ad-m
 import { gallery, linkButton, text } from "@/shared/discord/helpers/message-components";
 
 const MAX_QUERY_LENGTH = 200;
+const MAX_BUTTON_URL_LENGTH = 512;
+const ALLEGRO_URL = "https://allegro.pl/listing?string=";
+const ALLEGRO_SUFFIX = "&order=p";
 
 // The Discord Components V2 message of an alert about an ad; red in development
 export class AmazonAdMessageBuilder {
@@ -39,18 +42,25 @@ export class AmazonAdMessageBuilder {
     return { body: [...(header ? [header] : []), title, ...countries, ...sections], footer: `-# ${ad.category.name}` };
   }
 
-  // encodeURIComponent leaves parentheses, which Discord would cut a link at.
+  // Discord rejects the whole message when a button URL exceeds 512 characters; a diacritic encodes to 6.
   private getSearchButtons(query: string): APIActionRowComponent<APIButtonComponentWithURL> {
-    const words = encodeURIComponent(query.trim().slice(0, MAX_QUERY_LENGTH))
-      .replace(/%20/g, "+")
-      .replace(/\(/g, "%28")
-      .replace(/\)/g, "%29");
+    const chars = Array.from(query.trim()).slice(0, MAX_QUERY_LENGTH);
+    let words = this.encode(chars.join(""));
+    while (ALLEGRO_URL.length + ALLEGRO_SUFFIX.length + words.length > MAX_BUTTON_URL_LENGTH) {
+      chars.pop();
+      words = this.encode(chars.join(""));
+    }
     return {
       type: ComponentType.ActionRow,
       components: [
         linkButton("Szukaj", EMOJIS.google, `https://www.google.com/search?q=${words}`),
-        linkButton("Szukaj", EMOJIS.allegro, `https://allegro.pl/listing?string=${words}&order=p`),
+        linkButton("Szukaj", EMOJIS.allegro, `${ALLEGRO_URL}${words}${ALLEGRO_SUFFIX}`),
       ],
     };
+  }
+
+  // encodeURIComponent leaves parentheses, which Discord would cut a link at.
+  private encode(query: string) {
+    return encodeURIComponent(query).replace(/%20/g, "+").replace(/\(/g, "%28").replace(/\)/g, "%29");
   }
 }
