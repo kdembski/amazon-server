@@ -23,6 +23,7 @@ const valuationOutput = (overrides: object = {}) => ({
     { offer: 2, quantity: 1, match: 3, credibility: 5 },
   ],
   quantity: 1,
+  unit: "szt.",
   estimate: [320],
   reasoning: "Oferty zgodne z szacunkiem.",
   ...overrides,
@@ -270,7 +271,13 @@ describe("AmazonDealCheckAnalyzer", () => {
     const { analyzer } = setup([productOutput(), filterOutput([1, 3, 4]), valuationOutput({ offers: kept })]);
 
     await expect(analyzer.getAnalysis(ad)).resolves.toEqual({
-      output: { queries: ["Logitech 910-006559"], quantity: 1, estimate: [320], reasoning: "Oferty zgodne z szacunkiem." },
+      output: {
+        queries: ["Logitech 910-006559"],
+        quantity: 1,
+        unit: "szt.",
+        estimate: [320],
+        reasoning: "Oferty zgodne z szacunkiem.",
+      },
       offers: [{ ...allegro[0], site: "Allegro", quantity: 2, match: 4, credibility: 3 }],
       usage: { product: { turns: 1 }, filter: { turns: 2 }, valuation: { turns: 3 } },
       sources: {
@@ -368,6 +375,8 @@ describe("AmazonDealCheckAnalyzer", () => {
     ["an offer credibility not an integer", valuationOutput({ offers: [{ offer: 1, quantity: 1, match: 5, credibility: 2.5 }] })],
     ["no quantity", valuationOutput({ quantity: undefined })],
     ["a quantity not a number", valuationOutput({ quantity: "1" })],
+    ["no unit", valuationOutput({ unit: undefined })],
+    ["an unknown unit", valuationOutput({ unit: "kg" })],
     ["no estimate", valuationOutput({ estimate: undefined })],
     ["no reasoning", valuationOutput({ reasoning: undefined })],
     ["a placeholder reasoning", valuationOutput({ reasoning: " placeholder " })],

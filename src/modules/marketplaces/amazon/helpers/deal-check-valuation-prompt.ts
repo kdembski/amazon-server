@@ -29,7 +29,8 @@ ${DEAL_CHECK_PRODUCT_DEFINITIONS}
 2. **Ilość.** \`quantity\`: ilość produktu z Amazona ze szczegółów lub tytułu, a gdy jej tam brak, ze zdjęcia; 1, gdy
    produkt nie ma ilości. Dla każdej oferty z \`offers\` podaj jej ilość w tej samej jednostce (sztuki, g, ml) z nazwy, a
    gdy jej tam brak, ze zdjęcia; gdy zdjęcie też jej nie pokazuje, przyjmij ilość produktu z Amazona. Na zdjęciu licz
-   sztuki w zestawie, nie ujęcia, warianty kolorów ani rekwizyty.
+   sztuki w zestawie, nie ujęcia, warianty kolorów ani rekwizyty. \`unit\`: jednostka tych ilości: \`szt.\`, \`g\` albo
+   \`ml\`; \`szt.\`, gdy produkt nie ma ilości.
 3. **Oceny.** Dla każdej oferty z \`offers\` podaj dwie oceny od 1 do 5:
    - \`match\`: pewność, że oferta to ten sam produkt co z Amazona: 5 zgodny kod producenta albo wszystkie cechy i
      zdjęcie, 3 zgodna marka i typ bez kodu ani zdjęcia do potwierdzenia, 1 prawie na pewno inny produkt.
@@ -83,6 +84,7 @@ export const AMAZON_DEAL_CHECK_VALUATION_SCHEMA = {
       description: "wszystkie oferty tego samego produktu bez powtórzeń; [] gdy żadna",
     },
     quantity: { type: "number", description: "ilość produktu z Amazona: sztuki, g lub ml; 1 gdy brak ilości" },
+    unit: { type: "string", enum: ["szt.", "g", "ml"], description: "jednostka quantity i ilości ofert" },
     estimate: {
       type: "array",
       items: { type: "number" },
@@ -94,6 +96,6 @@ export const AMAZON_DEAL_CHECK_VALUATION_SCHEMA = {
     },
     reasoning: { type: "string", description: "krótkie uzasadnienie wyboru ofert, ilości i szacunku" },
   },
-  required: ["offers", "quantity", "estimate", "reasoning"],
+  required: ["offers", "quantity", "unit", "estimate", "reasoning"],
   additionalProperties: false,
 };

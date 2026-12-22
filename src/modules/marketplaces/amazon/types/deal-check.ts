@@ -32,10 +32,13 @@ export interface DealCheckValuationOffer {
   credibility: number;
 }
 
-// The answer of the valuation stage of `claude -p`; quantity is the Amazon product's.
+export type DealCheckUnit = "szt." | "g" | "ml";
+
+// The answer of the valuation stage of `claude -p`; quantity is the Amazon product's, in unit like the offers'.
 export interface DealCheckValuationOutput {
   offers: DealCheckValuationOffer[];
   quantity: number;
+  unit: DealCheckUnit;
   estimate: number[];
   reasoning: string;
 }
