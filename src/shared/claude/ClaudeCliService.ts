@@ -23,7 +23,7 @@ export interface ClaudeCliImage {
 
 export type ClaudeCliContent = string | ClaudeCliImage;
 
-export type ClaudeCliModel = "opus" | "haiku";
+export type ClaudeCliModel = "opus" | "sonnet" | "haiku";
 
 export type ClaudeCliEffort = "low" | "medium" | "high" | "xhigh" | "max";
 
