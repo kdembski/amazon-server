@@ -19,6 +19,7 @@ const VERDICT_ICONS: Record<DealCheckVerdict, string> = {
 // Discord rejects a message whose texts exceed 4000 characters.
 const MAX_TEXT_LENGTH = 4000;
 const OFFERS_LEGEND = "-# Serwis / Cena / Ilość / Zgodność / Jakość";
+const MAX_OFFERS = 5;
 
 const money = (value: number) => `${value.toFixed(2)} PLN`;
 
@@ -30,10 +31,12 @@ export class AmazonDealCheckMessageBuilder {
     this.adBuilder = adBuilder;
   }
 
-  // Offers go cheapest first for the product's quantity. A Ceneo link alone takes about 700 characters, so the most
-  // expensive offers lose their links until the texts fit.
+  // The best matched offers, then of the best quality, then the cheapest, go cheapest first for the product's quantity.
+  // A Ceneo link alone takes about 700 characters, so the most expensive offers lose their links until the texts fit.
   build(ad: AmazonAdSelectDto, countries: string[], answer: DealCheckAnswer, analysis: DealCheckAnalysis) {
-    const offers = _.sortBy(analysis.offers, (offer) => getScaledPrice(offer.price, offer.quantity, answer.quantity));
+    const scaled = (offer: DealCheckValuedOffer) => getScaledPrice(offer.price, offer.quantity, answer.quantity);
+    const best = _.orderBy(analysis.offers, ["match", "quality", scaled], ["desc", "desc", "asc"]).slice(0, MAX_OFFERS);
+    const offers = _.sortBy(best, scaled);
     for (let links = offers.length; ; links--) {
       const message = {
         header: `${VERDICT_ICONS[answer.verdict]}\u2002**${answer.verdict}**`,

@@ -95,13 +95,15 @@ describe("AmazonDealCheckMessageBuilder", () => {
     );
   });
 
-  it("lists all offers cheapest for the product's quantity first, one without url without a link, an unknown site by name", () => {
+  it("lists the 5 best matched, then best quality offers cheapest for the product's quantity first, one without url without a link, an unknown site by name", () => {
     const offers = [
       offer({ price: 90 }),
       offer({ price: 20, site: "Ceneo", url: undefined }),
       offer({ price: 50, site: "eBay", url: "https://ebay.test/1" }),
       offer({ price: 25, site: "Ceneo", url: "https://ceneo.test/2" }),
       offer({ price: 30, site: "Skąpiec", url: "https://skapiec.test/1", quantity: 2, match: 3, quality: 5 }),
+      offer({ price: 10, site: "Ceneo", url: "https://ceneo.test/3", match: 3, quality: 4 }),
+      offer({ price: 5, site: "Ceneo", url: "https://ceneo.test/4", match: 2, quality: 5 }),
     ];
 
     expect(JSON.stringify(build(answer(), analysis(offers)))).toContain(
