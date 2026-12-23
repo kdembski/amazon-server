@@ -14,8 +14,9 @@ const ESTIMATE_WEIGHT = 0.5;
 const USED_DISCOUNT_PERCENT = 50;
 // The weight of an offer of a quantity farthest from the product's, against 1 for the product's quantity.
 const MIN_QUANTITY_WEIGHT = 0.5;
-// The most an offer's price against the offers' mean can multiply or divide its weight.
-const PRICE_RATIO_LIMIT = 2;
+// The most times cheaper or dearer than the offers' median an offer counts as in its price factor.
+const CHEAPER_RATIO_LIMIT = 2;
+const DEARER_RATIO_LIMIT = 4;
 // The power of the price factor of an offer matched at 5, cheaper or dearer.
 const PRICE_EXPONENT = 4;
 
@@ -58,7 +59,8 @@ export class AmazonDealCheckCalculator {
   // factor; a rating of 0 drops the offer and match counts squared. An offer of another quantity loses weight linearly
   // with the ratio of the smaller quantity to the larger, down to MIN_QUANTITY_WEIGHT. weight is the sum of the final
   // weights.
-  // The price factor compares each offer with the mean of the offers and the estimate, so a lone offer has a reference.
+  // The price factor compares each offer with the weighted median of the offers and the estimate, so a lone offer has a
+  // reference and an outlier does not shift it.
   private getPrice(offers: DealCheckValuedOffer[], quantity: number, guess: number | null) {
     const prices = offers.map((offer) => {
       const value = getScaledPrice(offer.price, offer.quantity, quantity);
@@ -69,18 +71,32 @@ export class AmazonDealCheckCalculator {
     });
     if (!_.sumBy(prices, "weight")) return { price: null, weight: 0 };
 
-    const mean = this.getWeightedMean([...prices, ...(guess === null ? [] : [{ value: guess, weight: ESTIMATE_WEIGHT }])]);
+    const median = this.getWeightedMedian([
+      ...prices,
+      ...(guess === null ? [] : [{ value: guess, weight: ESTIMATE_WEIGHT }]),
+    ]);
     const weighted = prices.map((price) => {
-      return { ...price, weight: price.weight * this.getPriceFactor(price.value, mean, price.match) };
+      return { ...price, weight: price.weight * this.getPriceFactor(price.value, median, price.match) };
     });
     return { price: round(this.getWeightedMean(weighted), 2), weight: _.sumBy(weighted, "weight") };
   }
 
   // A cheaper offer gains the more the surer its match; a dearer one loses at least fully and the more the weaker its
   // match, so a dear offer of another product counts least.
-  private getPriceFactor(value: number, mean: number, match: number) {
-    const ratio = _.clamp(value > 0 ? mean / value : PRICE_RATIO_LIMIT, 1 / PRICE_RATIO_LIMIT, PRICE_RATIO_LIMIT);
+  private getPriceFactor(value: number, median: number, match: number) {
+    const ratio = _.clamp(
+      value > 0 ? median / value : CHEAPER_RATIO_LIMIT,
+      1 / DEARER_RATIO_LIMIT,
+      CHEAPER_RATIO_LIMIT
+    );
     return ratio ** (PRICE_EXPONENT * (ratio > 1 ? match : 2 - match));
+  }
+
+  // The lowest value at which the weights of it and the cheaper values reach half of all weights.
+  private getWeightedMedian(prices: { value: number; weight: number }[]) {
+    const half = _.sumBy(prices, "weight") / 2;
+    let sum = 0;
+    return _.sortBy(prices, "value").find(({ weight }) => (sum += weight) >= half)!.value;
   }
 
   private getWeightedMean(prices: { value: number; weight: number }[]) {
