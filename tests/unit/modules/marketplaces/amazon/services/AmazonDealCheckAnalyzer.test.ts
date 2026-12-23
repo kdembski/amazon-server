@@ -150,7 +150,7 @@ describe("AmazonDealCheckAnalyzer", () => {
       productPrompt,
       AMAZON_DEAL_CHECK_PRODUCT_PROMPT,
       AMAZON_DEAL_CHECK_PRODUCT_SCHEMA,
-      "haiku",
+      "sonnet",
       "low",
     ]);
   });

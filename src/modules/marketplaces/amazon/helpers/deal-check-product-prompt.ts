@@ -18,7 +18,11 @@ ${DEAL_CHECK_PRODUCT_DEFINITIONS}
 
 ## Zapytania
 
-\`queries\`, każde maksymalnie 5 słów, bez słów ogólnych.
+\`queries\`, każde maksymalnie 5 słów, bez słów ogólnych. Rzeczownik w zapytaniu nazywa przedmiot z tytułu lub
+szczegółów, nigdy inny, podobny przedmiot.
+
+Książka, płyta, film lub gra: jedno zapytanie, tytuł + nazwisko autora, bez słów \`książka\`, \`płyta\`, języka i gatunku
+(\`Que suenen los cuentos\`, \`Mały Książę Saint-Exupéry\`).
 
 Pomijalna marka: tylko jedno zapytanie, nazwa produktu + wyróżniki, bez marki i kodu (\`nocnik muzyczny\`).
 
