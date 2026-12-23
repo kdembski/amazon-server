@@ -80,27 +80,26 @@ describe("AmazonDealCheckCalculator", () => {
   it("weights the offers by their ratings and moves the estimate towards them by the offers' weight", () => {
     const offers = [offer(30, 1), offer(60, 1, 4, 3), offer(500, 1, 0, 5), offer(900, 1, 5, 0)];
 
-    // Weights 1, 0.8² × 0.6 = 0.384, 0, 0; mean with the estimate 60 × 0.5: 83.04 / 1.884 = 44.08; price factors
-    // (44.08 / 30)^4 = 4.659, (44.08 / 60)^(4 × (2 − 0.8)) = 0.2277; price (30 × 4.659 + 60 × 0.0874) / 4.7464 = 30.55,
-    // sale (30.55 × 4.7464 + 0.5 × 60) / 5.2464 = 33.4
+    // Weights 1, 0.8² × 0.6 = 0.384, 0, 0; median with the estimate 60 × 0.5 at half 0.942: 30; price factors 1 and
+    // 0.5^(4 × (2 − 0.8)) = 0.0359; price (30 + 60 × 0.0138) / 1.0138 = 30.41, sale (30.41 × 1.0138 + 0.5 × 60) / 1.5138
+    // = 40.2
     expect(calculator.getAnswer(analysis([50, 70], offers), 10, 10)).toEqual(
-      expect.objectContaining({ price: 30.55, sale: 33.4 })
+      expect.objectContaining({ price: 30.41, sale: 40.2 })
     );
   });
 
   it("lets a lone offer far dearer than the estimate barely move the sale", () => {
-    // Weight 0.9² × 0.2 = 0.162; mean (300 × 0.162 + 50 × 0.5) / 0.662 = 111.2; factor 0.5^(4 × (2 − 0.9)) = 0.0474;
-    // sale (300 × 0.00767 + 50 × 0.5) / 0.50767 = 53.8
+    // Weight 0.9² × 0.2 = 0.162; median 50; factor 0.25^(4 × (2 − 0.9)) = 0.00223; sale (300 × 0.000361 + 50 × 0.5) /
+    // 0.500361 = 50.2
     expect(calculator.getAnswer(analysis([50], [offer(300, 1, 4.5, 1)]), 10, 10)).toEqual(
-      expect.objectContaining({ price: 300, sale: 53.8 })
+      expect.objectContaining({ price: 300, sale: 50.2 })
     );
   });
 
   it("raises a cheaper offer only as far as its match is sure", () => {
-    // Weights 0.2² = 0.04 and 1; mean 40.8 / 1.04 = 39.23; factors 1.96^(4 × 0.2) = 1.715 and 0.981^4 = 0.926;
-    // price (20 × 0.0686 + 40 × 0.926) / 0.9946 = 38.62
+    // Weights 0.2² = 0.04 and 1; median 40; factors 2^(4 × 0.2) = 1.741 and 1; price (20 × 0.0696 + 40) / 1.0696 = 38.7
     expect(calculator.getAnswer(analysis([], [offer(20, 1, 1, 5), offer(40, 1)]), 10, 10)).toEqual(
-      expect.objectContaining({ price: 38.62 })
+      expect.objectContaining({ price: 38.7 })
     );
   });
 
@@ -112,10 +111,28 @@ describe("AmazonDealCheckCalculator", () => {
     );
   });
 
-  it("caps the price ratio at 2 both ways, also for an offer priced at 0", () => {
-    // Mean 50; factors 2^4 = 16 and 0.5^4 = 0.0625 at match 5; price 100 × 0.0625 / 16.0625 = 0.39
+  it("compares the offers with the weighted median, so a dear outlier does not make the dearer offers count", () => {
+    const offers = [
+      offer(18, 24, 4, 1),
+      offer(48.51, 60, 4, 1),
+      offer(36.68, 36, 4, 1),
+      offer(39.81, 24, 3, 1.5),
+      offer(59.9, 24, 4.5, 1),
+      offer(31.52, 6, 4, 1.5),
+      offer(199.99, 12, 4.5, 2.5),
+    ];
+
+    // Scaled 18, 21.27, 25.46, 39.81, 59.9, 109.76, 373.2; with the estimate 18.5 × 0.5 the mean would be 103.2 and
+    // the median at half 0.759 is 25.46, so 39.81 and dearer lose weight instead of gaining it
+    expect(calculator.getAnswer(analysis([15, 22], offers, { quantity: 24 }), 10, 10)).toEqual(
+      expect.objectContaining({ price: 20.88, sale: 19.9 })
+    );
+  });
+
+  it("caps the price ratio at 2 for a cheaper offer, also one priced at 0, and at 4 for a dearer one", () => {
+    // Median 0; factors 2^4 = 16 and 0.25^4 = 0.0039 at match 5; price 100 × 0.0039 / 16.0039 = 0.02
     expect(calculator.getAnswer(analysis([], [offer(0, 1), offer(100, 1)]), 10, 10)).toEqual(
-      expect.objectContaining({ price: 0.39 })
+      expect.objectContaining({ price: 0.02 })
     );
   });
 
