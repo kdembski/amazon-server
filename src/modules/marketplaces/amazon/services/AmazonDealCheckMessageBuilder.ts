@@ -1,4 +1,5 @@
 import _ from "lodash";
+import { getScaledPrice } from "@/modules/marketplaces/amazon/helpers/deal-check-scaled-price";
 import { EMOJIS, ICON_GAP, formatEmoji, getSiteIcon } from "@/modules/marketplaces/amazon/helpers/discord-emojis";
 import { AmazonAdSelectDto } from "@/modules/marketplaces/amazon/dtos/AmazonAdDtos";
 import { AmazonAdMessageBuilder } from "@/modules/marketplaces/amazon/services/AmazonAdMessageBuilder";
@@ -29,9 +30,10 @@ export class AmazonDealCheckMessageBuilder {
     this.adBuilder = adBuilder;
   }
 
-  // A Ceneo link alone takes about 700 characters, so the most expensive offers lose their links until the texts fit.
+  // Offers go cheapest first for the product's quantity. A Ceneo link alone takes about 700 characters, so the most
+  // expensive offers lose their links until the texts fit.
   build(ad: AmazonAdSelectDto, countries: string[], answer: DealCheckAnswer, analysis: DealCheckAnalysis) {
-    const offers = _.sortBy(analysis.offers, "price");
+    const offers = _.sortBy(analysis.offers, (offer) => getScaledPrice(offer.price, offer.quantity, answer.quantity));
     for (let links = offers.length; ; links--) {
       const message = {
         header: `${VERDICT_ICONS[answer.verdict]}\u2002**${answer.verdict}**`,

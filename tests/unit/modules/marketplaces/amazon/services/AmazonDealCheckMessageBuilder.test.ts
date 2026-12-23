@@ -95,7 +95,7 @@ describe("AmazonDealCheckMessageBuilder", () => {
     );
   });
 
-  it("lists all offers cheapest first, an offer without url without a link, an unknown site by name", () => {
+  it("lists all offers cheapest for the product's quantity first, one without url without a link, an unknown site by name", () => {
     const offers = [
       offer({ price: 90 }),
       offer({ price: 20, site: "Ceneo", url: undefined }),
@@ -106,10 +106,11 @@ describe("AmazonDealCheckMessageBuilder", () => {
 
     expect(JSON.stringify(build(answer(), analysis(offers)))).toContain(
       JSON.stringify(
+        // 30 for 2 pieces is 30 × 0.5^0.9 = 16.08 for 1
         offersSection(
+          "[<:skapiec:1584865636260126921> \u200930.00 PLN](https://skapiec.test/1)\u20022 szt.\u20023/5\u20025/5",
           "<:ceneo:1584865632405430286> \u200920.00 PLN\u20021 szt.\u20025/5\u20024/5",
           "[<:ceneo:1584865632405430286> \u200925.00 PLN](https://ceneo.test/2)\u20021 szt.\u20025/5\u20024/5",
-          "[<:skapiec:1584865636260126921> \u200930.00 PLN](https://skapiec.test/1)\u20022 szt.\u20023/5\u20025/5",
           "[eBay \u200950.00 PLN](https://ebay.test/1)\u20021 szt.\u20025/5\u20024/5",
           "[<:allegro:1584865629779923035> \u200990.00 PLN](https://allegro.pl/oferta/1)\u20021 szt.\u20025/5\u20024/5"
         )

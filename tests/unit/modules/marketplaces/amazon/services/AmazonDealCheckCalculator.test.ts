@@ -134,6 +134,15 @@ describe("AmazonDealCheckCalculator", () => {
     );
   });
 
+  it("lowers the weight of an offer of another quantity linearly with the quantity ratio, at most by half", () => {
+    const offers = [offer(10, 1), offer(10, 2)];
+
+    // 10 and 10 × 0.5^0.9 = 5.36 weighted 1 and 0.5 + 0.5 × 0.5 = 0.75; mean 8.01, price factors 0.801^4 and 1.495^4
+    expect(calculator.getAnswer(analysis([], offers), 10, 10)).toEqual(
+      expect.objectContaining({ price: 5.82, sale: 5.8 })
+    );
+  });
+
   it("rates a product estimated at 0 as NIE", () => {
     expect(calculator.getAnswer(analysis([0]), 10, 10)).toEqual(
       expect.objectContaining({ sale: 0, verdict: "NIE", profit: -10, roi: -100 })

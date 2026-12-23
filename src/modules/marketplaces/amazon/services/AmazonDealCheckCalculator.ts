@@ -1,5 +1,6 @@
 import _ from "lodash";
 import { CurrencyExchangeRateService } from "@/modules/currency/services/CurrencyExchangeRateService";
+import { getScaledPrice } from "@/modules/marketplaces/amazon/helpers/deal-check-scaled-price";
 import {
   DealCheckAnalysis,
   DealCheckAnswer,
@@ -11,8 +12,8 @@ import {
 // The weight of the estimate in the sale price, half of an offer rated 5 for match and quality.
 const ESTIMATE_WEIGHT = 0.5;
 const USED_DISCOUNT_PERCENT = 50;
-// Below 1, so each further piece is worth less than the previous one.
-const QUANTITY_EXPONENT = 0.9;
+// The weight of an offer of a quantity farthest from the product's, against 1 for the product's quantity.
+const MIN_QUANTITY_WEIGHT = 0.5;
 // The most an offer's price against the offers' mean can multiply or divide its weight.
 const PRICE_RATIO_LIMIT = 2;
 // The power of the price factor of an offer matched at 5, cheaper or dearer.
@@ -54,13 +55,17 @@ export class AmazonDealCheckCalculator {
   }
 
   // The mean of the offers' prices scaled to the product's quantity, weighted by their ratings and then by their price
-  // factor; a rating of 0 drops the offer and match counts squared. weight is the sum of the final weights.
+  // factor; a rating of 0 drops the offer and match counts squared. An offer of another quantity loses weight linearly
+  // with the ratio of the smaller quantity to the larger, down to MIN_QUANTITY_WEIGHT. weight is the sum of the final
+  // weights.
   // The price factor compares each offer with the mean of the offers and the estimate, so a lone offer has a reference.
   private getPrice(offers: DealCheckValuedOffer[], quantity: number, guess: number | null) {
     const prices = offers.map((offer) => {
-      const value = offer.price * (quantity / offer.quantity) ** QUANTITY_EXPONENT;
+      const value = getScaledPrice(offer.price, offer.quantity, quantity);
       const match = offer.match / 5;
-      return { value, match, weight: match ** 2 * (offer.quality / 5) };
+      const near = Math.min(offer.quantity, quantity) / Math.max(offer.quantity, quantity);
+      const quantityWeight = MIN_QUANTITY_WEIGHT + (1 - MIN_QUANTITY_WEIGHT) * near;
+      return { value, match, weight: match ** 2 * (offer.quality / 5) * quantityWeight };
     });
     if (!_.sumBy(prices, "weight")) return { price: null, weight: 0 };
 
