@@ -56,7 +56,8 @@ const DETAILS_LABELS: [keyof AmazonDetailsOutput, string][] = [
 
 // Three `claude -p` stages: the product stage reads the Amazon product details and returns up to two search queries, the
 // scrapers search Ceneo, Skąpiec and Allegro with each, the filter stage keeps the offers whose
-// image is similar to the Amazon one, and the valuation stage checks the cheapest of them, gives their quantities and estimates the price.
+// image is similar to the Amazon one, and the valuation stage checks the first of them in search order, gives their
+// quantities and estimates the price.
 // Pages come from the scrapers' on-demand processes through OnDemandQueue.
 export class AmazonDealCheckAnalyzer {
   private claude;
@@ -97,7 +98,7 @@ export class AmazonDealCheckAnalyzer {
     }
     const filtered = filter ? (filter.output as DealCheckFilterOutput).offers : null;
     const matching = filtered ? this.getKept(offers, filtered) : offers;
-    const candidates = _.sortBy(matching, "price").slice(0, MAX_VALUATION_OFFERS);
+    const candidates = matching.slice(0, MAX_VALUATION_OFFERS);
 
     const valuationContent = this.getValuationContent(ad, productPrompt, candidates);
     const runValuation = () => {
