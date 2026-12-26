@@ -1,6 +1,6 @@
 ---
 name: health-check
-description: Use when asked to analyse or review the state of production - logs, errors, warnings, scraper metrics, throughput, captcha or block rates, process load, alerts sent - over a time window (e.g. "last 48h"), to find anything worrying or negative trends, or to explain a drop or spike.
+description: Use when asked to analyse or review the state of production - logs, errors, warnings, scraper metrics, throughput, captcha or block rates, process load, alerts sent, deal checks (verdicts, offers, valuation), crons, backups, retention, database size, exchange rates, settings - over a time window (e.g. "last 48h"), to find anything worrying or negative trends, or to explain a drop or spike.
 ---
 
 # Health check
@@ -12,6 +12,10 @@ Read-only analysis of production. Queries go through the skill `database`; run t
 Go through each area that the question covers; each has its own file with queries and known baselines:
 
 1. Logs and metrics: [logs-metrics.md](logs-metrics.md)
+2. Deal checks (verdicts, offers, valuation): [deal-checks.md](deal-checks.md)
+3. Crons (runs, backup, retention): [crons.md](crons.md)
+4. Data and configuration (storage growth, prices per country, exchange rates, settings, Discord):
+   [data-config.md](data-config.md)
 
 ## Method
 

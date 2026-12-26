@@ -34,7 +34,7 @@ FROM SystemLog WHERE createdAt > NOW() - INTERVAL 48 HOUR
 GROUP BY h ORDER BY h LIMIT 60
 ```
 
-A heap that grows hour after hour is a leak; a short nightly spike at 01-02 UTC is normal.
+A heap that grows hour after hour is a leak; the spike at 01-02 UTC is the database backup (crons.md).
 
 ## Scraper metrics
 
