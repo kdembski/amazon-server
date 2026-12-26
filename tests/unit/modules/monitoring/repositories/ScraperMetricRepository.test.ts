@@ -98,6 +98,7 @@ describe("ScraperMetricRepository", () => {
     expect(await repository.rollUpHour(hour)).toBe(4);
 
     expect(db.$transaction).toHaveBeenCalledTimes(1);
+    expect(db.$transaction).toHaveBeenCalledWith(expect.any(Array), { isolationLevel: "ReadCommitted" });
     expect(db.scraperMetricHourly.deleteMany).toHaveBeenCalledWith({ where: { periodStart: hour } });
     const [strings, ...values] = db.$executeRaw.mock.calls[0];
     expect(strings.join("?")).toContain("INSERT INTO ScraperMetricHourly");
