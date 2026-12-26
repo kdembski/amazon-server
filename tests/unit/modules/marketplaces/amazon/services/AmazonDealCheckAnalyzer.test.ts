@@ -155,6 +155,17 @@ describe("AmazonDealCheckAnalyzer", () => {
     ]);
   });
 
+  it("sends the first Amazon GTIN, a GTIN-14 shortened to the EAN-13 and a UPC as given", async () => {
+    const run = async (gtin: string) => {
+      const { analyzer, run } = setup(undefined, { details: { ...noDetails, gtin } });
+      await analyzer.getAnalysis(ad);
+      return run.mock.calls[0][0];
+    };
+
+    expect(await run("04055744021350, 04059433816418")).toMatch(/\nGTIN: 4055744021350$/);
+    expect(await run("197737124694")).toMatch(/\nGTIN: 197737124694$/);
+  });
+
   it("sends the size, capacity and GTIN found without the product condition", async () => {
     const used = { ...noDetails, size: "M", capacity: "128 GB", gtin: "00697003831139", used: true };
     const { analyzer, run } = setup(undefined, { details: used });
@@ -162,7 +173,7 @@ describe("AmazonDealCheckAnalyzer", () => {
     await analyzer.getAnalysis(ad);
 
     expect(run.mock.calls[0][0]).toMatch(
-      /Szczegóły produktu z Amazona:\nRozmiar: M\nPojemność: 128 GB\nGTIN: 00697003831139$/
+      /Szczegóły produktu z Amazona:\nRozmiar: M\nPojemność: 128 GB\nGTIN: 0697003831139$/
     );
   });
 
@@ -341,8 +352,18 @@ describe("AmazonDealCheckAnalyzer", () => {
           { ...skapiec[0], site: "Skąpiec" },
           { ...allegro[0], site: "Allegro" },
         ],
+        filtered: [1, 3, 4],
+        candidates: [2, 4, 1, 3],
       },
     });
+  });
+
+  it("stores no filter answer and every offer as candidates when the filter did not run", async () => {
+    const { analyzer } = setup([productOutput(), valuationOutput()]);
+
+    const analysis = await analyzer.getAnalysis({ ...ad, image: "" });
+
+    expect(analysis?.sources).toEqual(expect.objectContaining({ filtered: null, candidates: [2, 4, 1, 3] }));
   });
 
   it("sends brak ofert when the filter kept none", async () => {

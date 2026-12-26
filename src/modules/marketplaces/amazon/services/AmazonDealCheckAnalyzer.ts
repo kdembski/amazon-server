@@ -55,8 +55,8 @@ const DETAILS_LABELS: [keyof AmazonDetailsOutput, string][] = [
 ];
 
 // Three `claude -p` stages: the product stage reads the Amazon product details and returns up to two search queries, the
-// scrapers search Ceneo, Skąpiec and Allegro with each, the filter stage keeps the offers whose image is
-// similar to the Amazon one, and the valuation stage checks the cheapest of them, gives their quantities and estimates the price.
+// scrapers search Ceneo, Skąpiec and Allegro with each, the filter stage keeps the offers whose
+// image is similar to the Amazon one, and the valuation stage checks the cheapest of them, gives their quantities and estimates the price.
 // Pages come from the scrapers' on-demand processes through OnDemandQueue.
 export class AmazonDealCheckAnalyzer {
   private claude;
@@ -95,7 +95,8 @@ export class AmazonDealCheckAnalyzer {
       this.logNoAnswer(ad, "filter", filter.output);
       return;
     }
-    const matching = filter ? this.getKept(offers, (filter.output as DealCheckFilterOutput).offers) : offers;
+    const filtered = filter ? (filter.output as DealCheckFilterOutput).offers : null;
+    const matching = filtered ? this.getKept(offers, filtered) : offers;
     const candidates = _.sortBy(matching, "price").slice(0, MAX_VALUATION_OFFERS);
 
     const valuationContent = this.getValuationContent(ad, productPrompt, candidates);
@@ -125,7 +126,7 @@ export class AmazonDealCheckAnalyzer {
         return found ? [{ ...found, quantity, match: this.toRating(match), quality: this.toRating(quality) }] : [];
       }),
       usage: { product: product.usage, ...(filter && { filter: filter.usage }), valuation: valuation.usage },
-      sources: { details, offers },
+      sources: { details, offers, filtered, candidates: candidates.map((offer) => offers.indexOf(offer) + 1) },
     };
   }
 
@@ -189,9 +190,14 @@ export class AmazonDealCheckAnalyzer {
     return output && this.getDetailsLines(output).length ? output : null;
   }
 
+  // The first of the listed GTINs; a GTIN-14 with a leading zero is the EAN-13 the shops list
+  private getGtin({ gtin }: AmazonDetailsOutput) {
+    return gtin?.match(/\d+/)?.[0].replace(/^0(?=\d{13}$)/, "") ?? null;
+  }
+
   private getDetailsLines(details: AmazonDetailsOutput) {
     return DETAILS_LABELS.flatMap(([key, label]) => {
-      const value = details[key];
+      const value = key === "gtin" ? this.getGtin(details) : details[key];
       return value === null || value === "" ? [] : [`${label}: ${value}`];
     });
   }
