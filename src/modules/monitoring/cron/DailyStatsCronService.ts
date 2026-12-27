@@ -16,8 +16,8 @@ export class DailyStatsCronService extends CronService {
     sections: DailyReportSectionI[],
     discordService = new DiscordLogService(),
     activityCountService = new ActivityCountService(),
-    logger = SystemLogService.getInstance(),
-    settingService = new SettingService()
+    settingService = new SettingService(),
+    logger = SystemLogService.getInstance()
   ) {
     super(logger);
     this.sections = sections;

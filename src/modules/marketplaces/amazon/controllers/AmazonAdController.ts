@@ -4,6 +4,7 @@ import { DeletableController } from "@/shared/crud/controllers/DeletableControll
 import { SelectableController } from "@/shared/crud/controllers/SelectableController";
 import { IdempotencyCache } from "@/shared/http/IdempotencyCache";
 import { respond } from "@/shared/http/respond";
+import { getBatchSize } from "@/shared/http/helpers/batch-size";
 import { AmazonAdService } from "@/modules/marketplaces/amazon/services/AmazonAdService";
 import { AmazonAdScrapingService } from "@/modules/marketplaces/amazon/services/AmazonAdScrapingService";
 import { AmazonAdPriceCreateDto } from "@/modules/marketplaces/amazon/dtos/AmazonAdPriceDtos";
@@ -27,11 +28,11 @@ export class AmazonAdController {
     deletable = new DeletableController(service.deletable),
     scrapingService = new AmazonAdScrapingService()
   ) {
-    this.scrapingService = scrapingService;
     this.service = service;
     this.selectable = selectable;
     this.creatable = creatable;
     this.deletable = deletable;
+    this.scrapingService = scrapingService;
   }
 
   getAll(response: Response) {
@@ -39,7 +40,7 @@ export class AmazonAdController {
   }
 
   getForScraping(request: Request<{}, {}, {}, { batchSize: string }>, response: Response) {
-    return respond(response, () => this.scrapingService.getForScraping(parseInt(request.query.batchSize) || 50));
+    return respond(response, () => this.scrapingService.getForScraping(getBatchSize(request.query.batchSize)));
   }
 
   update(

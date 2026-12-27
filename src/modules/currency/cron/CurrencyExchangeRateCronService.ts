@@ -53,11 +53,11 @@ export class CurrencyExchangeRateCronService extends CronService {
         "Currency exchange rates updated",
         { target: this.targetCode, rates: response.data }
       );
-    } catch (e: any) {
+    } catch (error) {
       this.logger.error(
         "CurrencyExchangeRateCronService",
         "Currency exchange rates update failed",
-        { error: e, target: this.targetCode, sources: sourceCodes }
+        { error, target: this.targetCode, sources: sourceCodes }
       );
     }
   }

@@ -4,7 +4,7 @@ import { respond } from "@/shared/http/respond";
 import { Request, Response } from "express";
 
 export class ScraperConfigController {
-  service;
+  private service;
   private validator;
 
   constructor(service = new ScraperConfigService(), validator = new ScraperMetricValidator()) {

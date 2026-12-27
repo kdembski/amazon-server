@@ -7,8 +7,8 @@ import { Router } from "express";
 
 export class CurrencyExchangeRateRouter implements SubRouterI {
   private creatable;
-  private deletable;
   private updatable;
+  private deletable;
   private _router;
   readonly path = "/currencies/rates";
 

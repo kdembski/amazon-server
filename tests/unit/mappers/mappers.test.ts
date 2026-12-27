@@ -108,6 +108,20 @@ describe("create mappers", () => {
       },
     },
     {
+      name: "AmazonAdCreateMapper.toCreateManyInput",
+      map: (dto: any) => new AmazonAdCreateMapper().toCreateManyInput(dto, 7),
+      dto: { asin: "A1", name: "Drill", image: "img", categoryName: "tools" },
+      expected: {
+        asin: "A1",
+        name: "Drill",
+        image: "img",
+        excluded: null,
+        categoryId: 7,
+        createdAt: NOW,
+        updatedAt: NOW,
+      },
+    },
+    {
       name: "AmazonAdPriceCreateMapper",
       map: (dto: any) => new AmazonAdPriceCreateMapper().toCreateInput(dto),
       dto: { value: 9.99, adId: 3, countryId: 4, shippedByAmazon: true },

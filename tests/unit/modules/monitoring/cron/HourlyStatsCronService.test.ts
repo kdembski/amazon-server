@@ -35,7 +35,6 @@ const setup = () => {
   const service = new HourlyStatsCronService(
     { sendHourly } as unknown as DiscordLogService,
     log.service,
-    undefined,
     counter.service,
     fakeSettingService(
       { "countryOutlier.ruleGroups": RULE_GROUPS, "countryOutlier.minPrices": 4 },
@@ -120,7 +119,6 @@ describe("HourlyStatsCronService", () => {
     const service = new HourlyStatsCronService(
       { sendHourly } as unknown as DiscordLogService,
       fakeBusinessLogService().service,
-      undefined,
       counter.service,
       fakeSettingService({
         "countryOutlier.ruleGroups": undefined,
@@ -148,7 +146,6 @@ describe("HourlyStatsCronService", () => {
     const service = new HourlyStatsCronService(
       { sendHourly } as unknown as DiscordLogService,
       fakeBusinessLogService().service,
-      undefined,
       fakeActivityCountService().service,
       fakeSettingService({ "priceDrop.ruleGroups": [[{ channelId: 12, dropPercent: 50 }]] }).service
     );

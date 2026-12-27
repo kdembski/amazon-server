@@ -8,8 +8,8 @@ import { Router } from "express";
 export class AmazonExclusionRuleRouter implements SubRouterI {
   private controller;
   private creatable;
-  private deletable;
   private updatable;
+  private deletable;
   private _router;
   readonly path = "/amazon/exclusion-rules";
 

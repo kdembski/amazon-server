@@ -41,6 +41,7 @@ export class ScraperRouter implements SubRouterI {
     this.router.get("/:name/config", (req, res) =>
       this.configController.getConfig(req, res)
     );
+
     return this;
   }
 

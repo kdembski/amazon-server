@@ -7,7 +7,7 @@ import { respond } from "@/shared/http/respond";
 import { Request, Response } from "express";
 
 export class ScraperMetricController {
-  service;
+  private service;
   private validator;
   private rangeValidator;
   private statusService;
@@ -18,10 +18,10 @@ export class ScraperMetricController {
     rangeValidator = new TimeRangeValidator(),
     statusService = new ScraperStatusService()
   ) {
-    this.statusService = statusService;
     this.service = service;
     this.validator = validator;
     this.rangeValidator = rangeValidator;
+    this.statusService = statusService;
   }
 
   addMetrics(request: Request<{ name: string }, {}, unknown>, response: Response) {

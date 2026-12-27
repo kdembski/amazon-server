@@ -28,4 +28,16 @@ export class AmazonAdCreateMapper
       },
     };
   }
+
+  toCreateManyInput(dto: AmazonAdCreateDto, categoryId: number): Prisma.AmazonAdCreateManyInput {
+    return {
+      asin: dto.asin,
+      name: dto.name,
+      image: dto.image,
+      excluded: null,
+      categoryId,
+      createdAt: new Date(Date.now()),
+      updatedAt: new Date(Date.now()),
+    };
+  }
 }

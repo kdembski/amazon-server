@@ -38,6 +38,7 @@ export class AmazonAdService {
   private idempotencyCache;
   private anomalyCheckQueue;
   private missingService;
+  private createMapper;
   selectable;
   deletable;
   creatable;
@@ -60,9 +61,9 @@ export class AmazonAdService {
     categoryRepository = new AmazonAdCategoryRepository(),
     idempotencyCache = IdempotencyCache.getInstance(),
     anomalyCheckQueue = new AnomalyCheckQueue(anomalyManager),
-    missingService = new AmazonAdMissingService()
+    missingService = new AmazonAdMissingService(),
+    createMapper = new AmazonAdCreateMapper()
   ) {
-    this.logger = logger;
     this.repository = repository;
     this.priceService = priceService;
     this.activityCountService = activityCountService;
@@ -71,10 +72,12 @@ export class AmazonAdService {
     this.creatable = creatable;
     this.updatable = updatable;
     this.priceMapper = priceMapper;
+    this.logger = logger;
     this.categoryRepository = categoryRepository;
     this.idempotencyCache = idempotencyCache;
     this.anomalyCheckQueue = anomalyCheckQueue;
     this.missingService = missingService;
+    this.createMapper = createMapper;
   }
 
   getAll() {
@@ -91,18 +94,8 @@ export class AmazonAdService {
       names.map((name) => this.categoryRepository.upsertByName(name))
     );
     const categoryIds = _.zipObject(names, categories.map((category) => category.id));
-    const now = new Date();
-
     const count = await this.repository.createMany(
-      dtos.map((dto) => ({
-        asin: dto.asin,
-        name: dto.name,
-        image: dto.image,
-        excluded: null,
-        categoryId: categoryIds[dto.categoryName],
-        createdAt: now,
-        updatedAt: now,
-      }))
+      dtos.map((dto) => this.createMapper.toCreateManyInput(dto, categoryIds[dto.categoryName]))
     );
     this.activityCountService.incrementBy("ad_created", "amazon", count);
     return { count };

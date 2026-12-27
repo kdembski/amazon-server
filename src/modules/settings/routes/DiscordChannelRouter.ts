@@ -17,6 +17,7 @@ export class DiscordChannelRouter implements SubRouterI {
     this.router.post("/", (req, res) => this.controller.create(req, res));
     this.router.put("/:id", (req, res) => this.controller.update(req, res));
     this.router.delete("/:id", (req, res) => this.controller.delete(req, res));
+
     return this;
   }
 

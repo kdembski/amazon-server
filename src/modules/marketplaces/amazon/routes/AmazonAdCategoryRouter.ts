@@ -8,8 +8,8 @@ import { Router } from "express";
 export class AmazonAdCategoryRouter implements SubRouterI {
   private controller;
   private creatable;
-  private deletable;
   private updatable;
+  private deletable;
   private _router;
   readonly path = "/amazon/ads/categories";
 

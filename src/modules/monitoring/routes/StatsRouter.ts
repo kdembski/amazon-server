@@ -15,6 +15,7 @@ export class StatsRouter implements SubRouterI {
   build() {
     this.router.get("/activity", (req, res) => this.controller.getActivity(req, res));
     this.router.get("/logs", (req, res) => this.controller.getLogs(req, res));
+
     return this;
   }
 

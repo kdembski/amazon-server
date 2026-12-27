@@ -19,9 +19,9 @@ export class HourlyStatsCronService extends CronService {
   constructor(
     discordService = new DiscordLogService(),
     businessLogService = new BusinessLogService(),
-    logger = SystemLogService.getInstance(),
     activityCountService = new ActivityCountService(),
-    settingService = new SettingService()
+    settingService = new SettingService(),
+    logger = SystemLogService.getInstance()
   ) {
     super(logger);
     this.discordService = discordService;

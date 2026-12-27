@@ -22,7 +22,6 @@ const setup = () => {
     [{ getField: getField1 }, { getField: getField2 }] as DailyReportSectionI[],
     { sendDaily } as unknown as DiscordLogService,
     log.service,
-    undefined,
     fakeSettingService({ "countryOutlier.minPrices": 4 }).service
   );
   return { service, sendDaily, getField1, getField2, field1, field2, log };
@@ -74,7 +73,6 @@ describe("DailyStatsCronService", () => {
       [],
       { sendDaily } as unknown as DiscordLogService,
       counter.service,
-      undefined,
       fakeSettingService({ "countryOutlier.minPrices": undefined }).service
     );
 

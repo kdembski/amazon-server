@@ -4,6 +4,7 @@ import { OnDemandQueue } from "@/modules/on-demand/services/OnDemandQueue";
 import { OnDemandResultValidator } from "@/modules/on-demand/services/OnDemandResultValidator";
 import { OnDemandType } from "@/modules/on-demand/types/on-demand-type";
 import { respond } from "@/shared/http/respond";
+import { getBatchSize } from "@/shared/http/helpers/batch-size";
 
 export class OnDemandController {
   private site;
@@ -25,7 +26,7 @@ export class OnDemandController {
 
   getForScraping(request: Request<{}, {}, {}, { batchSize: string }>, response: Response) {
     return respond(response, () =>
-      this.queue.getForScraping(this.site, this.type, parseInt(request.query.batchSize) || 50)
+      this.queue.getForScraping(this.site, this.type, getBatchSize(request.query.batchSize))
     );
   }
 

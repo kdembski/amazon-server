@@ -1,0 +1,112 @@
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { AmazonDealCheckPromptBuilder } from "@/modules/marketplaces/amazon/services/AmazonDealCheckPromptBuilder";
+import { AmazonDetailsOutput } from "@/modules/on-demand/types/on-demand-output";
+import { buildAd } from "../../../../../support/factories";
+
+const builder = new AmazonDealCheckPromptBuilder();
+const ad = buildAd({ asin: "B000TEST01", name: "Mysz", image: "https://img/a" });
+const details = {
+  brand: "Logitech",
+  model: null,
+  quantity: 2,
+  used: false,
+  color: "",
+  size: null,
+  weight: null,
+  capacity: "1 l",
+  gtin: "00012345678905, 4006381333931",
+  other: "",
+} as AmazonDetailsOutput;
+
+describe("AmazonDealCheckPromptBuilder", () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("lists the filled details with the first GTIN, a GTIN-14 shortened to the EAN-13", () => {
+    expect(builder.getDetailsLines(details)).toEqual([
+      "Marka: Logitech",
+      "Liczba sztuk: 2",
+      "Pojemność: 1 l",
+      "GTIN: 0012345678905",
+    ]);
+  });
+
+  it("builds the product prompt, with brak danych without details", () => {
+    expect(builder.getProductPrompt(ad, null)).toBe(
+      ["Tytuł: Mysz", "ASIN: B000TEST01", `Kategoria: ${ad.category.name}`, "Szczegóły produktu z Amazona:", "brak danych"].join("\n")
+    );
+  });
+
+  it("puts the Amazon image and each offer thumbnail in its tag, skipping offers without an image", () => {
+    const offers = [
+      { name: "a", price: 1, site: "Allegro", image: "https://a.allegroimg.com/s360/x" },
+      { name: "b", price: 2, site: "Ceneo" },
+      { name: "c", price: 3, site: "Ceneo", image: "https://ceneostatic.pl/p/f-y.jpg" },
+    ];
+
+    expect(builder.getFilterContent(ad, offers)).toEqual([
+      "<produkt>",
+      { url: "https://img/a" },
+      "</produkt>",
+      '<oferta nr="1">',
+      { url: "https://a.allegroimg.com/s128/x" },
+      "</oferta>",
+      '<oferta nr="3">',
+      { url: "https://ceneostatic.pl/p/t-y.jpg" },
+      "</oferta>",
+    ]);
+  });
+
+  it("builds the valuation content with the date, the product and each offer's lines and images", () => {
+    vi.useFakeTimers({ now: new Date("2026-12-21T10:00:00Z") });
+    const offer = {
+      name: "a",
+      price: 10,
+      site: "Ceneo",
+      marketplace: "empik",
+      image: "https://img/1",
+      additionalImages: ["https://img/2"],
+      rating: { average: 4.5, count: 3 },
+      recentlyBought: 4,
+      offerCount: 2,
+      parameters: [{ name: "Kolor", values: ["czarny", "biały"] }],
+    };
+
+    expect(builder.getValuationContent(ad, "prompt", [offer])).toEqual([
+      "Dzisiejsza data: 2026-12-21",
+      "<produkt>",
+      "prompt",
+      { url: "https://img/a" },
+      "</produkt>",
+      '<oferta nr="1">',
+      "Nazwa: a",
+      "Cena: 10 zł",
+      "Sklep: empik",
+      "Serwis: Ceneo",
+      "Ocena: 4.5/5 (3 opinii)",
+      "Kupione w ostatnich 90 dniach: 4",
+      "Liczba ofert produktu: 2",
+      "Parametry:",
+      "- Kolor: czarny, biały",
+      { url: "https://img/1" },
+      { url: "https://img/2" },
+      "</oferta>",
+    ]);
+  });
+
+  it("sends brak ofert without offers and leaves out the count of a site without one", () => {
+    vi.useFakeTimers({ now: new Date("2026-12-21T10:00:00Z") });
+    const offer = { name: "a", price: 10, site: "Skąpiec", recentlyBought: 4 };
+
+    expect(builder.getValuationContent({ ...ad, image: null } as never, "p", [])).toEqual([
+      "Dzisiejsza data: 2026-12-21",
+      "<produkt>",
+      "p",
+      "</produkt>",
+      "brak ofert",
+    ]);
+    expect(builder.getValuationContent(ad, "p", [offer])).toEqual(expect.arrayContaining(["Serwis: Skąpiec"]));
+    expect(builder.getValuationContent(ad, "p", [offer])).not.toContain("Kupione w ostatnich 90 dniach: 4");
+  });
+});
