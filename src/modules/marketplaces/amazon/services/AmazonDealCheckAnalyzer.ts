@@ -15,7 +15,6 @@ import {
 } from "@/modules/marketplaces/amazon/helpers/deal-check-valuation-prompt";
 import {
   DealCheckAnalysis,
-  DealCheckFilterOutput,
   DealCheckOffer,
   DealCheckValuationOffer,
   DealCheckValuedOffer,
@@ -66,26 +65,23 @@ export class AmazonDealCheckAnalyzer {
   async getAnalysis(ad: AmazonAdSelectDto): Promise<DealCheckAnalysis | undefined> {
     const details = await this.getDetails(ad);
     const productPrompt = this.promptBuilder.getProductPrompt(ad, details);
-    const product = await this.claude.run(
-      productPrompt,
-      AMAZON_DEAL_CHECK_PRODUCT_PROMPT,
-      AMAZON_DEAL_CHECK_PRODUCT_SCHEMA,
-      { model: "sonnet", effort: "low" }
-    );
+    const product = await this.runProduct(productPrompt);
     if (!this.validator.isProductOutput(product.output)) {
       this.logNoAnswer(ad, "product", product.output);
       return;
     }
 
-    const queries = _.uniq(product.output.queries.map((query) => query.trim()).filter(Boolean)).slice(0, MAX_QUERIES);
+    const queries = this.getQueries(product.output.queries);
     const offers = await this.getOffers(queries);
     const filter = await this.runFilter(ad, offers);
-    if (filter && !this.validator.isFilterOutput(filter.output)) {
+
+    const filtered = filter && this.validator.isFilterOutput(filter.output) ? filter.output.offers : null;
+    if (filter && !filtered) {
       this.logNoAnswer(ad, "filter", filter.output);
       return;
     }
-    const filtered = filter ? (filter.output as DealCheckFilterOutput).offers : null;
-    const matching = filtered ? this.getKept(offers, filtered) : offers;
+
+    const matching = filtered ? this.getMatching(offers, filtered) : offers;
     const candidates = matching.slice(0, MAX_VALUATION_OFFERS);
 
     const valuation = await this.runValuation(
@@ -96,6 +92,7 @@ export class AmazonDealCheckAnalyzer {
       this.logNoAnswer(ad, "valuation", valuation.output);
       return;
     }
+
     const { offers: kept, ...valuationOutput } = valuation.output;
 
     return {
@@ -106,9 +103,20 @@ export class AmazonDealCheckAnalyzer {
     };
   }
 
+  private runProduct(prompt: string) {
+    return this.claude.run(prompt, AMAZON_DEAL_CHECK_PRODUCT_PROMPT, AMAZON_DEAL_CHECK_PRODUCT_SCHEMA, {
+      model: "sonnet",
+      effort: "low",
+    });
+  }
+
+  private getQueries(queries: string[]) {
+    return _.uniq(queries.map((query) => query.trim()).filter(Boolean)).slice(0, MAX_QUERIES);
+  }
+
   // Without images the filter has nothing to compare; it is skipped then and after a failed call, keeping every offer
   private async runFilter(ad: AmazonAdSelectDto, offers: DealCheckOffer[]) {
-    if (!ad.image || !offers.some(({ image }) => image)) return undefined;
+    if (!ad.image || !offers.some(({ image }) => image)) return;
 
     try {
       return await this.claude.run(
@@ -122,7 +130,7 @@ export class AmazonDealCheckAnalyzer {
         asin: ad.asin,
         error,
       });
-      return undefined;
+      return;
     }
   }
 
@@ -143,11 +151,13 @@ export class AmazonDealCheckAnalyzer {
     const run = (parts: ClaudeCliContent[]) => {
       return this.claude.run(parts, AMAZON_DEAL_CHECK_VALUATION_PROMPT, AMAZON_DEAL_CHECK_VALUATION_SCHEMA);
     };
+
     try {
       return await run(content);
     } catch (error) {
       const texts = content.filter((part) => typeof part === "string");
       if (texts.length === content.length) throw error;
+
       this.logger.warn("AmazonDealCheckAnalyzer", `Deal check of ${ad.asin} ran the valuation stage without images`, {
         asin: ad.asin,
         error,
@@ -157,7 +167,7 @@ export class AmazonDealCheckAnalyzer {
   }
 
   // The offers under the given 1-based numbers and the offers without an image, which the filter did not see
-  private getKept(offers: DealCheckOffer[], numbers: number[]) {
+  private getMatching(offers: DealCheckOffer[], numbers: number[]) {
     return offers.filter(({ image }, index) => !image || numbers.includes(index + 1));
   }
 

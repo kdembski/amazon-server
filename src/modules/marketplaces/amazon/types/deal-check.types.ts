@@ -77,9 +77,3 @@ export interface DealCheckAnswer extends DealCheckOutput {
   roi: number | null;
   commission: number;
 }
-
-// countries: the country texts of the alert the deal check was asked for
-export interface DealCheckWaiter {
-  countries: string[];
-  channelId: number;
-}

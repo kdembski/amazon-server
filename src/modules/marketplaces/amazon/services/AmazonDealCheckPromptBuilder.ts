@@ -1,7 +1,7 @@
 import { AmazonAdSelectDto } from "@/modules/marketplaces/amazon/dtos/AmazonAdDtos";
 import { DealCheckOffer } from "@/modules/marketplaces/amazon/types/deal-check.types";
 import { AmazonDetailsOutput } from "@/modules/on-demand/types/on-demand-output.types";
-import { ClaudeCliContent, ClaudeCliImage } from "@/shared/claude/types/claude-cli.types";
+import { ClaudeCliContent } from "@/shared/claude/types/claude-cli.types";
 
 const NO_DATA = "brak danych";
 
@@ -50,17 +50,9 @@ export class AmazonDealCheckPromptBuilder {
 
   getValuationContent(ad: AmazonAdSelectDto, productPrompt: string, offers: DealCheckOffer[]): ClaudeCliContent[] {
     const tagged = offers.flatMap((offer, index) => {
-      const { name, price, marketplace, site, image, additionalImages = [] } = offer;
-      const shop = marketplace ? [`Sklep: ${marketplace}`] : [];
-      const lines = [
-        `Nazwa: ${name}`,
-        `Cena: ${price} zł`,
-        ...shop,
-        `Serwis: ${site}`,
-        ...this.getPopularityLines(offer),
-        ...this.getParameterLines(offer),
-      ];
-      return this.getTagged("oferta", lines, [image, ...additionalImages], ` nr="${index + 1}"`);
+      const { image, additionalImages = [] } = offer;
+      const images = [image, ...additionalImages];
+      return this.getTagged("oferta", this.getOfferLines(offer), images, ` nr="${index + 1}"`);
     });
     return [
       `Dzisiejsza data: ${new Date().toISOString().slice(0, 10)}`,
@@ -76,16 +68,25 @@ export class AmazonDealCheckPromptBuilder {
 
   // Each item in its own tag with its images inside, so the model does not take an image for the next item's
   private getTagged(tag: string, lines: string[], images: (string | undefined)[], attributes = ""): ClaudeCliContent[] {
-    return [`<${tag}${attributes}>`, ...lines, ...images.flatMap((url) => this.getImage(url)), `</${tag}>`];
-  }
-
-  private getImage(url?: string): ClaudeCliImage[] {
-    return url ? [{ url }] : [];
+    return [`<${tag}${attributes}>`, ...lines, ...images.flatMap((url) => (url ? [{ url }] : [])), `</${tag}>`];
   }
 
   // Image tokens grow with the area; Skąpiec has no smaller size
-  private getThumbnail(url?: string) {
-    return url?.replace(/(allegroimg\.com)\/s360\//, "$1/s128/").replace(/(ceneostatic\.pl\/.*\/)f-/, "$1t-");
+  private getThumbnail(url: string) {
+    return url.replace(/(allegroimg\.com)\/s360\//, "$1/s128/").replace(/(ceneostatic\.pl\/.*\/)f-/, "$1t-");
+  }
+
+  private getOfferLines(offer: DealCheckOffer) {
+    const { name, price, marketplace, site } = offer;
+    const shop = marketplace ? [`Sklep: ${marketplace}`] : [];
+    return [
+      `Nazwa: ${name}`,
+      `Cena: ${price} zł`,
+      ...shop,
+      `Serwis: ${site}`,
+      ...this.getPopularityLines(offer),
+      ...this.getParameterLines(offer),
+    ];
   }
 
   private getPopularityLines({ site, rating, recentlyBought, offerCount }: DealCheckOffer) {

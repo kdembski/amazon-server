@@ -8,7 +8,6 @@ import {
   DealCheckAnalysis,
   DealCheckAnswer,
   DealCheckPrice,
-  DealCheckWaiter,
 } from "@/modules/marketplaces/amazon/types/deal-check.types";
 import { BusinessLogService } from "@/modules/monitoring/services/BusinessLogService";
 import { DiscordChannelService } from "@/modules/settings/services/DiscordChannelService";
@@ -19,6 +18,12 @@ import { ConcurrencyQueue } from "@/shared/common/utils/ConcurrencyQueue";
 interface DealCheckResult {
   answer: DealCheckAnswer;
   analysis: DealCheckAnalysis;
+}
+
+// countries: the country texts of the alert the deal check was asked for
+interface DealCheckWaiter {
+  countries: string[];
+  channelId: number;
 }
 
 // One analysis at a time for all reporters; alerts of an ad already queued share its analysis.
@@ -77,17 +82,17 @@ export class AmazonDealCheckService {
   }
 
   private async run(ad: AmazonAdSelectDto, prices: DealCheckPrice[]) {
-    const result = await this.getAnswer(ad, prices);
+    const result = await this.getResult(ad, prices);
     const waiters = this.waiters.get(ad.asin)!;
     this.waiters.delete(ad.asin);
-    if (result) await this.logDone(ad, result.answer, result.analysis);
+
+    if (result) await this.logDone(ad, result);
     if (result?.answer.verdict === "NIE") return;
-    for (const { countries, channelId } of waiters) {
-      await this.post(ad, countries, channelId, result);
-    }
+
+    for (const waiter of waiters) await this.post(ad, waiter, result);
   }
 
-  private async getAnswer(ad: AmazonAdSelectDto, prices: DealCheckPrice[]) {
+  private async getResult(ad: AmazonAdSelectDto, prices: DealCheckPrice[]): Promise<DealCheckResult | undefined> {
     try {
       const commission = await this.settings.get("dealCheck.commissionPercent");
       if (commission === undefined) return;
@@ -102,7 +107,8 @@ export class AmazonDealCheckService {
     }
   }
 
-  private async logDone(ad: AmazonAdSelectDto, answer: DealCheckAnswer, { offers, usage, sources }: DealCheckAnalysis) {
+  private async logDone(ad: AmazonAdSelectDto, { answer, analysis }: DealCheckResult) {
+    const { offers, usage, sources } = analysis;
     try {
       await this.businessLogService.creatable.create({
         type: "deal_check_done",
@@ -125,7 +131,7 @@ export class AmazonDealCheckService {
   }
 
   // Without an answer the rule still caught the listing, so the channel gets the alert alone.
-  private async post(ad: AmazonAdSelectDto, countries: string[], channelId: number, result?: DealCheckResult) {
+  private async post(ad: AmazonAdSelectDto, { countries, channelId }: DealCheckWaiter, result?: DealCheckResult) {
     const context = { asin: ad.asin };
     try {
       const message = result

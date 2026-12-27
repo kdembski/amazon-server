@@ -6,6 +6,7 @@ import {
 } from "@/modules/marketplaces/amazon/types/deal-check.types";
 
 const MIN_REASONING_WORDS = 3;
+const MAX_PERCENT = 100;
 const UNITS: DealCheckUnit[] = ["szt.", "g", "ml"];
 
 export class AmazonDealCheckOutputValidator {
@@ -27,8 +28,8 @@ export class AmazonDealCheckOutputValidator {
         return (
           Number.isInteger(item?.offer) &&
           this.isQuantity(item.quantity) &&
-          this.isRating(item.match) &&
-          this.isRating(item.quality)
+          this.isPercent(item.match) &&
+          this.isPercent(item.quality)
         );
       }) &&
       this.isQuantity(quantity) &&
@@ -49,8 +50,8 @@ export class AmazonDealCheckOutputValidator {
     return typeof value === "number" && value > 0;
   }
 
-  private isRating(value: unknown) {
-    return typeof value === "number" && Number.isInteger(value) && value >= 0 && value <= 100;
+  private isPercent(value: unknown) {
+    return typeof value === "number" && Number.isInteger(value) && value >= 0 && value <= MAX_PERCENT;
   }
 
   private isArrayOf(value: unknown, type: "string" | "number") {
