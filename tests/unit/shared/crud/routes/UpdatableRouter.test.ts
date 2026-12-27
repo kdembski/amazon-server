@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { UpdatableRouter } from "@/shared/crud/routes/UpdatableRouter";
-import { fakeRouter } from "../../../../support/fakes";
+import { fakeRouter } from "@tests/support/fakes";
 
 describe("UpdatableRouter", () => {
   it("registers PUT /:id delegating to controller.update", () => {

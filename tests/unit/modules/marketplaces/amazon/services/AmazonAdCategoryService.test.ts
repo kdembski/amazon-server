@@ -1,8 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { AmazonAdCategoryService } from "@/modules/marketplaces/amazon/services/AmazonAdCategoryService";
 import { AmazonAdCategoryRepository } from "@/modules/marketplaces/amazon/repositories/AmazonAdCategoryRepository";
-import { buildCategory } from "../../../../../support/factories";
-import { deferred } from "../../../../../support/fakes";
+import { buildCategory } from "@tests/support/factories";
+import { deferred } from "@tests/support/fakes";
 
 type Category = ReturnType<typeof buildCategory>;
 

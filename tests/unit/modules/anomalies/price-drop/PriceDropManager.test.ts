@@ -2,8 +2,8 @@ import { describe, expect, it, vi } from "vitest";
 import { PriceDropManager } from "@/modules/anomalies/price-drop/PriceDropManager";
 import { PriceDropRuleMatcher } from "@/modules/anomalies/price-drop/PriceDropRuleMatcher";
 import { Settings } from "@/modules/settings/types/settings.types";
-import { buildListingPrice } from "../../../../support/factories";
-import { fakeSettingService } from "../../../../support/fakes";
+import { buildListingPrice } from "@tests/support/factories";
+import { fakeSettingService } from "@tests/support/fakes";
 
 const setup = (ruleGroups?: Settings["priceDrop.ruleGroups"]) => {
   const reporter = { report: vi.fn().mockResolvedValue(undefined), checkDeal: vi.fn().mockResolvedValue(undefined) };

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { AmazonCountryRouteRepository } from "@/modules/marketplaces/amazon/repositories/AmazonCountryRouteRepository";
-import { fakePrisma } from "../../../../../support/fakes";
+import { fakePrisma } from "@tests/support/fakes";
 
 const setup = () => {
   const db = fakePrisma();

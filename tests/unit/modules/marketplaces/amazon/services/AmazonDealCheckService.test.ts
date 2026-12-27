@@ -5,14 +5,14 @@ import { AmazonDealCheckMessageBuilder } from "@/modules/marketplaces/amazon/ser
 import { AmazonDealCheckService } from "@/modules/marketplaces/amazon/services/AmazonDealCheckService";
 import { SettingKey, Settings } from "@/modules/settings/types/settings.types";
 import { ConcurrencyQueue } from "@/shared/common/utils/ConcurrencyQueue";
-import { buildAd } from "../../../../../support/factories";
+import { buildAd } from "@tests/support/factories";
 import {
   fakeBusinessLogService,
   fakeDiscordChannelService,
   fakeSettingService,
   fakeSystemLogService,
   resetSingleton,
-} from "../../../../../support/fakes";
+} from "@tests/support/fakes";
 
 const setup = (output: object | Error | undefined, settings: { [K in SettingKey]?: Settings[K] | undefined } = {}) => {
   const run =

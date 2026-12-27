@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import type { NextFunction, Request, Response } from "express";
 import { createApp, handleError } from "@/app";
 import { AppModule } from "@/shared/system/types/app-module.types";
-import { fakeResponse, unitLogger } from "../support/fakes";
+import { fakeResponse, unitLogger } from "@tests/support/fakes";
 
 const { app, use, json, corsMiddleware } = vi.hoisted(() => {
   const use = vi.fn();

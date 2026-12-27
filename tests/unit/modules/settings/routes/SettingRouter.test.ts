@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { SettingRouter } from "@/modules/settings/routes/SettingRouter";
 import { SettingController } from "@/modules/settings/controllers/SettingController";
-import { fakeRouter, routeTable } from "../../../../support/fakes";
+import { fakeRouter, routeTable } from "@tests/support/fakes";
 
 describe("SettingRouter", () => {
   it("is mounted at /settings and registers the list and set routes", () => {

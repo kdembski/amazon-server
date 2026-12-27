@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { AnomalyEvaluator } from "@/modules/anomalies/shared/AnomalyEvaluator";
-import { buildListingPrice } from "../../../../support/factories";
+import { buildListingPrice } from "@tests/support/factories";
 
 const evaluator = new AnomalyEvaluator();
 

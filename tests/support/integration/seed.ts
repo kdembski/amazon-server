@@ -1,6 +1,6 @@
 import { Prisma } from "@prisma/client";
-import { prisma } from "./db";
-import { FIXED_DATE, TEST_SETTINGS } from "../factories";
+import { prisma } from "@tests/support/integration/db";
+import { FIXED_DATE, TEST_SETTINGS } from "@tests/support/factories";
 
 let seq = 0;
 const next = () => ++seq;

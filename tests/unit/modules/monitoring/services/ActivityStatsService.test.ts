@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { ActivityStatsService } from "@/modules/monitoring/services/ActivityStatsService";
 import { BusinessLogRepository } from "@/modules/monitoring/repositories/BusinessLogRepository";
-import { fakeActivityCountService, fakeSettingService } from "../../../../support/fakes";
+import { fakeActivityCountService, fakeSettingService } from "@tests/support/fakes";
 
 const HOUR = 3600;
 const range = { from: new Date(10 * HOUR * 1000), to: new Date(12 * HOUR * 1000) };

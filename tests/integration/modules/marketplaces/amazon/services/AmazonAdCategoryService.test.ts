@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { AmazonAdCategoryService } from "@/modules/marketplaces/amazon/services/AmazonAdCategoryService";
-import { FIXED_DATE } from "../../../../../support/factories";
-import { prisma } from "../../../../../support/integration/db";
-import { seedCategory } from "../../../../../support/integration/seed";
+import { FIXED_DATE } from "@tests/support/factories";
+import { prisma } from "@tests/support/integration/db";
+import { seedCategory } from "@tests/support/integration/seed";
 
 const service = new AmazonAdCategoryService();
 

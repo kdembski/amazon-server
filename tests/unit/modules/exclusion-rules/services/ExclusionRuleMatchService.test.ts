@@ -5,7 +5,7 @@ import {
   deferred,
   fakeExclusionRuleFingerprintRepository,
   fakeSystemLogService,
-} from "../../../../support/fakes";
+} from "@tests/support/fakes";
 
 type Rule = { value: string; scope: number | null; inverted?: boolean };
 

@@ -1,8 +1,8 @@
 import { describe, expect, it, vi } from "vitest";
 import { CurrencyExchangeRateCronService } from "@/modules/currency/cron/CurrencyExchangeRateCronService";
 import { PlnExchangeRateCache } from "@/modules/currency/services/PlnExchangeRateCache";
-import { prisma } from "../../../../support/integration/db";
-import { seedCurrency, seedPln, seedRate } from "../../../../support/integration/seed";
+import { prisma } from "@tests/support/integration/db";
+import { seedCurrency, seedPln, seedRate } from "@tests/support/integration/seed";
 
 const byCode = (a: [string, number], b: [string, number]) => a[0].localeCompare(b[0]);
 

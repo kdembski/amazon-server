@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { CronJob } from "cron";
 import { CronService } from "@/shared/system/CronService";
-import { fakeSystemLogService } from "../../../support/fakes";
+import { fakeSystemLogService } from "@tests/support/fakes";
 
 vi.mock("cron", () => ({
   CronJob: vi.fn(function () {

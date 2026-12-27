@@ -2,8 +2,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ExclusionRuleMatchService } from "@/modules/exclusion-rules/services/ExclusionRuleMatchService";
 import { AmazonExclusionRuleTarget } from "@/modules/marketplaces/amazon/services/AmazonExclusionRuleTarget";
 import { AmazonAdScrapingService } from "@/modules/marketplaces/amazon/services/AmazonAdScrapingService";
-import { prisma } from "../../../../support/integration/db";
-import { seedAd, seedAmazonExclusionRule, seedCategory } from "../../../../support/integration/seed";
+import { prisma } from "@tests/support/integration/db";
+import { seedAd, seedAmazonExclusionRule, seedCategory } from "@tests/support/integration/seed";
 
 const flags = async () => {
   const rows = await prisma.amazonAd.findMany({ orderBy: { id: "asc" } });

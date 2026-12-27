@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { PriceDropRuleMatcher } from "@/modules/anomalies/price-drop/PriceDropRuleMatcher";
 import { Settings } from "@/modules/settings/types/settings.types";
-import { buildListingPrice } from "../../../../support/factories";
-import { fakeSettingService } from "../../../../support/fakes";
+import { buildListingPrice } from "@tests/support/factories";
+import { fakeSettingService } from "@tests/support/fakes";
 
 // newest price first, as the marketplace passes them in
 const history = (...values: number[]) =>

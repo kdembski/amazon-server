@@ -6,7 +6,7 @@ import { AmazonAdScrapingService } from "@/modules/marketplaces/amazon/services/
 import { CreatableController } from "@/shared/crud/controllers/CreatableController";
 import { SelectableController } from "@/shared/crud/controllers/SelectableController";
 import { DeletableController } from "@/shared/crud/controllers/DeletableController";
-import { fakeRequest, fakeResponse } from "../../../../../support/fakes";
+import { fakeRequest, fakeResponse } from "@tests/support/fakes";
 
 const setup = () => {
   const resultService = {

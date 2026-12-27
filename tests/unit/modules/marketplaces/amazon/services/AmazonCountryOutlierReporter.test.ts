@@ -3,11 +3,11 @@ import { Decimal } from "@prisma/client/runtime/client";
 import { AmazonCountryOutlierReportRepository } from "@/modules/marketplaces/amazon/repositories/AmazonCountryOutlierReportRepository";
 import { AmazonCountryOutlierReporter } from "@/modules/marketplaces/amazon/services/AmazonCountryOutlierReporter";
 import { AmazonDealCheckService } from "@/modules/marketplaces/amazon/services/AmazonDealCheckService";
-import { buildAd, buildListingPrice } from "../../../../../support/factories";
+import { buildAd, buildListingPrice } from "@tests/support/factories";
 import {
   fakeAmazonCountryOutlierDiscordService,
   fakeBusinessLogService,
-} from "../../../../../support/fakes";
+} from "@tests/support/fakes";
 
 const setup = () => {
   const log = fakeBusinessLogService();

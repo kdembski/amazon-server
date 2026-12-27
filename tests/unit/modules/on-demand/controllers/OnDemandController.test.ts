@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { OnDemandController } from "@/modules/on-demand/controllers/OnDemandController";
 import { OnDemandQueue } from "@/modules/on-demand/services/OnDemandQueue";
-import { fakeRequest, fakeResponse } from "../../../../support/fakes";
+import { fakeRequest, fakeResponse } from "@tests/support/fakes";
 
 const setup = () => {
   const getForScraping = vi.fn().mockReturnValue([{ id: "r1", input: { queries: ["a"] } }]);

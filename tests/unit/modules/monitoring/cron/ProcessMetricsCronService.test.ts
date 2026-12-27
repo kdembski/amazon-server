@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { CronJob } from "cron";
 import { ProcessMetricsCronService } from "@/modules/monitoring/cron/ProcessMetricsCronService";
 import { ProcessMetricsService } from "@/modules/monitoring/services/ProcessMetricsService";
-import { unitLogger } from "../../../../support/fakes";
+import { unitLogger } from "@tests/support/fakes";
 
 vi.mock("cron", () => ({
   CronJob: vi.fn(function () {

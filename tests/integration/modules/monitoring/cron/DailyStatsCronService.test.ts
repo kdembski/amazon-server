@@ -4,14 +4,14 @@ import { DailyStatsCronService } from "@/modules/monitoring/cron/DailyStatsCronS
 import { DiscordLogService } from "@/modules/monitoring/services/DiscordLogService";
 import { AmazonAdDailyReportSection } from "@/modules/marketplaces/amazon/services/AmazonAdDailyReportSection";
 import { ExchangeRateDailyReportSection } from "@/modules/currency/services/ExchangeRateDailyReportSection";
-import { hoursAgo } from "../../../../support/dates";
+import { hoursAgo } from "@tests/support/dates";
 import {
   seedAd,
   seedCurrency,
   seedBusinessLog,
   seedPln,
   seedRate,
-} from "../../../../support/integration/seed";
+} from "@tests/support/integration/seed";
 
 describe("DailyStatsCronService (MySQL)", () => {
   it("reports total/24h ad counts, PLN rates without PLN->PLN and the scraped count", async () => {

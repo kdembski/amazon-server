@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { OnDemandRouter } from "@/modules/on-demand/routes/OnDemandRouter";
 import { OnDemandController } from "@/modules/on-demand/controllers/OnDemandController";
-import { fakeRouter, routeTable } from "../../../../support/fakes";
+import { fakeRouter, routeTable } from "@tests/support/fakes";
 
 describe("OnDemandRouter", () => {
   it("is mounted at /<site>/<type> and registers the scrap and batch routes", () => {

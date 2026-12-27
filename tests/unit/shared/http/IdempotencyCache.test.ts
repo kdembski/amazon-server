@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { IdempotencyCache } from "@/shared/http/IdempotencyCache";
-import { deferred, resetSingleton, unitLogger } from "../../../support/fakes";
+import { deferred, resetSingleton, unitLogger } from "@tests/support/fakes";
 
 const setup = () => {
   resetSingleton(IdempotencyCache);

@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { ScraperConfigService } from "@/modules/monitoring/services/ScraperConfigService";
 import type { ScraperConfigRepository } from "@/modules/monitoring/repositories/ScraperConfigRepository";
-import { unitLogger } from "../../../../support/fakes";
+import { unitLogger } from "@tests/support/fakes";
 
 const config = { concurrency: 10, rps: 0, batchSize: 50 };
 

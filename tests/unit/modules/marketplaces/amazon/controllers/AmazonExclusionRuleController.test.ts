@@ -4,7 +4,7 @@ import { AmazonExclusionRuleService } from "@/modules/marketplaces/amazon/servic
 import { CreatableController } from "@/shared/crud/controllers/CreatableController";
 import { UpdatableController } from "@/shared/crud/controllers/UpdatableController";
 import { DeletableController } from "@/shared/crud/controllers/DeletableController";
-import { fakeRequest, fakeResponse } from "../../../../../support/fakes";
+import { fakeRequest, fakeResponse } from "@tests/support/fakes";
 
 const setup = () => {
   const service = {

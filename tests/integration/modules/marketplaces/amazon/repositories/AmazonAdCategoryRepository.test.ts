@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { AmazonAdCategoryRepository } from "@/modules/marketplaces/amazon/repositories/AmazonAdCategoryRepository";
-import { day } from "../../../../../support/dates";
-import { FIXED_DATE } from "../../../../../support/factories";
-import { prisma } from "../../../../../support/integration/db";
-import { seedCategory } from "../../../../../support/integration/seed";
+import { day } from "@tests/support/dates";
+import { FIXED_DATE } from "@tests/support/factories";
+import { prisma } from "@tests/support/integration/db";
+import { seedCategory } from "@tests/support/integration/seed";
 
 const repository = new AmazonAdCategoryRepository(prisma);
 

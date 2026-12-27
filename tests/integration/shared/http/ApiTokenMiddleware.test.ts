@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import request from "supertest";
 import { createApp } from "@/app";
-import { API_TOKEN_HEADER } from "../../../support/integration/app";
-import { seedCategory } from "../../../support/integration/seed";
+import { API_TOKEN_HEADER } from "@tests/support/integration/app";
+import { seedCategory } from "@tests/support/integration/seed";
 
 describe("ApiTokenMiddleware", () => {
   it("answers 401 without a valid bearer token and serves the route with it", async () => {

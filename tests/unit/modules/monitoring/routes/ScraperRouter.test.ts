@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { ScraperRouter } from "@/modules/monitoring/routes/ScraperRouter";
 import { ScraperMetricController } from "@/modules/monitoring/controllers/ScraperMetricController";
 import { ScraperConfigController } from "@/modules/monitoring/controllers/ScraperConfigController";
-import { fakeRouter, routeTable } from "../../../../support/fakes";
+import { fakeRouter, routeTable } from "@tests/support/fakes";
 
 describe("ScraperRouter", () => {
   it("is mounted at /scrapers and registers the summaries, series, metrics and config routes", () => {

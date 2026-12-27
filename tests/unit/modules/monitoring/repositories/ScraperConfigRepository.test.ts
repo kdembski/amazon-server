@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { ScraperConfigRepository } from "@/modules/monitoring/repositories/ScraperConfigRepository";
-import { fakePrisma } from "../../../../support/fakes";
+import { fakePrisma } from "@tests/support/fakes";
 
 describe("ScraperConfigRepository", () => {
   it("get returns the config of the scraper", async () => {

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { DiscordChannelController } from "@/modules/settings/controllers/DiscordChannelController";
-import { fakeDiscordChannelService, fakeRequest, fakeResponse } from "../../../../support/fakes";
+import { fakeDiscordChannelService, fakeRequest, fakeResponse } from "@tests/support/fakes";
 
 const setup = () => {
   const fake = fakeDiscordChannelService();

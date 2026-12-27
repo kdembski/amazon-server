@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { CurrencyExchangeRateRepository } from "@/modules/currency/repositories/CurrencyExchangeRateRepository";
-import { prisma } from "../../../../support/integration/db";
-import { seedCurrency, seedPln, seedRate } from "../../../../support/integration/seed";
+import { prisma } from "@tests/support/integration/db";
+import { seedCurrency, seedPln, seedRate } from "@tests/support/integration/seed";
 
 const repository = new CurrencyExchangeRateRepository(prisma);
 const byCode = (a: [string, number], b: [string, number]) => a[0].localeCompare(b[0]);

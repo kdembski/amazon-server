@@ -33,7 +33,7 @@ npm run test:integration  # tests/integration, needs Docker running
   commits or PR descriptions.
 - In CLAUDE.md write only what to do, never why.
 - `.claude/rules/`: short, one fact per step, no repetition.
-- Keep path aliases `@/*` and `@@prisma/*` in sync in `tsconfig.json` and `vite.config.ts`.
+- Keep path aliases `@/*`, `@@prisma/*` and `@tests/*` in sync in `tsconfig.json` and `vite.config.ts`.
 - Prisma models in `prisma/schema/<module>.prisma`; `generator`, `datasource`, shared enums in `main.prisma`.
 - Set `createdAt`/`updatedAt` in mappers (`AmazonAdPrice` has only `createdAt`). No Prisma migrations or column defaults.
 - Env vars only from the runtime environment, never `.env` files.

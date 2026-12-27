@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { CronJob } from "cron";
 import { ActivityCountFlushCronService } from "@/modules/monitoring/cron/ActivityCountFlushCronService";
-import { fakeActivityCountService, unitLogger } from "../../../../support/fakes";
+import { fakeActivityCountService, unitLogger } from "@tests/support/fakes";
 
 vi.mock("cron", () => ({
   CronJob: vi.fn(function () {

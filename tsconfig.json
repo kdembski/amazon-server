@@ -12,7 +12,8 @@
     "types": ["node"],
     "paths": {
       "@/*": ["./src/*"],
-      "@@prisma/*": ["./prisma/*"]
+      "@@prisma/*": ["./prisma/*"],
+      "@tests/*": ["./tests/*"]
     }
   },
   "include": ["src/**/*", "tests/**/*", "vite.config.ts", "vitest.config.ts", "prisma.config.ts"]

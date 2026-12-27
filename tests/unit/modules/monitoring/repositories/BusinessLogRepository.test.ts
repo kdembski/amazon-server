@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { BusinessLogRepository } from "@/modules/monitoring/repositories/BusinessLogRepository";
 import { BatchDeleter } from "@/shared/common/repositories/BatchDeleter";
-import { fakePrisma } from "../../../../support/fakes";
+import { fakePrisma } from "@tests/support/fakes";
 
 const setup = () => {
   const db = fakePrisma();

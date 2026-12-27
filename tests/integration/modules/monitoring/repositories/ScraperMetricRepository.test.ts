@@ -2,9 +2,9 @@ import _ from "lodash";
 import { describe, expect, it } from "vitest";
 import { ScraperMetricRepository } from "@/modules/monitoring/repositories/ScraperMetricRepository";
 import { BatchDeleter } from "@/shared/common/repositories/BatchDeleter";
-import { minute } from "../../../../support/dates";
-import { prisma } from "../../../../support/integration/db";
-import { seedAmazonCountry, seedCountry, seedScraperMetric } from "../../../../support/integration/seed";
+import { minute } from "@tests/support/dates";
+import { prisma } from "@tests/support/integration/db";
+import { seedAmazonCountry, seedCountry, seedScraperMetric } from "@tests/support/integration/seed";
 
 const repository = new ScraperMetricRepository(prisma);
 const hour = (n: number) => minute(n * 60).getTime() / 1000;

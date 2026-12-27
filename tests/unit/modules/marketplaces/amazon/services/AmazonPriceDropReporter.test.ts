@@ -1,11 +1,11 @@
 import { describe, expect, it, vi } from "vitest";
 import { AmazonPriceDropReporter } from "@/modules/marketplaces/amazon/services/AmazonPriceDropReporter";
 import { AmazonDealCheckService } from "@/modules/marketplaces/amazon/services/AmazonDealCheckService";
-import { buildAd, buildListingPrice } from "../../../../../support/factories";
+import { buildAd, buildListingPrice } from "@tests/support/factories";
 import {
   fakeAmazonPriceDropDiscordService,
   fakeBusinessLogService,
-} from "../../../../../support/fakes";
+} from "@tests/support/fakes";
 
 const setup = () => {
   const log = fakeBusinessLogService();

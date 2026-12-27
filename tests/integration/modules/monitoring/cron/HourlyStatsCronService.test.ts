@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { HourlyStatsCronService } from "@/modules/monitoring/cron/HourlyStatsCronService";
 import { DiscordLogService } from "@/modules/monitoring/services/DiscordLogService";
-import { seedBusinessLog } from "../../../../support/integration/seed";
+import { seedBusinessLog } from "@tests/support/integration/seed";
 
 const minutesAgo = (m: number) => new Date(Date.now() - m * 60_000);
 const countryOutlier = (channel: string, createdAt: Date) =>

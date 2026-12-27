@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ConcurrencyQueue } from "@/shared/common/utils/ConcurrencyQueue";
-import { deferred } from "../../../../support/fakes";
+import { deferred } from "@tests/support/fakes";
 
 describe("ConcurrencyQueue", () => {
   afterEach(() => {

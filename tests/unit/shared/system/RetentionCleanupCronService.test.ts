@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { RetentionCleanupCronService } from "@/shared/system/RetentionCleanupCronService";
-import { unitLogger } from "../../../support/fakes";
+import { unitLogger } from "@tests/support/fakes";
 
 describe("RetentionCleanupCronService", () => {
   beforeEach(() => {

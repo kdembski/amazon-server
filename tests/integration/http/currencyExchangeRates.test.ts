@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import request from "supertest";
-import { createTestApp } from "../../support/integration/app";
-import { prisma } from "../../support/integration/db";
-import { seedCurrency, seedPln, seedRate } from "../../support/integration/seed";
+import { createTestApp } from "@tests/support/integration/app";
+import { prisma } from "@tests/support/integration/db";
+import { seedCurrency, seedPln, seedRate } from "@tests/support/integration/seed";
 
 const app = createTestApp();
 

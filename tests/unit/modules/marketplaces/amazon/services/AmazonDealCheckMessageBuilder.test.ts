@@ -3,7 +3,7 @@ import { AmazonAdMessageBuilder } from "@/modules/marketplaces/amazon/services/A
 import { AmazonDealCheckMessageBuilder } from "@/modules/marketplaces/amazon/services/AmazonDealCheckMessageBuilder";
 import { DealCheckAnalysis, DealCheckAnswer, DealCheckValuedOffer } from "@/modules/marketplaces/amazon/types/deal-check.types";
 import { AmazonDetailsOutput } from "@/modules/on-demand/types/on-demand-output.types";
-import { buildAd } from "../../../../../support/factories";
+import { buildAd } from "@tests/support/factories";
 
 const ad = buildAd({ asin: "B0FVXQYZLM", name: "Uchwyt" });
 const countries = ["countries"];

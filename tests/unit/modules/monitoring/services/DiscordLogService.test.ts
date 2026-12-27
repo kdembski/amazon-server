@@ -2,7 +2,7 @@ import { DiscordFormatter } from "@/shared/common/utils/DiscordFormatter";
 import { describe, expect, it, vi } from "vitest";
 import { DiscordLogService } from "@/modules/monitoring/services/DiscordLogService";
 import { SystemService } from "@/modules/monitoring/services/SystemService";
-import { fakeDiscordChannelService, fakeSettingService } from "../../../../support/fakes";
+import { fakeDiscordChannelService, fakeSettingService } from "@tests/support/fakes";
 
 const SP4 = DiscordFormatter.spacing(4);
 const setup = () => {

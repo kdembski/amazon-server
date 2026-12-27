@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { ActivityCountFlushCronService } from "@/modules/monitoring/cron/ActivityCountFlushCronService";
 import { ActivityCountService } from "@/modules/monitoring/services/ActivityCountService";
-import { prisma } from "../../../../support/integration/db";
+import { prisma } from "@tests/support/integration/db";
 
 describe("ActivityCountFlushCronService (MySQL)", () => {
   it("stores the counted events once and they show up in the count", async () => {

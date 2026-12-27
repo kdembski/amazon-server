@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { UpdatableController } from "@/shared/crud/controllers/UpdatableController";
-import { fakeRequest, fakeResponse } from "../../../../support/fakes";
+import { fakeRequest, fakeResponse } from "@tests/support/fakes";
 
 describe("UpdatableController", () => {
   it("parses the id and updates with the body", async () => {

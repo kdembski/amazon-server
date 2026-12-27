@@ -30,7 +30,7 @@ import {
   buildCurrency,
   buildPrice,
   buildPriceCountry,
-} from "../../support/factories";
+} from "@tests/support/factories";
 
 const NOW = new Date("2026-03-04T05:06:07.000Z");
 

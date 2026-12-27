@@ -8,8 +8,8 @@ import {
   buildCurrency,
   buildListingPrice,
   buildRate,
-} from "../../../../support/factories";
-import { fakeSettingService, fakeSystemLogService } from "../../../../support/fakes";
+} from "@tests/support/factories";
+import { fakeSettingService, fakeSystemLogService } from "@tests/support/fakes";
 
 const fakeReporter = (reported?: number) => ({
   report: vi.fn().mockResolvedValue(undefined),

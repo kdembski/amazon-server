@@ -4,7 +4,7 @@ import {
   fakeRequest,
   fakeResponse,
   fakeScraperConfigService,
-} from "../../../../support/fakes";
+} from "@tests/support/fakes";
 
 const setup = () => {
   const fake = fakeScraperConfigService();

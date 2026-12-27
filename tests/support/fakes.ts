@@ -15,7 +15,7 @@ import type { SettingService } from "@/modules/settings/services/SettingService"
 import type { DiscordChannelService } from "@/modules/settings/services/DiscordChannelService";
 import type { DiscordChannelSelectDto } from "@/modules/settings/dtos/DiscordChannelDtos";
 import type { SettingKey, Settings } from "@/modules/settings/types/settings.types";
-import { TEST_SETTINGS } from "./factories";
+import { TEST_SETTINGS } from "@tests/support/factories";
 
 export function fakeBusinessLogService() {
   const fakes = {

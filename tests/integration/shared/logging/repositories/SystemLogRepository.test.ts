@@ -1,8 +1,8 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { SystemLogRepository } from "@/shared/logging/repositories/SystemLogRepository";
 import { BatchDeleter } from "@/shared/common/repositories/BatchDeleter";
-import { minute } from "../../../../support/dates";
-import { prisma } from "../../../../support/integration/db";
+import { minute } from "@tests/support/dates";
+import { prisma } from "@tests/support/integration/db";
 
 const repository = new SystemLogRepository(prisma);
 const create = (createdAt: Date) =>

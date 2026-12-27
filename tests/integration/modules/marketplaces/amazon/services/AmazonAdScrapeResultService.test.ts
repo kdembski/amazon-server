@@ -8,19 +8,19 @@ import { AmazonAdSelectDto } from "@/modules/marketplaces/amazon/dtos/AmazonAdDt
 import { AmazonCountryOutlierReporter } from "@/modules/marketplaces/amazon/services/AmazonCountryOutlierReporter";
 import { AmazonPriceDropReporter } from "@/modules/marketplaces/amazon/services/AmazonPriceDropReporter";
 import { ActivityCounter } from "@/modules/monitoring/services/ActivityCounter";
-import { buildPriceDto } from "../../../../../support/factories";
-import { hoursAgo } from "../../../../../support/dates";
+import { buildPriceDto } from "@tests/support/factories";
+import { hoursAgo } from "@tests/support/dates";
 import {
   fakeAmazonCountryOutlierDiscordService,
   fakeAmazonPriceDropDiscordService,
-} from "../../../../../support/fakes";
-import { prisma } from "../../../../../support/integration/db";
+} from "@tests/support/fakes";
+import { prisma } from "@tests/support/integration/db";
 import {
   seedAd,
   seedAmazonCountry,
   seedMarket,
   seedPrice,
-} from "../../../../../support/integration/seed";
+} from "@tests/support/integration/seed";
 
 // Real repositories and services (constructor defaults), only the Discord
 // senders are faked. `undefined` positional arguments keep the defaults.

@@ -12,8 +12,8 @@ import {
   AMAZON_DEAL_CHECK_VALUATION_PROMPT,
   AMAZON_DEAL_CHECK_VALUATION_SCHEMA,
 } from "@/modules/marketplaces/amazon/helpers/deal-check-valuation-prompt";
-import { buildAd } from "../../../../../support/factories";
-import { fakeSystemLogService } from "../../../../../support/fakes";
+import { buildAd } from "@tests/support/factories";
+import { fakeSystemLogService } from "@tests/support/fakes";
 
 const productOutput = (queries: unknown = ["Logitech 910-006559"]) => ({ queries });
 const filterOutput = (offers: unknown = [1, 2, 3]) => ({ offers });

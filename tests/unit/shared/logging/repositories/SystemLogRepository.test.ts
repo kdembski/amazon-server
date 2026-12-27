@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { SystemLogRepository } from "@/shared/logging/repositories/SystemLogRepository";
 import { BatchDeleter } from "@/shared/common/repositories/BatchDeleter";
-import { fakePrisma } from "../../../../support/fakes";
+import { fakePrisma } from "@tests/support/fakes";
 
 describe("SystemLogRepository", () => {
   it("creates a row", async () => {

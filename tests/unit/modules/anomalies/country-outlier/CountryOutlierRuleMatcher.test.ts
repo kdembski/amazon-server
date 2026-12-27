@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { CountryOutlierRuleMatcher } from "@/modules/anomalies/country-outlier/CountryOutlierRuleMatcher";
 import { Settings } from "@/modules/settings/types/settings.types";
-import { buildListingPrice } from "../../../../support/factories";
-import { fakeSettingService } from "../../../../support/fakes";
+import { buildListingPrice } from "@tests/support/factories";
+import { fakeSettingService } from "@tests/support/fakes";
 
 const prices = (...values: number[]) =>
   values.map((value) => buildListingPrice({ value }));

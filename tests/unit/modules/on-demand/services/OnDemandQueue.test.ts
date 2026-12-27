@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ON_DEMAND_TIMEOUT_MS, OnDemandQueue } from "@/modules/on-demand/services/OnDemandQueue";
-import { fakeSystemLogService } from "../../../../support/fakes";
+import { fakeSystemLogService } from "@tests/support/fakes";
 
 const setup = () => {
   const logger = fakeSystemLogService();

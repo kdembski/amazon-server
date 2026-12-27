@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { BatchDeleter } from "@/shared/common/repositories/BatchDeleter";
-import { fakePrisma } from "../../../../support/fakes";
+import { fakePrisma } from "@tests/support/fakes";
 
 describe("BatchDeleter", () => {
   it("deletes in batches until a batch is not full and returns the total", async () => {

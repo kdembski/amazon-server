@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { ComponentType, WebhookClient } from "discord.js";
 import { DiscordService } from "@/shared/discord/DiscordService";
-import { fakeSystemLogService } from "../../../support/fakes";
+import { fakeSystemLogService } from "@tests/support/fakes";
 
 const { webhookSend } = vi.hoisted(() => ({ webhookSend: vi.fn() }));
 

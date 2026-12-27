@@ -3,7 +3,7 @@ import { CronJob } from "cron";
 import { DailyStatsCronService } from "@/modules/monitoring/cron/DailyStatsCronService";
 import { DiscordLogService } from "@/modules/monitoring/services/DiscordLogService";
 import { DailyReportSectionI } from "@/shared/common/interfaces/DailyReportSectionI";
-import { fakeActivityCountService, fakeSettingService, unitLogger } from "../../../../support/fakes";
+import { fakeActivityCountService, fakeSettingService, unitLogger } from "@tests/support/fakes";
 
 vi.mock("cron", () => ({
   CronJob: vi.fn(function () {

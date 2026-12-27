@@ -3,8 +3,8 @@ import { Prisma } from "@prisma/client";
 import { AmazonAdPriceRepository } from "@/modules/marketplaces/amazon/repositories/AmazonAdPriceRepository";
 import { BatchDeleter } from "@/shared/common/repositories/BatchDeleter";
 import { AmazonAdRecentPriceMapper } from "@/modules/marketplaces/amazon/mappers/AmazonAdRecentPriceMapper";
-import { buildPrice } from "../../../../../support/factories";
-import { fakePrisma } from "../../../../../support/fakes";
+import { buildPrice } from "@tests/support/factories";
+import { fakePrisma } from "@tests/support/fakes";
 
 const setup = () => {
   const db = fakePrisma();

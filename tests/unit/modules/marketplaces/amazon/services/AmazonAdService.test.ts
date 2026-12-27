@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { AmazonAdService } from "@/modules/marketplaces/amazon/services/AmazonAdService";
 import { AmazonAdRepository } from "@/modules/marketplaces/amazon/repositories/AmazonAdRepository";
 import { AmazonAdCategoryRepository } from "@/modules/marketplaces/amazon/repositories/AmazonAdCategoryRepository";
-import { fakeActivityCountService } from "../../../../../support/fakes";
+import { fakeActivityCountService } from "@tests/support/fakes";
 
 const setup = () => {
   const repository = {

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { ResponseErrorService } from "@/shared/http/ResponseErrorService";
-import { fakeResponse, fakeSystemLogService } from "../../../support/fakes";
+import { fakeResponse, fakeSystemLogService } from "@tests/support/fakes";
 
 describe("ResponseErrorService", () => {
   it("maps P2002 to 422 with the constraint target", () => {

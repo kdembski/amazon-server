@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import request from "supertest";
 import { OnDemandQueue } from "@/modules/on-demand/services/OnDemandQueue";
-import { createTestApp } from "../../support/integration/app";
+import { createTestApp } from "@tests/support/integration/app";
 
 const app = createTestApp();
 

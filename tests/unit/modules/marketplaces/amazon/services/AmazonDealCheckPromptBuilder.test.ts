@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { AmazonDealCheckPromptBuilder } from "@/modules/marketplaces/amazon/services/AmazonDealCheckPromptBuilder";
 import { AmazonDetailsOutput } from "@/modules/on-demand/types/on-demand-output.types";
-import { buildAd } from "../../../../../support/factories";
+import { buildAd } from "@tests/support/factories";
 
 const builder = new AmazonDealCheckPromptBuilder();
 const ad = buildAd({ asin: "B000TEST01", name: "Mysz", image: "https://img/a" });

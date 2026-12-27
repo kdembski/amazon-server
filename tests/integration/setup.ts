@@ -1,15 +1,15 @@
-import "./env";
+import "@tests/integration/env";
 import { afterAll, beforeEach, vi } from "vitest";
-import { prisma, truncateAll } from "../support/integration/db";
-import { discordInbox } from "../support/integration/discordInbox";
+import { prisma, truncateAll } from "@tests/support/integration/db";
+import { discordInbox } from "@tests/support/integration/discordInbox";
 import { PlnExchangeRateCache } from "@/modules/currency/services/PlnExchangeRateCache";
 import { ActivityCounter } from "@/modules/monitoring/services/ActivityCounter";
 import { SettingCache } from "@/modules/settings/services/SettingCache";
-import { seedDiscordChannels, seedSettings } from "../support/integration/seed";
+import { seedDiscordChannels, seedSettings } from "@tests/support/integration/seed";
 
 // The enums the message builders use stay real; only the webhook client is replaced.
 vi.mock("discord.js", async (importOriginal) => {
-  const { discordInbox } = await import("../support/integration/discordInbox");
+  const { discordInbox } = await import("@tests/support/integration/discordInbox");
   const { ButtonStyle, ComponentType, MessageFlags } = await importOriginal<typeof import("discord.js")>();
   return {
     ButtonStyle,

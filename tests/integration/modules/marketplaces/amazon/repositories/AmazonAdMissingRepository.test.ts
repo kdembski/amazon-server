@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { AmazonAdMissingRepository } from "@/modules/marketplaces/amazon/repositories/AmazonAdMissingRepository";
 import { BatchDeleter } from "@/shared/common/repositories/BatchDeleter";
-import { minute } from "../../../../../support/dates";
-import { prisma } from "../../../../../support/integration/db";
-import { seedAd, seedAdMissing, seedAmazonCountryRoute } from "../../../../../support/integration/seed";
+import { minute } from "@tests/support/dates";
+import { prisma } from "@tests/support/integration/db";
+import { seedAd, seedAdMissing, seedAmazonCountryRoute } from "@tests/support/integration/seed";
 
 const repository = new AmazonAdMissingRepository(prisma);
 

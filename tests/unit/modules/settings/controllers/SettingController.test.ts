@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { SettingController } from "@/modules/settings/controllers/SettingController";
-import { fakeRequest, fakeResponse, fakeSettingService } from "../../../../support/fakes";
+import { fakeRequest, fakeResponse, fakeSettingService } from "@tests/support/fakes";
 
 const setup = () => {
   const fake = fakeSettingService();

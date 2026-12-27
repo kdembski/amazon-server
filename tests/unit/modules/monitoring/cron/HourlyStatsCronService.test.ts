@@ -7,7 +7,7 @@ import {
   fakeBusinessLogService,
   fakeSettingService,
   unitLogger,
-} from "../../../../support/fakes";
+} from "@tests/support/fakes";
 
 vi.mock("cron", () => ({
   CronJob: vi.fn(function () {

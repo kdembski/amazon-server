@@ -4,7 +4,7 @@ import { ScraperMetricService } from "@/modules/monitoring/services/ScraperMetri
 import { ScraperMetricRepository } from "@/modules/monitoring/repositories/ScraperMetricRepository";
 import { ScraperMetricCreateMapper } from "@/modules/monitoring/mappers/ScraperMetricCreateMapper";
 import { IdempotencyCache } from "@/shared/http/IdempotencyCache";
-import { resetSingleton } from "../../../../support/fakes";
+import { resetSingleton } from "@tests/support/fakes";
 
 const setup = () => {
   const repository = {

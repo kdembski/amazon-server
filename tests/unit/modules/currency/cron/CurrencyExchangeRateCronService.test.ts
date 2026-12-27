@@ -3,8 +3,8 @@ import { CronJob } from "cron";
 import { CurrencyExchangeRateCronService } from "@/modules/currency/cron/CurrencyExchangeRateCronService";
 import { CurrencyExchangeRateService } from "@/modules/currency/services/CurrencyExchangeRateService";
 import { CurrencyService } from "@/modules/currency/services/CurrencyService";
-import { buildCurrency } from "../../../../support/factories";
-import { deferred, unitLogger } from "../../../../support/fakes";
+import { buildCurrency } from "@tests/support/factories";
+import { deferred, unitLogger } from "@tests/support/fakes";
 
 vi.mock("cron", () => ({
   CronJob: vi.fn(function () {

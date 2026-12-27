@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { Mutex } from "@/modules/marketplaces/amazon/utils/Mutex";
-import { deferred } from "../../../../../support/fakes";
+import { deferred } from "@tests/support/fakes";
 
 describe("Mutex", () => {
   it("starts a callback only after the previous one settled, in order", async () => {

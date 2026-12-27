@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { ScraperMetricRepository } from "@/modules/monitoring/repositories/ScraperMetricRepository";
 import { BatchDeleter } from "@/shared/common/repositories/BatchDeleter";
-import { fakePrisma } from "../../../../support/fakes";
+import { fakePrisma } from "@tests/support/fakes";
 
 describe("ScraperMetricRepository", () => {
   it("createMany delegates to prisma and returns the count", async () => {

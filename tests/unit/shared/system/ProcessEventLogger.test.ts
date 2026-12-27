@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ProcessEventLogger } from "@/shared/system/ProcessEventLogger";
-import { fakeSystemLogService } from "../../../support/fakes";
+import { fakeSystemLogService } from "@tests/support/fakes";
 
 const setup = () => {
   const handlers: Record<string, (value?: unknown) => Promise<void> | void> = {};

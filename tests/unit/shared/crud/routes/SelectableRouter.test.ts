@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { SelectableRouter } from "@/shared/crud/routes/SelectableRouter";
-import { fakeRouter } from "../../../../support/fakes";
+import { fakeRouter } from "@tests/support/fakes";
 
 describe("SelectableRouter", () => {
   it("registers GET /:id delegating to controller.getById", () => {

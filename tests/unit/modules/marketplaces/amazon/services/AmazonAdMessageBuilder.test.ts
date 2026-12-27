@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { EMOJIS } from "@/modules/marketplaces/amazon/helpers/discord-emojis";
 import { AmazonAdMessageBuilder } from "@/modules/marketplaces/amazon/services/AmazonAdMessageBuilder";
 import { gallery, linkButton, text } from "@/modules/marketplaces/amazon/helpers/message-components";
-import { buildAd } from "../../../../../support/factories";
+import { buildAd } from "@tests/support/factories";
 
 describe("AmazonAdMessageBuilder", () => {
   it("shows the title with the ASIN, one text per country, the image and the category", () => {

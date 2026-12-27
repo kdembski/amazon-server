@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { AmazonAdService } from "@/modules/marketplaces/amazon/services/AmazonAdService";
-import { prisma } from "../../../../../support/integration/db";
-import { seedAd, seedCategory } from "../../../../../support/integration/seed";
+import { prisma } from "@tests/support/integration/db";
+import { seedAd, seedCategory } from "@tests/support/integration/seed";
 
 describe("AmazonAdService (MySQL)", () => {
   describe("createMany", () => {

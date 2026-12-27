@@ -3,7 +3,7 @@ import { ActivityCountService } from "@/modules/monitoring/services/ActivityCoun
 import { BusinessLogRepository } from "@/modules/monitoring/repositories/BusinessLogRepository";
 import { ActivityCounter } from "@/modules/monitoring/services/ActivityCounter";
 import { ActivityCount } from "@/modules/monitoring/types/activity-count.types";
-import { deferred } from "../../../../support/fakes";
+import { deferred } from "@tests/support/fakes";
 
 const setup = () => {
   const repository = {

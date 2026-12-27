@@ -2,7 +2,7 @@ import { EventEmitter } from "node:events";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Request, Response } from "express";
 import { RequestLogMiddleware } from "@/shared/http/RequestLogMiddleware";
-import { fakeSystemLogService } from "../../../support/fakes";
+import { fakeSystemLogService } from "@tests/support/fakes";
 
 const setup = () => {
   const logger = fakeSystemLogService();

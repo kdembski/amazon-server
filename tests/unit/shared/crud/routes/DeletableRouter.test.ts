@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { DeletableRouter } from "@/shared/crud/routes/DeletableRouter";
-import { fakeRouter } from "../../../../support/fakes";
+import { fakeRouter } from "@tests/support/fakes";
 
 describe("DeletableRouter", () => {
   it("registers DELETE /:id delegating to controller.delete", () => {

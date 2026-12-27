@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { CountryRepository } from "@/modules/currency/repositories/CountryRepository";
-import { prisma } from "../../../../support/integration/db";
-import { seedCountry, seedCurrency } from "../../../../support/integration/seed";
+import { prisma } from "@tests/support/integration/db";
+import { seedCountry, seedCurrency } from "@tests/support/integration/seed";
 
 const repository = new CountryRepository(prisma);
 

@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { AmazonAdMessageBuilder } from "@/modules/marketplaces/amazon/services/AmazonAdMessageBuilder";
 import { AmazonCountryOutlierDiscordService } from "@/modules/marketplaces/amazon/services/AmazonCountryOutlierDiscordService";
-import { buildAd, buildListingPrice } from "../../../../../support/factories";
-import { fakeDiscordChannelService } from "../../../../../support/fakes";
+import { buildAd, buildListingPrice } from "@tests/support/factories";
+import { fakeDiscordChannelService } from "@tests/support/fakes";
 
 const country = (code: string) => ({ name: code, code, currencyCode: "PLN" });
 

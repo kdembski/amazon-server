@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { DiscordChannelRepository } from "@/modules/settings/repositories/DiscordChannelRepository";
-import { prisma } from "../../../../support/integration/db";
-import { FIXED_DATE } from "../../../../support/factories";
+import { prisma } from "@tests/support/integration/db";
+import { FIXED_DATE } from "@tests/support/factories";
 
 const repository = new DiscordChannelRepository(prisma);
 

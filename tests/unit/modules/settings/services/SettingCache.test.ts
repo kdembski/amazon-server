@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { SettingCache } from "@/modules/settings/services/SettingCache";
-import { resetSingleton } from "../../../../support/fakes";
+import { resetSingleton } from "@tests/support/fakes";
 
 afterEach(() => resetSingleton(SettingCache));
 

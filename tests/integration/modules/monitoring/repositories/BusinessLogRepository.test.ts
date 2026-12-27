@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { BusinessLogRepository } from "@/modules/monitoring/repositories/BusinessLogRepository";
 import { BatchDeleter } from "@/shared/common/repositories/BatchDeleter";
-import { minute } from "../../../../support/dates";
-import { FIXED_DATE } from "../../../../support/factories";
-import { prisma } from "../../../../support/integration/db";
-import { seedBusinessLog } from "../../../../support/integration/seed";
+import { minute } from "@tests/support/dates";
+import { FIXED_DATE } from "@tests/support/factories";
+import { prisma } from "@tests/support/integration/db";
+import { seedBusinessLog } from "@tests/support/integration/seed";
 
 const repository = new BusinessLogRepository(prisma);
 const countryOutlier = (channel: string | number, createdAt: Date) =>

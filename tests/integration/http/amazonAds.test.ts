@@ -1,12 +1,12 @@
 import { describe, expect, it, vi } from "vitest";
 import { MessageFlags } from "discord.js";
 import request from "supertest";
-import { buildPriceDto } from "../../support/factories";
-import { day, hoursAgo } from "../../support/dates";
-import { createTestApp } from "../../support/integration/app";
+import { buildPriceDto } from "@tests/support/factories";
+import { day, hoursAgo } from "@tests/support/dates";
+import { createTestApp } from "@tests/support/integration/app";
 import { ActivityCounter } from "@/modules/monitoring/services/ActivityCounter";
-import { prisma } from "../../support/integration/db";
-import { messagesSentToToken } from "../../support/integration/discordInbox";
+import { prisma } from "@tests/support/integration/db";
+import { messagesSentToToken } from "@tests/support/integration/discordInbox";
 import {
   discordChannelToken,
   seedAd,
@@ -15,7 +15,7 @@ import {
   seedAmazonCountry,
   seedAmazonCountryRoute,
   seedPrice,
-} from "../../support/integration/seed";
+} from "@tests/support/integration/seed";
 
 const app = createTestApp();
 

@@ -6,7 +6,7 @@ import {
   fakeResponse,
   fakeScraperMetricService,
   fakeScraperStatsService,
-} from "../../../../support/fakes";
+} from "@tests/support/fakes";
 
 const body = {
   site: "amazon",

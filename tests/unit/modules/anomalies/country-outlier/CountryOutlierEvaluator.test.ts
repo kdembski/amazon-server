@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { CountryOutlierEvaluator } from "@/modules/anomalies/country-outlier/CountryOutlierEvaluator";
-import { buildListingPrice } from "../../../../support/factories";
+import { buildListingPrice } from "@tests/support/factories";
 
 const evaluator = new CountryOutlierEvaluator();
 const prices = (...values: number[]) =>

@@ -14,13 +14,13 @@ import {
   buildAd,
   buildListingPrice,
   buildPrice,
-} from "../../../../../support/factories";
+} from "@tests/support/factories";
 import {
   deferred,
   fakeActivityCountService,
   resetSingleton,
   unitLogger,
-} from "../../../../../support/fakes";
+} from "@tests/support/fakes";
 
 vi.mock("@/modules/anomalies/shared/AnomalyManager");
 vi.mock("discord.js", async (importOriginal) => {

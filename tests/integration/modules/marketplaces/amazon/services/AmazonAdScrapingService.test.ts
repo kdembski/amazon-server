@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { AmazonAdScrapingService } from "@/modules/marketplaces/amazon/services/AmazonAdScrapingService";
-import { FIXED_DATE } from "../../../../../support/factories";
-import { prisma } from "../../../../../support/integration/db";
-import { seedAd, seedCategory } from "../../../../../support/integration/seed";
+import { FIXED_DATE } from "@tests/support/factories";
+import { prisma } from "@tests/support/integration/db";
+import { seedAd, seedCategory } from "@tests/support/integration/seed";
 
 describe("AmazonAdScrapingService (MySQL)", () => {
   it("returns ads that are not excluded from any category and stamps only them", async () => {

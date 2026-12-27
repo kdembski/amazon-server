@@ -3,8 +3,8 @@ import { AmazonExclusionRuleTarget } from "@/modules/marketplaces/amazon/service
 import { AmazonAdRepository } from "@/modules/marketplaces/amazon/repositories/AmazonAdRepository";
 import { ExclusionRuleParser } from "@/modules/exclusion-rules/services/ExclusionRuleParser";
 import { ExclusionRuleMatcher } from "@/modules/exclusion-rules/services/ExclusionRuleMatcher";
-import { prisma } from "../../../../../support/integration/db";
-import { seedAd, seedCategory } from "../../../../../support/integration/seed";
+import { prisma } from "@tests/support/integration/db";
+import { seedAd, seedCategory } from "@tests/support/integration/seed";
 
 const target = new AmazonExclusionRuleTarget(new AmazonAdRepository(prisma));
 const parser = new ExclusionRuleParser();

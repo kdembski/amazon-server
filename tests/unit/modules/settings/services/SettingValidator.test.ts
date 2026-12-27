@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { SETTING_KEYS, SettingValidator } from "@/modules/settings/services/SettingValidator";
-import { TEST_SETTINGS } from "../../../../support/factories";
+import { TEST_SETTINGS } from "@tests/support/factories";
 
 const validator = new SettingValidator();
 const CHANNELS = [1, 2, 3];

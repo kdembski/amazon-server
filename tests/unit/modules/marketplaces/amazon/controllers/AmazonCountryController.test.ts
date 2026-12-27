@@ -3,7 +3,7 @@ import { AmazonCountryController } from "@/modules/marketplaces/amazon/controlle
 import { AmazonCountryService } from "@/modules/marketplaces/amazon/services/AmazonCountryService";
 import { CreatableController } from "@/shared/crud/controllers/CreatableController";
 import { UpdatableController } from "@/shared/crud/controllers/UpdatableController";
-import { fakeResponse } from "../../../../../support/fakes";
+import { fakeResponse } from "@tests/support/fakes";
 
 const setup = () => {
   const service = {

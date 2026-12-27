@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { prisma, truncateAll } from "../support/integration/db";
-import { seedCategory } from "../support/integration/seed";
+import { prisma, truncateAll } from "@tests/support/integration/db";
+import { seedCategory } from "@tests/support/integration/seed";
 
 describe("integration smoke", () => {
   it("talks to the MySQL database", async () => {

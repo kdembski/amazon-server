@@ -4,7 +4,7 @@ import { CountryService } from "@/modules/currency/services/CountryService";
 import { CreatableController } from "@/shared/crud/controllers/CreatableController";
 import { UpdatableController } from "@/shared/crud/controllers/UpdatableController";
 import { DeletableController } from "@/shared/crud/controllers/DeletableController";
-import { fakeResponse } from "../../../../support/fakes";
+import { fakeResponse } from "@tests/support/fakes";
 
 const setup = () => {
   const service = {

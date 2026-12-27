@@ -1,16 +1,16 @@
 import { describe, expect, it, vi } from "vitest";
 import request from "supertest";
-import { buildPriceDto } from "../../support/factories";
-import { hoursAgo } from "../../support/dates";
-import { createTestApp } from "../../support/integration/app";
-import { prisma } from "../../support/integration/db";
-import { messagesSentToToken } from "../../support/integration/discordInbox";
+import { buildPriceDto } from "@tests/support/factories";
+import { hoursAgo } from "@tests/support/dates";
+import { createTestApp } from "@tests/support/integration/app";
+import { prisma } from "@tests/support/integration/db";
+import { messagesSentToToken } from "@tests/support/integration/discordInbox";
 import {
   discordChannelToken,
   seedAd,
   seedAmazonCountry,
   seedPrice,
-} from "../../support/integration/seed";
+} from "@tests/support/integration/seed";
 
 const app = createTestApp();
 
