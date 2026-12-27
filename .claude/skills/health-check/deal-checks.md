@@ -1,7 +1,5 @@
 # Deal checks
 
-`Q=~/.claude/skills/database/scripts/query.sh; bash $Q "..."`. Replace `48` with the window in hours.
-
 Every finished check is a `BusinessLog` row `type='deal_check_done'`; `data` holds the answer (`verdict`, `cost`,
 `sale`, `price`, `estimate`, `quantity`, `unit`, `profit`, `roi`, `queries`, `reasoning`), `offers` (kept by the
 valuation, with `quantity`, `match`, `quality` 0-5) and `sources`:
@@ -30,9 +28,7 @@ FROM BusinessLog WHERE type='deal_check_done' AND createdAt > NOW() - INTERVAL 1
 GROUP BY d ORDER BY d LIMIT 20
 ```
 
-Baseline 24-26.12.2026 (544 checks): NIE 87%, MOŻE 9%, KUPUJ 4%; `no_details` 29%, `no_queries` 5%, `none_kept` 39%,
-`avg_offers` 45 (Allegro 519/544 checks with offers, Ceneo 324, Skąpiec 119). 17-22.12: NIE ~70%, KUPUJ ~15%.
-Rows before 20.12 have another format (`avg_offers` 2-6). `filtered` and `candidates` logged since `ee7545e`; before
+Rows before 2026-12-20 have another format. `filtered` and `candidates` logged since `ee7545e`; before
 `8233794` the candidates were the 10 cheapest, since then the first 10 in search order.
 
 Failures of the stages: `SystemLog` sources `AmazonDealCheckAnalyzer` (`returned no answer` + `$.stage`, `retried`,
@@ -41,7 +37,7 @@ with `$.error` `http_403`/`http_503` = no details; `<site>/search failed`).
 
 ## Verdict review
 
-The rows are large (~35 KB each): dump them once and analyse locally with Python.
+The rows are large: dump them once and analyse locally with Python.
 
 ```bash
 bash $Q --raw "SELECT id, createdAt, data FROM BusinessLog WHERE type='deal_check_done'
@@ -60,7 +56,7 @@ Checks, each on the dump:
    (`recentlyBought`, ratings), e.g. Pteranodon JKL78 at 142.74 zł with 17 bought, dropped by the filter.
 3. Missed offers: tokens with digits from the title, `details.model` and `queries` (model codes) found in the names of
    `sources.offers` not kept; check whether they were in `candidates`.
-4. NIE with `profit >= 20` and `roi < 40`: a threshold decision, report separately.
+4. NIE that misses only one threshold of `getVerdict`: a threshold decision, report separately.
 5. Low estimate: `sale` far below a selling offer; the prompt leans low ("Przy niepewności wybierz niższą cenę").
 6. Quantity: KUPUJ with `roi` in thousands usually means the Amazon cost is one piece of a box or display
    (`quantity` > 1 from the title).
