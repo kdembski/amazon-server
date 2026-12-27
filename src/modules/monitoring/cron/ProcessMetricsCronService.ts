@@ -1,4 +1,4 @@
-import { ProcessMetricsService } from "@/shared/system/ProcessMetricsService";
+import { ProcessMetricsService } from "@/modules/monitoring/services/ProcessMetricsService";
 import { SystemLogService } from "@/shared/logging/services/SystemLogService";
 import { CronService } from "@/shared/system/CronService";
 

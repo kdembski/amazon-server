@@ -1,7 +1,7 @@
 import express, { ErrorRequestHandler } from "express";
 import cors from "cors";
 import { createModules } from "@/modules";
-import { AppModule } from "@/shared/types/app-module.types";
+import { AppModule } from "@/shared/system/types/app-module.types";
 import { RequestLogMiddleware } from "@/shared/http/RequestLogMiddleware";
 import { ResponseErrorService } from "@/shared/http/ResponseErrorService";
 import { ApiTokenMiddleware } from "@/shared/http/ApiTokenMiddleware";

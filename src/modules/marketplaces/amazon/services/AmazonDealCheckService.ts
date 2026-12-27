@@ -14,7 +14,7 @@ import { BusinessLogService } from "@/modules/monitoring/services/BusinessLogSer
 import { DiscordChannelService } from "@/modules/settings/services/DiscordChannelService";
 import { SettingService } from "@/modules/settings/services/SettingService";
 import { SystemLogService } from "@/shared/logging/services/SystemLogService";
-import { ConcurrencyQueue } from "@/shared/utils/ConcurrencyQueue";
+import { ConcurrencyQueue } from "@/shared/common/utils/ConcurrencyQueue";
 
 interface DealCheckResult {
   answer: DealCheckAnswer;

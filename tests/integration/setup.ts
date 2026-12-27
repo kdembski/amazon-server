@@ -28,7 +28,7 @@ vi.mock("discord.js", async (importOriginal) => {
   };
 });
 
-vi.mock("@/shared/system/SystemService", () => ({
+vi.mock("@/modules/monitoring/services/SystemService", () => ({
   SystemService: { getInstance: () => ({}) },
 }));
 

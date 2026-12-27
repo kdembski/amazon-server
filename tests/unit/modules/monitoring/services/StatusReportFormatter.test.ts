@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { StatusReportFormatter } from "@/modules/monitoring/services/StatusReportFormatter";
-import { DiscordFormatter } from "@/shared/utils/DiscordFormatter";
+import { DiscordFormatter } from "@/shared/common/utils/DiscordFormatter";
 
 const SP4 = DiscordFormatter.spacing(4);
 const formatter = new StatusReportFormatter();

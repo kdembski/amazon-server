@@ -4,7 +4,7 @@ import { AmazonAdMessageBuilder } from "@/modules/marketplaces/amazon/services/A
 import { AmazonDealCheckMessageBuilder } from "@/modules/marketplaces/amazon/services/AmazonDealCheckMessageBuilder";
 import { AmazonDealCheckService } from "@/modules/marketplaces/amazon/services/AmazonDealCheckService";
 import { SettingKey, Settings } from "@/modules/settings/types/settings.types";
-import { ConcurrencyQueue } from "@/shared/utils/ConcurrencyQueue";
+import { ConcurrencyQueue } from "@/shared/common/utils/ConcurrencyQueue";
 import { buildAd } from "../../../../../support/factories";
 import {
   fakeBusinessLogService,

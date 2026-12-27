@@ -1,5 +1,5 @@
 import { CurrencyCreateDto } from "@/modules/currency/dtos/CurrencyDtos";
-import { ToCreateInputMapperI } from "@/shared/crud/interfaces/ToCreateInputMapperI";
+import { ToCreateInputMapperI } from "@/shared/common/interfaces/ToCreateInputMapperI";
 import { Prisma } from "@prisma/client";
 
 export class CurrencyCreateMapper

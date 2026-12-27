@@ -1,8 +1,8 @@
 import { APIEmbedField } from "discord.js";
 import { HourlyReportCounts } from "@/modules/monitoring/types/hourly-report-counts.types";
 import { ScrapedCounts } from "@/modules/monitoring/types/scraped-counts.types";
-import { DiscordFormatter } from "@/shared/utils/DiscordFormatter";
-import { NumberFormatter } from "@/shared/utils/NumberFormatter";
+import { DiscordFormatter } from "@/shared/common/utils/DiscordFormatter";
+import { NumberFormatter } from "@/shared/common/utils/NumberFormatter";
 
 // The Discord embeds of the hourly and the daily status report
 export class StatusReportFormatter {

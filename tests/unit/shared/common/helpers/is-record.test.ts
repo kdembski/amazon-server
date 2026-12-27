@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isRecord } from "@/shared/helpers/is-record";
+import { isRecord } from "@/shared/common/helpers/is-record";
 
 describe("isRecord", () => {
   it("accepts only objects that are not arrays", () => {

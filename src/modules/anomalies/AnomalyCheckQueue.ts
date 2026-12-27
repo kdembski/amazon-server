@@ -2,7 +2,7 @@ import { AnomalyManagerI } from "@/modules/anomalies/interfaces/AnomalyManagerI"
 import { ListingPrice } from "@/modules/anomalies/types/listing-price.types";
 import { SystemLogService } from "@/shared/logging/services/SystemLogService";
 import { LogThrottle } from "@/shared/logging/services/LogThrottle";
-import { ConcurrencyQueue } from "@/shared/utils/ConcurrencyQueue";
+import { ConcurrencyQueue } from "@/shared/common/utils/ConcurrencyQueue";
 
 const CONCURRENCY = 40;
 const LAG_MS = 60_000;

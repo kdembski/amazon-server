@@ -1,6 +1,6 @@
 import { AmazonCountryRouteCreateDto } from "@/modules/marketplaces/amazon/dtos/AmazonCountryRouteDtos";
 import { AmazonCountryRouteValidator } from "@/modules/marketplaces/amazon/services/AmazonCountryRouteValidator";
-import { ToCreateInputMapperI } from "@/shared/crud/interfaces/ToCreateInputMapperI";
+import { ToCreateInputMapperI } from "@/shared/common/interfaces/ToCreateInputMapperI";
 import { Prisma } from "@prisma/client";
 
 export class AmazonCountryRouteCreateMapper

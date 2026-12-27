@@ -1,6 +1,6 @@
 import { ButtonStyle, ComponentType } from "discord.js";
 import { describe, expect, it } from "vitest";
-import { gallery, linkButton, text } from "@/shared/discord/helpers/message-components";
+import { gallery, linkButton, text } from "@/modules/marketplaces/amazon/helpers/message-components";
 
 describe("message-components", () => {
   it("builds a text display", () => {

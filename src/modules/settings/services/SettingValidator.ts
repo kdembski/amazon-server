@@ -1,5 +1,5 @@
 import { HttpError } from "@/shared/http/HttpError";
-import { isRecord } from "@/shared/helpers/is-record";
+import { isRecord } from "@/shared/common/helpers/is-record";
 import {
   CountryOutlierRuleSetting,
   PriceDropRuleSetting,

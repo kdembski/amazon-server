@@ -1,6 +1,6 @@
 import { ActivityCountService } from "@/modules/monitoring/services/ActivityCountService";
 import { DiscordLogService } from "@/modules/monitoring/services/DiscordLogService";
-import { DailyReportSectionI } from "@/modules/monitoring/interfaces/DailyReportSectionI";
+import { DailyReportSectionI } from "@/shared/common/interfaces/DailyReportSectionI";
 import { SystemLogService } from "@/shared/logging/services/SystemLogService";
 import { SettingService } from "@/modules/settings/services/SettingService";
 import { CronService } from "@/shared/system/CronService";

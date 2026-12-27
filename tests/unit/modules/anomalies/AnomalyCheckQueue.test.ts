@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import _ from "lodash";
 import { AnomalyCheckQueue } from "@/modules/anomalies/AnomalyCheckQueue";
-import { ConcurrencyQueue } from "@/shared/utils/ConcurrencyQueue";
+import { ConcurrencyQueue } from "@/shared/common/utils/ConcurrencyQueue";
 import { buildListingPrice } from "../../../support/factories";
 import { deferred, unitLogger } from "../../../support/fakes";
 

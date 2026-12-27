@@ -43,7 +43,8 @@ npm run test:integration  # tests/integration, needs Docker running
 - `src/shared/` holds cross-cutting code, `src/modules/` the modules (`settings`, `currency`, `monitoring`,
   `exclusion-rules`, `anomalies`, `on-demand`, `marketplaces/<name>`). No other top-level `src/` folders.
 - Module layers: `routes/` → `controllers/` → `services/` → `repositories/`, plus `mappers/`, `dtos/`, `interfaces/`,
-  `types/`, `cron/`. Generic CRUD from `src/shared/crud`. Specific routes before generic ones.
+  `types/`, `cron/`. Generic CRUD from `src/shared/crud`. Specific routes before generic ones. Code used by
+  many shared modules lives in `src/shared/common/`.
 - Prefer interfaces and classes; `type` only for unions, function types and types derived from others.
 - Each module exports `create<Name>Module()` from its `index.ts`, registered in `src/modules.ts`.
 - Dependencies: `marketplaces/*` → other modules → `shared`; other modules

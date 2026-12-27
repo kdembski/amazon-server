@@ -1,5 +1,5 @@
 import { AmazonAdCategoryUpdateDto } from "@/modules/marketplaces/amazon/dtos/AmazonAdCategoryDtos";
-import { ToUpdateInputMapperI } from "@/shared/crud/interfaces/ToUpdateInputMapperI";
+import { ToUpdateInputMapperI } from "@/shared/common/interfaces/ToUpdateInputMapperI";
 import { Prisma } from "@prisma/client";
 
 export class AmazonAdCategoryUpdateMapper

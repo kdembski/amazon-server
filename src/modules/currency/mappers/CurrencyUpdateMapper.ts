@@ -1,5 +1,5 @@
 import { CurrencyUpdateDto } from "@/modules/currency/dtos/CurrencyDtos";
-import { ToUpdateInputMapperI } from "@/shared/crud/interfaces/ToUpdateInputMapperI";
+import { ToUpdateInputMapperI } from "@/shared/common/interfaces/ToUpdateInputMapperI";
 import { Prisma } from "@prisma/client";
 
 export class CurrencyUpdateMapper

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { Decimal } from "@prisma/client/runtime/client";
-import { NumberFormatter } from "@/shared/utils/NumberFormatter";
+import { NumberFormatter } from "@/shared/common/utils/NumberFormatter";
 
 describe("NumberFormatter.round", () => {
   it("rounds a number to the decimal places as a string", () => {

@@ -5,7 +5,7 @@ import { AmazonAdCategoryRepository } from "@/modules/marketplaces/amazon/reposi
 import { CreatableService } from "@/shared/crud/services/CreatableService";
 import { DeletableService } from "@/shared/crud/services/DeletableService";
 import { UpdatableService } from "@/shared/crud/services/UpdatableService";
-import { Mutex } from "@/shared/utils/Mutex";
+import { Mutex } from "@/modules/marketplaces/amazon/utils/Mutex";
 
 // Shared by all instances: two requests must not hand out the same category
 const scrapingMutex = new Mutex();

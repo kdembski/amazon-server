@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { CronJob } from "cron";
 import { DailyStatsCronService } from "@/modules/monitoring/cron/DailyStatsCronService";
 import { DiscordLogService } from "@/modules/monitoring/services/DiscordLogService";
-import { DailyReportSectionI } from "@/modules/monitoring/interfaces/DailyReportSectionI";
+import { DailyReportSectionI } from "@/shared/common/interfaces/DailyReportSectionI";
 import { fakeActivityCountService, fakeSettingService, unitLogger } from "../../../../support/fakes";
 
 vi.mock("cron", () => ({

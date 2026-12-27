@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { SystemService } from "@/shared/system/SystemService";
-import { resetSingleton, unitLogger } from "../../../support/fakes";
+import { SystemService } from "@/modules/monitoring/services/SystemService";
+import { resetSingleton, unitLogger } from "../../../../support/fakes";
 
 const { cpuUsage, memoryUsage, diskUsage } = vi.hoisted(() => ({
   cpuUsage: vi.fn(),

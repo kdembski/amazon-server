@@ -1,5 +1,5 @@
 import { AmazonAdCategoryCreateDto } from "@/modules/marketplaces/amazon/dtos/AmazonAdCategoryDtos";
-import { ToCreateInputMapperI } from "@/shared/crud/interfaces/ToCreateInputMapperI";
+import { ToCreateInputMapperI } from "@/shared/common/interfaces/ToCreateInputMapperI";
 import { Prisma } from "@prisma/client";
 
 export class AmazonAdCategoryCreateMapper

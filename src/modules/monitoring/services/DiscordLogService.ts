@@ -2,7 +2,7 @@ import { DiscordChannelService } from "@/modules/settings/services/DiscordChanne
 import { SettingService } from "@/modules/settings/services/SettingService";
 import { APIEmbedField } from "discord.js";
 import { DiscordMessage } from "@/shared/discord/types/discord-message.types";
-import { SystemService } from "@/shared/system/SystemService";
+import { SystemService } from "@/modules/monitoring/services/SystemService";
 import { HourlyReportCounts } from "@/modules/monitoring/types/hourly-report-counts.types";
 import { ScrapedCounts } from "@/modules/monitoring/types/scraped-counts.types";
 import { StatusReportFormatter } from "@/modules/monitoring/services/StatusReportFormatter";

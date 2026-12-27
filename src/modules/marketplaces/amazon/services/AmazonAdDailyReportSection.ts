@@ -1,7 +1,7 @@
-import { DiscordFormatter } from "@/shared/utils/DiscordFormatter";
-import { NumberFormatter } from "@/shared/utils/NumberFormatter";
+import { DiscordFormatter } from "@/shared/common/utils/DiscordFormatter";
+import { NumberFormatter } from "@/shared/common/utils/NumberFormatter";
 import { AmazonAdService } from "@/modules/marketplaces/amazon/services/AmazonAdService";
-import { DailyReportSectionI } from "@/modules/monitoring/interfaces/DailyReportSectionI";
+import { DailyReportSectionI } from "@/shared/common/interfaces/DailyReportSectionI";
 
 export class AmazonAdDailyReportSection implements DailyReportSectionI {
   private adService;

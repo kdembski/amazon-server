@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { DiscordFormatter } from "@/shared/utils/DiscordFormatter";
+import { DiscordFormatter } from "@/shared/common/utils/DiscordFormatter";
 
 describe("DiscordFormatter.spacing", () => {
   it("joins N left-to-right marks with spaces", () => {

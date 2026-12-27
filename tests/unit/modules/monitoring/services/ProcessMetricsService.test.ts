@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { ProcessMetricsService } from "@/shared/system/ProcessMetricsService";
+import { ProcessMetricsService } from "@/modules/monitoring/services/ProcessMetricsService";
 
 const MB = 1024 * 1024;
 

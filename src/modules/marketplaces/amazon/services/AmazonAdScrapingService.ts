@@ -2,7 +2,7 @@ import { AmazonAdRepository } from "@/modules/marketplaces/amazon/repositories/A
 import { AmazonAdMissingService } from "@/modules/marketplaces/amazon/services/AmazonAdMissingService";
 import { LogThrottle } from "@/shared/logging/services/LogThrottle";
 import { SystemLogService } from "@/shared/logging/services/SystemLogService";
-import { Mutex } from "@/shared/utils/Mutex";
+import { Mutex } from "@/modules/marketplaces/amazon/utils/Mutex";
 
 // Shared by all instances: two requests must not hand out the same ads
 const scrapingMutex = new Mutex();

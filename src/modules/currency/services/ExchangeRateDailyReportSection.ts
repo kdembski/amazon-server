@@ -1,6 +1,6 @@
-import { DiscordFormatter } from "@/shared/utils/DiscordFormatter";
+import { DiscordFormatter } from "@/shared/common/utils/DiscordFormatter";
 import { CurrencyExchangeRateService } from "@/modules/currency/services/CurrencyExchangeRateService";
-import { DailyReportSectionI } from "@/modules/monitoring/interfaces/DailyReportSectionI";
+import { DailyReportSectionI } from "@/shared/common/interfaces/DailyReportSectionI";
 
 export class ExchangeRateDailyReportSection implements DailyReportSectionI {
   private exchangeRateService;

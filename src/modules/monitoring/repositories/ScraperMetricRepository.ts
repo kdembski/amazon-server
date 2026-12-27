@@ -1,4 +1,4 @@
-import { BatchDeleter } from "@/shared/crud/repositories/BatchDeleter";
+import { BatchDeleter } from "@/shared/common/repositories/BatchDeleter";
 import { PrismaClient } from "@@prisma/PrismaClient";
 import { Prisma } from "@prisma/client";
 import { ScraperBreakdownKey, ScraperCountKey } from "@/modules/monitoring/dtos/ScraperMetricDtos";

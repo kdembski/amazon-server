@@ -10,7 +10,7 @@ import {
 import { EMOJIS } from "@/modules/marketplaces/amazon/helpers/discord-emojis";
 import { AmazonAdSelectDto } from "@/modules/marketplaces/amazon/dtos/AmazonAdDtos";
 import { AmazonAdMessage } from "@/modules/marketplaces/amazon/types/amazon-ad-message.types";
-import { gallery, linkButton, text } from "@/shared/discord/helpers/message-components";
+import { gallery, linkButton, text } from "@/modules/marketplaces/amazon/helpers/message-components";
 
 const MAX_QUERY_LENGTH = 200;
 const MAX_BUTTON_URL_LENGTH = 512;

@@ -1,5 +1,5 @@
 import { DiscordChannelUpdateDto } from "@/modules/settings/dtos/DiscordChannelDtos";
-import { ToUpdateInputMapperI } from "@/shared/crud/interfaces/ToUpdateInputMapperI";
+import { ToUpdateInputMapperI } from "@/shared/common/interfaces/ToUpdateInputMapperI";
 import { Prisma } from "@prisma/client";
 
 export class DiscordChannelUpdateMapper

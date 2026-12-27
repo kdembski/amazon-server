@@ -1,6 +1,6 @@
 import { OnDemandResult } from "@/modules/on-demand/dtos/OnDemandDtos";
 import { OnDemandType } from "@/modules/on-demand/types/on-demand-type.types";
-import { isRecord } from "@/shared/helpers/is-record";
+import { isRecord } from "@/shared/common/helpers/is-record";
 import { HttpError } from "@/shared/http/HttpError";
 
 export class OnDemandResultValidator {

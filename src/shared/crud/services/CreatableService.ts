@@ -1,4 +1,4 @@
-import { ToCreateInputMapperI } from "@/shared/crud/interfaces/ToCreateInputMapperI";
+import { ToCreateInputMapperI } from "@/shared/common/interfaces/ToCreateInputMapperI";
 import { CreatableRepositoryI } from "@/shared/crud/interfaces/CreatableRepositoryI";
 import { CreatableServiceI } from "@/shared/crud/interfaces/CreatableServiceI";
 

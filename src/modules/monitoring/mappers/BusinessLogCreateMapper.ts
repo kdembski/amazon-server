@@ -1,5 +1,5 @@
 import { BusinessLogCreateDto } from "@/modules/monitoring/dtos/BusinessLogDtos";
-import { ToCreateInputMapperI } from "@/shared/crud/interfaces/ToCreateInputMapperI";
+import { ToCreateInputMapperI } from "@/shared/common/interfaces/ToCreateInputMapperI";
 import { Prisma } from "@prisma/client";
 
 export class BusinessLogCreateMapper

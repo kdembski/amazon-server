@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { BatchDeleter } from "@/shared/crud/repositories/BatchDeleter";
+import { BatchDeleter } from "@/shared/common/repositories/BatchDeleter";
 import { fakePrisma } from "../../../../support/fakes";
 
 describe("BatchDeleter", () => {

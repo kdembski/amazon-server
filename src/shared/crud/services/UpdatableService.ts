@@ -1,4 +1,4 @@
-import { ToUpdateInputMapperI } from "@/shared/crud/interfaces/ToUpdateInputMapperI";
+import { ToUpdateInputMapperI } from "@/shared/common/interfaces/ToUpdateInputMapperI";
 import { UpdatableRepositoryI } from "@/shared/crud/interfaces/UpdatableRepositoryI";
 import { UpdatableServiceI } from "@/shared/crud/interfaces/UpdatableServiceI";
 

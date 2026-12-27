@@ -1,6 +1,6 @@
 import { AmazonExclusionRuleCreateDto } from "@/modules/marketplaces/amazon/dtos/AmazonExclusionRuleDtos";
 import { ExclusionRuleValidator } from "@/modules/exclusion-rules/services/ExclusionRuleValidator";
-import { ToCreateInputMapperI } from "@/shared/crud/interfaces/ToCreateInputMapperI";
+import { ToCreateInputMapperI } from "@/shared/common/interfaces/ToCreateInputMapperI";
 import { Prisma } from "@prisma/client";
 
 export class AmazonExclusionRuleCreateMapper
