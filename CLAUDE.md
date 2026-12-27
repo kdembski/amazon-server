@@ -20,7 +20,6 @@ npm run test:integration  # tests/integration, needs Docker running
 
 - Coverage: 100% lines/functions/statements, max 4 uncovered branches, for `src/` except `index.ts`, `dtos`,
   `interfaces`, `types`, `declarations.d.ts`.
-- Mappers share one test file: `tests/unit/mappers/mappers.test.ts`.
 - `vi.mock` only for external modules, private-constructor
   singletons (`resetSingleton()`) and composition roots.
 - Integration seed: `tests/support`.
