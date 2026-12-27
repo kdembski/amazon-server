@@ -44,6 +44,7 @@ Improve the structure and readability of existing code in small, tested steps, w
 | Long `if`/`switch` on a type                | Polymorphism or a lookup map                       |
 | Analogous elements built differently        | Align to one shape: structure, names, signatures   |
 | Unclear names                               | Rename to what it does or holds                    |
+| Long or redundant comments                  | Max 2 lines, only what the code hides, no why      |
 | Missing or `any` types on public APIs       | Explicit types                                     |
 
 Prefer the simplest fix; add a pattern (strategy, builder, chain) only when the simple fix does not remove the smell.
