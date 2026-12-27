@@ -11,7 +11,7 @@ const setup = () => {
     createMany: vi.fn().mockResolvedValue(2),
   };
   const categoryRepository = {
-    upsertByName: vi.fn(async (name: string) => ({ id: name === "Books" ? 7 : 8 })),
+    upsertByName: vi.fn(async ({ name }: { name: string }) => ({ id: name === "Books" ? 7 : 8 })),
   };
   const counter = fakeActivityCountService();
   const service = new AmazonAdService(

@@ -53,16 +53,6 @@ describe("AmazonAdPriceService", () => {
       })
     );
   });
-
-  it("maps the prices for createMany", async () => {
-    const { service, repository } = setup();
-
-    await service.createMany([{ value: 5, adId: 1, countryId: 2, shippedByAmazon: true }]);
-
-    expect(repository.createMany).toHaveBeenCalledWith([
-      expect.objectContaining({ value: 5, adId: 1, countryId: 2, createdAt: expect.any(Date) }),
-    ]);
-  });
 });
 
 describe("AmazonAdPriceService.store", () => {
@@ -79,10 +69,14 @@ describe("AmazonAdPriceService.store", () => {
   it("stores all prices with one INSERT", async () => {
     const { service, repository } = setup();
 
-    await service.store([price(1), price(2)]);
+    await service.store([price(1), { ...price(2, 3), value: 5 }]);
 
     expect(repository.getLatestByAds).toHaveBeenCalledWith([1, 2]);
     expect(repository.createMany).toHaveBeenCalledTimes(1);
+    expect(repository.createMany).toHaveBeenCalledWith([
+      expect.objectContaining({ value: 1, adId: 1, countryId: 1, createdAt: expect.any(Date) }),
+      expect.objectContaining({ value: 5, adId: 2, countryId: 3, createdAt: expect.any(Date) }),
+    ]);
     expect(repository.create).not.toHaveBeenCalled();
     expect(repository.touch).not.toHaveBeenCalled();
   });

@@ -27,7 +27,6 @@ import { DiscordChannelCreateMapper } from "@/modules/settings/mappers/DiscordCh
 import { DiscordChannelUpdateMapper } from "@/modules/settings/mappers/DiscordChannelUpdateMapper";
 import { SettingUpsertMapper } from "@/modules/settings/mappers/SettingUpsertMapper";
 import {
-  buildAd,
   buildCurrency,
   buildPrice,
   buildPriceCountry,
@@ -417,7 +416,7 @@ describe("AmazonAdListingPriceMapper", () => {
     const pl = buildPriceCountry({ id: 1 });
     const de = buildPriceCountry({ id: 2 });
     const se = buildPriceCountry({ id: 3 });
-    const countryPrices = mapper.map(
+    const countryPrices = mapper.toListingPrices(
       "B0X",
       [
         [
@@ -453,7 +452,7 @@ describe("AmazonAdListingPriceMapper", () => {
       }),
     });
 
-    const countryPrices = mapper.map("B0X", [[price]], [price.countryId]);
+    const countryPrices = mapper.toListingPrices("B0X", [[price]], [price.countryId]);
 
     expect(countryPrices).toStrictEqual([
       [

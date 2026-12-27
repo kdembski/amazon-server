@@ -1,4 +1,5 @@
 import _ from "lodash";
+import { AmazonAdCategoryCreateMapper } from "@/modules/marketplaces/amazon/mappers/AmazonAdCategoryCreateMapper";
 import { AmazonAdCreateMapper } from "@/modules/marketplaces/amazon/mappers/AmazonAdCreateMapper";
 import { AmazonAdRepository } from "@/modules/marketplaces/amazon/repositories/AmazonAdRepository";
 import { AmazonAdCategoryRepository } from "@/modules/marketplaces/amazon/repositories/AmazonAdCategoryRepository";
@@ -13,6 +14,7 @@ export class AmazonAdService {
   private categoryRepository;
   private activityCountService;
   private createMapper;
+  private categoryCreateMapper;
   selectable;
   creatable;
   deletable;
@@ -22,6 +24,7 @@ export class AmazonAdService {
     categoryRepository = new AmazonAdCategoryRepository(),
     activityCountService = new ActivityCountService(),
     createMapper = new AmazonAdCreateMapper(),
+    categoryCreateMapper = new AmazonAdCategoryCreateMapper(),
     selectable = new SelectableService(repository),
     creatable = new CreatableService(repository, createMapper),
     deletable = new DeletableService(repository)
@@ -30,6 +33,7 @@ export class AmazonAdService {
     this.categoryRepository = categoryRepository;
     this.activityCountService = activityCountService;
     this.createMapper = createMapper;
+    this.categoryCreateMapper = categoryCreateMapper;
     this.selectable = selectable;
     this.creatable = creatable;
     this.deletable = deletable;
@@ -46,12 +50,14 @@ export class AmazonAdService {
   async createMany(dtos: AmazonAdCreateDto[]) {
     const names = _.uniq(dtos.map((dto) => dto.categoryName));
     const categories = await Promise.all(
-      names.map((name) => this.categoryRepository.upsertByName(name))
+      names.map((name) => this.categoryRepository.upsertByName(this.categoryCreateMapper.toCreateInput({ name })))
     );
     const categoryIds = _.zipObject(names, categories.map((category) => category.id));
+
     const count = await this.repository.createMany(
       dtos.map((dto) => this.createMapper.toCreateManyInput(dto, categoryIds[dto.categoryName]))
     );
+
     this.activityCountService.incrementBy("ad_created", "amazon", count);
     return { count };
   }

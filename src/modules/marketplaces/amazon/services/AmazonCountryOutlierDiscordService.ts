@@ -24,7 +24,7 @@ export class AmazonCountryOutlierDiscordService {
     const lines = prices.map((price, i) => {
       const flag = getFlag(price.country.code);
       const value = `${NumberFormatter.round(price.value, 2)} PLN`;
-      if (i) return `${flag}${ICON_GAP}${value}`;
+      if (i > 0) return `${flag}${ICON_GAP}${value}`;
       return `${flag}${ICON_GAP}[**${value}**](${price.url})${difference ? ` (${difference}%)` : ""}`;
     });
     return [lines.join("\n")];

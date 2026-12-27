@@ -30,11 +30,10 @@ export class AmazonAdCategoryRepository {
     return this.delegate.create({ data });
   }
 
-  upsertByName(name: string) {
-    const now = new Date();
+  upsertByName(data: Prisma.AmazonAdCategoryCreateInput) {
     return this.delegate.upsert({
-      where: { name },
-      create: { name, createdAt: now, updatedAt: now },
+      where: { name: data.name },
+      create: data,
       update: {},
       select: { id: true },
     });

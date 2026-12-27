@@ -66,6 +66,7 @@ export class AmazonAdScrapeResultService {
 
     const deletedCount = deleted.length ? await this.repository.deleteMany(deleted) : 0;
     this.activityCountService.incrementBy("ad_deleted", "amazon", deletedCount);
+
     this.warnIfSlow({ prices, deleted }, Date.now() - startedAt, key);
     return { prices: prices.length, deleted: deletedCount };
   }
@@ -115,7 +116,8 @@ export class AmazonAdScrapeResultService {
     this.activityCountService.increment("ad_scraped", "amazon", scrapedCountryIds);
 
     const getPrices = async () => {
-      return this.priceMapper.map(ad.asin, await this.priceService.getComparisonByAd(ad.id), scrapedCountryIds);
+      const countryPrices = await this.priceService.getComparisonByAd(ad.id);
+      return this.priceMapper.toListingPrices(ad.asin, countryPrices, scrapedCountryIds);
     };
     this.anomalyCheckQueue.add(ad, getPrices, { adId: ad.id, asin: ad.asin, scrapedCountryIds });
   }

@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 import { Prisma } from "@prisma/client";
 import { AmazonAdRepository } from "@/modules/marketplaces/amazon/repositories/AmazonAdRepository";
 import { fakePrisma } from "../../../../../support/fakes";
@@ -136,6 +136,7 @@ describe("AmazonAdRepository", () => {
     expect(delegate.updateMany).toHaveBeenCalledTimes(1);
     expect(delegate.updateMany).toHaveBeenCalledWith({ where: { id: { in: [1, 2] } }, data: { excluded: true } });
   });
+
   it("createMany skips existing ASINs and deleteMany removes the ids, both returning the count", async () => {
     const { repository, delegate } = setup();
     delegate.createMany.mockResolvedValue({ count: 3 });

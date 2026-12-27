@@ -39,7 +39,7 @@ const setup = () => {
   const counter = fakeActivityCountService();
   const anomalyManager = { check: vi.fn() };
   const listingPrices = [[buildListingPrice()]];
-  const priceMapper = { map: vi.fn().mockReturnValue(listingPrices) };
+  const priceMapper = { toListingPrices: vi.fn().mockReturnValue(listingPrices) };
   const missingService = { store: vi.fn().mockResolvedValue(0) };
 
   const service = new AmazonAdScrapeResultService(
@@ -293,7 +293,7 @@ describe("AmazonAdScrapeResultService.applyBatch", () => {
 });
 
 describe("AmazonAdScrapeResultService.updatePrices", () => {
-  it("stores prices, counts ad_scraped and runs the error manager", async () => {
+  it("stores prices, counts ad_scraped and queues the anomaly check", async () => {
     const { service, repository, priceService, counter, anomalyManager } = setup();
     const ad = buildAd({ id: 9, asin: "B0SCRAPED" });
     repository.getById.mockResolvedValue(ad);
@@ -331,7 +331,7 @@ describe("AmazonAdScrapeResultService.updatePrices", () => {
 
     await vi.waitFor(() => expect(anomalyManager.check).toHaveBeenCalled());
     expect(priceService.getComparisonByAd).toHaveBeenCalledWith(9);
-    expect(priceMapper.map).toHaveBeenCalledWith(ad.asin, countryPrices, [1]);
+    expect(priceMapper.toListingPrices).toHaveBeenCalledWith(ad.asin, countryPrices, [1]);
     expect(anomalyManager.check).toHaveBeenCalledWith(ad, listingPrices);
   });
 
@@ -372,7 +372,7 @@ describe("AmazonAdScrapeResultService.updatePrices", () => {
 });
 
 describe("AmazonAdScrapeResultService defaults", () => {
-  it("defaults to conversion and price drop managers", () => {
+  it("defaults to the country outlier and price drop managers", () => {
     new AmazonAdScrapeResultService();
 
     expect(AnomalyManager).toHaveBeenCalledWith([

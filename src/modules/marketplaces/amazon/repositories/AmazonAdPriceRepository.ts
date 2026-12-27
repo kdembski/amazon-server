@@ -22,9 +22,8 @@ export class AmazonAdPriceRepository {
     this.recentPriceMapper = recentPriceMapper;
   }
 
-  // Per country the newest price and the last seen lowest older one, newest first; each LATERAL part reads the
-  // primary key (adId, countryId, createdAt). The newest price counts as an older one too once a scrape before the
-  // current one saw it (lastSeenAt > createdAt). createdAt of the returned prices is when they were last seen.
+  // Per country the newest price and the last seen lowest older one, newest first; the newest counts as older too once
+  // an earlier scrape saw it (lastSeenAt > createdAt). createdAt of the returned prices is when they were last seen.
   async getComparisonByAd(adId: number) {
     const rows = await this.prisma.$queryRaw<AmazonAdRecentPriceRow[]>`
       SELECT p.adId, p.countryId, p.value, p.shippedByAmazon, COALESCE(p.lastSeenAt, p.createdAt) AS createdAt,
@@ -47,6 +46,7 @@ export class AmazonAdPriceRepository {
           ORDER BY value, COALESCE(lastSeenAt, createdAt) DESC LIMIT 1)
       ) p
       ORDER BY COALESCE(p.lastSeenAt, p.createdAt) DESC, p.createdAt DESC`;
+
     return this.recentPriceMapper.toCountryGroups(rows);
   }
 
@@ -63,8 +63,9 @@ export class AmazonAdPriceRepository {
   }
 
   // Marks the prices, given by their primary key, as seen again
-  async touch(keys: Pick<AmazonAdLatestPriceRow, "adId" | "countryId" | "createdAt">[], lastSeenAt: Date) {
+  touch(keys: Pick<AmazonAdLatestPriceRow, "adId" | "countryId" | "createdAt">[], lastSeenAt: Date) {
     const tuples = keys.map(({ adId, countryId, createdAt }) => Prisma.sql`(${adId}, ${countryId}, ${createdAt})`);
+
     return this.prisma.$executeRaw`
       UPDATE AmazonAdPrice SET lastSeenAt = ${lastSeenAt}
       WHERE (adId, countryId, createdAt) IN (${Prisma.join(tuples)})`;

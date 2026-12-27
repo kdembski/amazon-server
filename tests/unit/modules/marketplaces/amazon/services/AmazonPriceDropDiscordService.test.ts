@@ -48,15 +48,17 @@ describe("AmazonPriceDropDiscordService", () => {
     expect(discord.send).toHaveBeenCalledWith(9, message, { asin: "B0X" });
   });
 
-  it("getDifference rounds the percentage to the next price and is undefined for the last one", () => {
-    const service = build();
-    const prices = [
-      buildListingPrice({ value: 33 }),
-      buildListingPrice({ value: 100 }),
-    ];
+  it("shows the difference rounded to whole percents, none when it rounds to 0 or for the oldest price", () => {
+    const createdAt = new Date("2026-01-01T09:30:00");
+    const country = { name: "Niemcy", code: "de", currencyCode: "EUR" };
+    const prices = [33, 100, 100.2].map((value) => buildListingPrice({ value, url: "https://a.de", country, createdAt }));
 
-    expect(service.getDifference(33, prices, 0)).toBe(-67);
-    expect(service.getDifference(100, prices, 1)).toBeUndefined();
+    const date = format(createdAt, "d MMM HH:mm");
+    expect(build().getCountries([prices])[0].split("\n").slice(1)).toEqual([
+      `${date} – 100.20 EUR`,
+      `${date} – 100.00 EUR`,
+      `${date} – [**33.00 EUR**](https://a.de) (-67%)`,
+    ]);
   });
 
   it("renders only price changes, dated when each price first appeared", () => {
@@ -86,16 +88,6 @@ describe("AmazonPriceDropDiscordService", () => {
         `${date(10)} – 100.00 EUR (25%)`,
         `${date(14)} – [**50.00 EUR**](https://www.amazon.de/dp/B0X) (-50%)`,
       ].join("\n")
-    );
-  });
-
-  it("getFullText omits the difference when it is missing or zero", () => {
-    const service = build();
-
-    expect(service.getFullText("**1.00 EUR**")).toBe("**1.00 EUR**");
-    expect(service.getFullText("**1.00 EUR**", 0)).toBe("**1.00 EUR**");
-    expect(service.getFullText("**1.00 EUR**", 12)).toBe(
-      "**1.00 EUR** (12%)"
     );
   });
 });

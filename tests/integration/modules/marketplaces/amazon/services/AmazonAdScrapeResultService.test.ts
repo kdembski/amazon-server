@@ -23,8 +23,8 @@ import {
 // Real repositories and services (constructor defaults), only the Discord
 // senders are faked. `undefined` positional arguments keep the defaults.
 const buildResultService = () => {
-  const pricing = fakeAmazonPriceDropDiscordService();
-  const conversion = fakeAmazonCountryOutlierDiscordService();
+  const priceDrop = fakeAmazonPriceDropDiscordService();
+  const countryOutlier = fakeAmazonCountryOutlierDiscordService();
   const service = new AmazonAdScrapeResultService(
     undefined,
     undefined,
@@ -32,20 +32,20 @@ const buildResultService = () => {
     undefined,
     new AnomalyManager<AmazonAdSelectDto>([
       new CountryOutlierManager(
-        new AmazonCountryOutlierReporter(undefined, conversion.service)
+        new AmazonCountryOutlierReporter(undefined, countryOutlier.service)
       ),
       new PriceDropManager(
-        new AmazonPriceDropReporter(undefined, pricing.service)
+        new AmazonPriceDropReporter(undefined, priceDrop.service)
       ),
     ])
   );
-  return { service, pricing, conversion };
+  return { service, priceDrop, countryOutlier };
 };
 
 describe("AmazonAdScrapeResultService (MySQL)", () => {
   describe("updatePrices", () => {
     it("stores prices, counts ad_scraped and reports a halved price as a price drop", async () => {
-      const { service, pricing } = buildResultService();
+      const { service, priceDrop } = buildResultService();
       const ad = await seedAd();
       const { countryId } = await seedAmazonCountry();
       await seedPrice({ adId: ad.id, countryId, value: 100, createdAt: new Date(Date.now() - 3_600_000) });
@@ -57,13 +57,13 @@ describe("AmazonAdScrapeResultService (MySQL)", () => {
       expect(await prisma.amazonAdPrice.count({ where: { adId: ad.id } })).toBe(2);
       expect(ActivityCounter.getInstance().counts.get("ad_scraped:amazon")?.count).toBe(1);
       // The anomaly managers run after updatePrices resolves.
-      await vi.waitFor(() => expect(pricing.send).toHaveBeenCalledTimes(1));
+      await vi.waitFor(() => expect(priceDrop.send).toHaveBeenCalledTimes(1));
       const priceDrops = await prisma.businessLog.findMany({
         where: { type: "price_drop_sent" },
       });
       expect(priceDrops).toHaveLength(1);
       expect(priceDrops[0].data).toMatchObject({ asin: ad.asin });
-      const [sentListing, sentGroups] = pricing.send.mock.calls[0] as [
+      const [sentListing, sentGroups] = priceDrop.send.mock.calls[0] as [
         AmazonAdSelectDto,
         ListingPrice[][]
       ];
@@ -72,14 +72,14 @@ describe("AmazonAdScrapeResultService (MySQL)", () => {
     });
 
     it("keeps an unchanged price in one row and reports its drop only once", async () => {
-      const { service, pricing } = buildResultService();
+      const { service, priceDrop } = buildResultService();
       const ad = await seedAd();
       const { countryId } = await seedAmazonCountry();
       await seedPrice({ adId: ad.id, countryId, value: 100, createdAt: new Date(Date.now() - 3_600_000) });
       const price = { adId: ad.id, countryId, value: 40, shippedByAmazon: true };
 
       await service.updatePrices(ad.id, [price]);
-      await vi.waitFor(() => expect(pricing.send).toHaveBeenCalledTimes(1));
+      await vi.waitFor(() => expect(priceDrop.send).toHaveBeenCalledTimes(1));
       await new Promise((resolve) => setTimeout(resolve, 20));
       await service.updatePrices(ad.id, [price]);
       await new Promise((resolve) => setTimeout(resolve, 200));
@@ -87,7 +87,7 @@ describe("AmazonAdScrapeResultService (MySQL)", () => {
       const prices = await prisma.amazonAdPrice.findMany({ where: { adId: ad.id }, orderBy: { createdAt: "asc" } });
       expect(prices.map((p) => p.value.toNumber())).toEqual([100, 40]);
       expect(prices[1].lastSeenAt!.getTime()).toBeGreaterThan(prices[1].createdAt.getTime());
-      expect(pricing.send).toHaveBeenCalledTimes(1);
+      expect(priceDrop.send).toHaveBeenCalledTimes(1);
     });
 
     it("stores the valid prices and counts ad_scraped when one price of the batch is invalid", async () => {
@@ -113,7 +113,7 @@ describe("AmazonAdScrapeResultService (MySQL)", () => {
     });
 
     it("reports a country outlier when the cheapest market is under 10 % of the next one", async () => {
-      const { service, conversion, pricing } = buildResultService();
+      const { service, countryOutlier, priceDrop } = buildResultService();
       const ad = await seedAd();
       const pl = await seedMarket({ countryCode: "pl", currencyCode: "PLN" });
       const de = await seedMarket({ countryCode: "de", currencyCode: "EUR", rateToPln: 4.3 });
@@ -128,8 +128,8 @@ describe("AmazonAdScrapeResultService (MySQL)", () => {
       ]);
 
       // 40 PLN (se) vs the median 1290 PLN (de): channel 3 (90 %) and channel 4 (0-50 PLN).
-      await vi.waitFor(() => expect(conversion.send).toHaveBeenCalledTimes(2));
-      expect(conversion.send.mock.calls.map((c) => c[2]).sort()).toEqual([3, 4]);
+      await vi.waitFor(() => expect(countryOutlier.send).toHaveBeenCalledTimes(2));
+      expect(countryOutlier.send.mock.calls.map((c) => c[2]).sort()).toEqual([3, 4]);
       const events = await prisma.businessLog.findMany({
         where: { type: "country_outlier_sent" },
       });
@@ -144,7 +144,7 @@ describe("AmazonAdScrapeResultService (MySQL)", () => {
           { country: "gb", value: "2000" },
         ],
       });
-      const [, sentPrices] = conversion.send.mock.calls[0] as [
+      const [, sentPrices] = countryOutlier.send.mock.calls[0] as [
         AmazonAdSelectDto,
         ListingPrice[]
       ];
@@ -154,11 +154,11 @@ describe("AmazonAdScrapeResultService (MySQL)", () => {
         ["de", 1290],
         ["gb", 2000],
       ]);
-      expect(pricing.send).not.toHaveBeenCalled();
+      expect(priceDrop.send).not.toHaveBeenCalled();
     });
 
     it("reports an outlier once while only the other countries change", async () => {
-      const { service, conversion } = buildResultService();
+      const { service, countryOutlier } = buildResultService();
       const ad = await seedAd();
       const pl = await seedMarket({ countryCode: "pl", currencyCode: "PLN" });
       const de = await seedMarket({ countryCode: "de", currencyCode: "EUR", rateToPln: 4.3 });
@@ -178,13 +178,13 @@ describe("AmazonAdScrapeResultService (MySQL)", () => {
       await new Promise((resolve) => setTimeout(resolve, 300));
 
       // 20 PLN vs the median 120 PLN: channels 2 and 4, sent once each.
-      expect(conversion.send.mock.calls.map((c) => c[2]).sort()).toEqual([2, 4]);
+      expect(countryOutlier.send.mock.calls.map((c) => c[2]).sort()).toEqual([2, 4]);
       expect((await reported())[0]).toMatchObject({ adId: ad.id, countryId: pl.country.id });
       expect((await reported())[0].value.toNumber()).toBe(20);
     });
 
     it("ignores recent prices of countries missing from the scrape", async () => {
-      const { service, conversion } = buildResultService();
+      const { service, countryOutlier } = buildResultService();
       const ad = await seedAd();
       const pl = await seedMarket({ countryCode: "pl", currencyCode: "PLN" });
       const de = await seedMarket({ countryCode: "de", currencyCode: "EUR", rateToPln: 4.3 });
@@ -204,13 +204,13 @@ describe("AmazonAdScrapeResultService (MySQL)", () => {
         { adId: ad.id, countryId: ch.country.id, value: 300, shippedByAmazon: true },
       ]);
 
-      await vi.waitFor(() => expect(conversion.send).toHaveBeenCalledTimes(2));
-      const [, sentPrices] = conversion.send.mock.calls[0] as [AmazonAdSelectDto, ListingPrice[]];
+      await vi.waitFor(() => expect(countryOutlier.send).toHaveBeenCalledTimes(2));
+      const [, sentPrices] = countryOutlier.send.mock.calls[0] as [AmazonAdSelectDto, ListingPrice[]];
       expect(sentPrices.map((p) => p.country.code)).toEqual(["se", "pl", "ch"]);
     });
 
-    it("reports a price drop in the market currency while the conversion check runs", async () => {
-      const { service, pricing } = buildResultService();
+    it("reports a price drop in the market currency while the country outlier check runs", async () => {
+      const { service, priceDrop } = buildResultService();
       const ad = await seedAd();
       const pl = await seedMarket({ countryCode: "pl", currencyCode: "PLN" });
       const de = await seedMarket({ countryCode: "de", currencyCode: "EUR", rateToPln: 4.3 });
@@ -223,8 +223,8 @@ describe("AmazonAdScrapeResultService (MySQL)", () => {
         { adId: ad.id, countryId: se.country.id, value: 1000, shippedByAmazon: true },
       ]);
 
-      await vi.waitFor(() => expect(pricing.send).toHaveBeenCalledTimes(1));
-      const [, sentGroups] = pricing.send.mock.calls[0] as [
+      await vi.waitFor(() => expect(priceDrop.send).toHaveBeenCalledTimes(1));
+      const [, sentGroups] = priceDrop.send.mock.calls[0] as [
         AmazonAdSelectDto,
         ListingPrice[][]
       ];
@@ -312,7 +312,7 @@ describe("AmazonAdScrapeResultService (MySQL)", () => {
     });
 
     it("runs the anomaly check per ad", async () => {
-      const { service, pricing } = buildResultService();
+      const { service, priceDrop } = buildResultService();
       const dropped = await seedAd();
       const steady = await seedAd();
       const { countryId } = await seedAmazonCountry();
@@ -328,8 +328,8 @@ describe("AmazonAdScrapeResultService (MySQL)", () => {
         deleted: [],
       });
 
-      await vi.waitFor(() => expect(pricing.send).toHaveBeenCalledTimes(1));
-      expect((pricing.send.mock.calls[0][0] as AmazonAdSelectDto).asin).toBe(dropped.asin);
+      await vi.waitFor(() => expect(priceDrop.send).toHaveBeenCalledTimes(1));
+      expect((priceDrop.send.mock.calls[0][0] as AmazonAdSelectDto).asin).toBe(dropped.asin);
     });
   });
 });

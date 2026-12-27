@@ -59,9 +59,14 @@ describe("AmazonAdCategoryRepository", () => {
     const { repository, delegate } = setup();
     delegate.upsert.mockResolvedValue({ id: 4 });
 
-    expect(await repository.upsertByName("Books")).toEqual({ id: 4 });
-    expect(delegate.upsert).toHaveBeenCalledWith(
-      expect.objectContaining({ where: { name: "Books" }, update: {} })
-    );
+    const data = { name: "Books", createdAt: new Date(1), updatedAt: new Date(1) };
+
+    expect(await repository.upsertByName(data)).toEqual({ id: 4 });
+    expect(delegate.upsert).toHaveBeenCalledWith({
+      where: { name: "Books" },
+      create: data,
+      update: {},
+      select: { id: true },
+    });
   });
 });

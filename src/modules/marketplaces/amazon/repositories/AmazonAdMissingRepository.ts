@@ -5,12 +5,10 @@ import { Prisma } from "@prisma/client";
 export class AmazonAdMissingRepository {
   private batchDeleter;
   private delegate;
-  private prisma;
 
   constructor(prisma = PrismaClient.getInstance(), batchDeleter = new BatchDeleter(prisma)) {
     this.batchDeleter = batchDeleter;
     this.delegate = prisma.amazonAdMissing;
-    this.prisma = prisma;
   }
 
   getByAdIds(adIds: number[]) {

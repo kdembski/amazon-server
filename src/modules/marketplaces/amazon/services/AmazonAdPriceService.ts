@@ -8,6 +8,13 @@ import { CreatableService } from "@/shared/crud/services/CreatableService";
 import { isDatabaseUnavailable } from "@/shared/http/helpers/is-database-unavailable";
 import { SystemLogService } from "@/shared/logging/services/SystemLogService";
 
+const VALUE_DECIMALS = 2;
+
+interface FailedPrice {
+  price: AmazonAdPriceCreateDto;
+  error: unknown;
+}
+
 export class AmazonAdPriceService {
   private repository;
   private createMapper;
@@ -30,16 +37,8 @@ export class AmazonAdPriceService {
     return this.repository.getComparisonByAd(adId);
   }
 
-  // One INSERT for all prices; fails as a whole when any row is invalid
-  createMany(dtos: AmazonAdPriceCreateDto[]) {
-    return this.repository.createMany(
-      dtos.map((dto) => this.createMapper.toCreateManyInput(dto))
-    );
-  }
-
-  // A price equal to the newest stored one of its ad and country only marks that one as seen again; the others go
-  // in one INSERT, and after a row error the valid ones are stored one by one. A database that cannot be reached
-  // rejects, so the scraper sends the batch again.
+  // A price equal to the newest stored one of its ad and country only marks that one as seen again, the others are
+  // inserted. A database that cannot be reached rejects, so the scraper sends the batch again.
   async store(prices: AmazonAdPriceCreateDto[]) {
     if (!prices.length) return;
 
@@ -51,14 +50,7 @@ export class AmazonAdPriceService {
       const keys = seen.map((price) => latestByKey.get(this.getKey(price))!);
       await this.repository.touch(keys, this.createMapper.getTimestamp());
     }
-    if (!changed.length) return;
-
-    try {
-      await this.createMany(changed);
-    } catch (error) {
-      if (isDatabaseUnavailable(error)) throw error;
-      await this.createOneByOne(changed, error);
-    }
+    if (changed.length) await this.insert(changed);
   }
 
   deleteOlderThan(date: Date) {
@@ -74,13 +66,30 @@ export class AmazonAdPriceService {
     return (
       !!latest &&
       Boolean(latest.shippedByAmazon) === (price.shippedByAmazon === true) &&
-      new Prisma.Decimal(price.value).toDecimalPlaces(2).equals(latest.value)
+      new Prisma.Decimal(price.value).toDecimalPlaces(VALUE_DECIMALS).equals(latest.value)
+    );
+  }
+
+  // After a row error the valid prices are stored one by one
+  private async insert(prices: AmazonAdPriceCreateDto[]) {
+    try {
+      await this.createMany(prices);
+    } catch (error) {
+      if (isDatabaseUnavailable(error)) throw error;
+      await this.createOneByOne(prices, error);
+    }
+  }
+
+  // One INSERT for all prices; fails as a whole when any row is invalid
+  private createMany(dtos: AmazonAdPriceCreateDto[]) {
+    return this.repository.createMany(
+      dtos.map((dto) => this.createMapper.toCreateManyInput(dto))
     );
   }
 
   // Stores the valid prices of an INSERT that failed as a whole, one ad after another
   private async createOneByOne(prices: AmazonAdPriceCreateDto[], batchError: unknown) {
-    const failed: { price: AmazonAdPriceCreateDto; error: unknown }[] = [];
+    const failed: FailedPrice[] = [];
     for (const adPrices of Object.values(_.groupBy(prices, "adId"))) {
       const results = await Promise.allSettled(adPrices.map((price) => this.creatable.create(price)));
       results.forEach((result, index) => {
@@ -90,6 +99,10 @@ export class AmazonAdPriceService {
       });
     }
 
+    this.logBatchFailure(prices, failed, batchError);
+  }
+
+  private logBatchFailure(prices: AmazonAdPriceCreateDto[], failed: FailedPrice[], batchError: unknown) {
     const message = `Batch insert of ${prices.length} prices failed, ${failed.length} of them were not stored one by one`;
     const context = {
       error: batchError,

@@ -3,7 +3,7 @@ import { ListingPrice } from "@/modules/anomalies/shared/types/listing-price.typ
 
 export class AmazonAdListingPriceMapper {
   // Prices of countries outside scrapedCountryIds are only compared with, never reported.
-  map(asin: string, countryPrices: AmazonAdPriceSelectDto[][], scrapedCountryIds: number[]) {
+  toListingPrices(asin: string, countryPrices: AmazonAdPriceSelectDto[][], scrapedCountryIds: number[]) {
     return countryPrices.map((prices) => {
       return prices.map((price) => this.toListingPrice(price, asin, scrapedCountryIds.includes(price.countryId)));
     });
