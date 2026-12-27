@@ -1,5 +1,5 @@
 import { PriceDropReporterI } from "@/modules/anomalies/interfaces/PriceDropReporterI";
-import { ListingPrice } from "@/modules/anomalies/types/listing-price";
+import { ListingPrice } from "@/modules/anomalies/types/listing-price.types";
 import { AmazonAdSelectDto } from "@/modules/marketplaces/amazon/dtos/AmazonAdDtos";
 import { AmazonPriceDropDiscordService } from "@/modules/marketplaces/amazon/services/AmazonPriceDropDiscordService";
 import { AmazonDealCheckService } from "@/modules/marketplaces/amazon/services/AmazonDealCheckService";
@@ -22,6 +22,11 @@ export class AmazonPriceDropReporter
     this.dealCheckService = dealCheckService;
   }
 
+  async report(ad: AmazonAdSelectDto, countryPrices: ListingPrice[][], channelId: number) {
+    await this.log(ad, countryPrices, channelId);
+    await this.discordService.send(ad, countryPrices, channelId);
+  }
+
   // The newest price of each matched country, in its own currency.
   async checkDeal(ad: AmazonAdSelectDto, countryPrices: ListingPrice[][], channelId: number) {
     const dealPrices = countryPrices.map(([newest]) => ({
@@ -31,11 +36,6 @@ export class AmazonPriceDropReporter
     const countries = this.discordService.getCountries(countryPrices);
     await this.log(ad, countryPrices, channelId);
     this.dealCheckService.check(ad, dealPrices, countries, channelId);
-  }
-
-  async report(ad: AmazonAdSelectDto, countryPrices: ListingPrice[][], channelId: number) {
-    await this.log(ad, countryPrices, channelId);
-    await this.discordService.send(ad, countryPrices, channelId);
   }
 
   private async log(ad: AmazonAdSelectDto, countryPrices: ListingPrice[][], channelId: number) {

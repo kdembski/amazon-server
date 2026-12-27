@@ -1,5 +1,5 @@
 import { AmazonAdCategoryUpdateDto } from "@/modules/marketplaces/amazon/dtos/AmazonAdCategoryDtos";
-import { ToUpdateInputMapperI } from "@/shared/crud/interfaces/CRUDMapper";
+import { ToUpdateInputMapperI } from "@/shared/crud/interfaces/ToUpdateInputMapperI";
 import { Prisma } from "@prisma/client";
 
 export class AmazonAdCategoryUpdateMapper
@@ -12,7 +12,7 @@ export class AmazonAdCategoryUpdateMapper
   toUpdateInput(dto: AmazonAdCategoryUpdateDto) {
     return {
       name: dto.name,
-      updatedAt: new Date(Date.now()),
+      updatedAt: new Date(),
     };
   }
 }

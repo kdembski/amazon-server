@@ -1,7 +1,7 @@
 import {
   ParsedExclusionRule,
   SearchPhrase,
-} from "@/modules/exclusion-rules/types/parsed-exclusion-rule";
+} from "@/modules/exclusion-rules/types/parsed-exclusion-rule.types";
 
 const WILDCARD = "*";
 

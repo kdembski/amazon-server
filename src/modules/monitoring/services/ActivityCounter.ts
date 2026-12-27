@@ -1,4 +1,4 @@
-import { ActivityCount } from "@/modules/monitoring/types/activity-count";
+import { ActivityCount } from "@/modules/monitoring/types/activity-count.types";
 
 export class ActivityCounter {
   private static instance: ActivityCounter;

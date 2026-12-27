@@ -1,7 +1,7 @@
 import _ from "lodash";
 import { LogLevelCounts, LogStatsDto } from "@/modules/monitoring/dtos/StatsDtos";
 import { previousRange, toHourIso } from "@/modules/monitoring/helpers/hours";
-import { TimeRange } from "@/modules/monitoring/types/time-range";
+import { TimeRange } from "@/modules/monitoring/types/time-range.types";
 import { SystemLogRepository } from "@/shared/logging/repositories/SystemLogRepository";
 
 const LEVELS = ["error", "warn"] as const;

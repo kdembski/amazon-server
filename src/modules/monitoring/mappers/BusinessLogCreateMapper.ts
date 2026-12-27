@@ -1,5 +1,5 @@
 import { BusinessLogCreateDto } from "@/modules/monitoring/dtos/BusinessLogDtos";
-import { ToCreateInputMapperI } from "@/shared/crud/interfaces/CRUDMapper";
+import { ToCreateInputMapperI } from "@/shared/crud/interfaces/ToCreateInputMapperI";
 import { Prisma } from "@prisma/client";
 
 export class BusinessLogCreateMapper
@@ -11,7 +11,7 @@ export class BusinessLogCreateMapper
       type: dto.type,
       marketplace: dto.marketplace,
       data: dto.data,
-      createdAt: new Date(Date.now()),
+      createdAt: new Date(),
     };
   }
 }

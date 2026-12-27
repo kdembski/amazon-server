@@ -1,6 +1,6 @@
 import { Response } from "express";
 import { SystemLogService } from "@/shared/logging/services/SystemLogService";
-import { isDatabaseUnavailable } from "@/shared/http/isDatabaseUnavailable";
+import { isDatabaseUnavailable } from "@/shared/http/helpers/is-database-unavailable";
 
 export class ResponseErrorService {
   private response: Response;

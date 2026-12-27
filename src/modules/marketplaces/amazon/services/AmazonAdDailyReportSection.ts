@@ -1,4 +1,4 @@
-import { DiscordFormatter } from "@/shared/discord/DiscordFormatter";
+import { DiscordFormatter } from "@/shared/utils/DiscordFormatter";
 import { NumberFormatter } from "@/shared/utils/NumberFormatter";
 import { AmazonAdService } from "@/modules/marketplaces/amazon/services/AmazonAdService";
 import { DailyReportSectionI } from "@/modules/monitoring/interfaces/DailyReportSectionI";

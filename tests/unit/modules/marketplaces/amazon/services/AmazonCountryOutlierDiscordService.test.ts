@@ -38,7 +38,7 @@ describe("AmazonCountryOutlierDiscordService", () => {
     const ad = buildAd({ asin: "B0X" });
     const prices = [buildListingPrice({ value: 10 }), buildListingPrice({ value: 50 })];
 
-    await service.send(3, ad, prices, -20);
+    await service.send(ad, prices, 3, -20);
 
     const message = new AmazonAdMessageBuilder().build(ad, { countries: service.getCountries(prices, -20) });
     expect(discord.send).toHaveBeenCalledWith(3, message, { asin: "B0X" });

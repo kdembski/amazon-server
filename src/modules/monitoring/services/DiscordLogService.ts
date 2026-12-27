@@ -1,8 +1,10 @@
 import { DiscordChannelService } from "@/modules/settings/services/DiscordChannelService";
 import { SettingService } from "@/modules/settings/services/SettingService";
-import { APIEmbedField, MessagePayload, WebhookMessageCreateOptions } from "discord.js";
+import { APIEmbedField } from "discord.js";
+import { DiscordMessage } from "@/shared/discord/types/discord-message.types";
 import { SystemService } from "@/shared/system/SystemService";
-import { HourlyReportCounts } from "@/modules/monitoring/types/hourly-report-counts";
+import { HourlyReportCounts } from "@/modules/monitoring/types/hourly-report-counts.types";
+import { ScrapedCounts } from "@/modules/monitoring/types/scraped-counts.types";
 import { StatusReportFormatter } from "@/modules/monitoring/services/StatusReportFormatter";
 
 export class DiscordLogService {
@@ -23,7 +25,7 @@ export class DiscordLogService {
     this.formatter = formatter;
   }
 
-  async send(options: string | MessagePayload | WebhookMessageCreateOptions) {
+  async send(options: DiscordMessage) {
     const channelId = await this.settingService.get("reports.channelId");
     await this.service.send(channelId, options);
   }
@@ -35,11 +37,9 @@ export class DiscordLogService {
     return this.send({ embeds: [this.formatter.getHourlyEmbed(counts, { cpu, ram })] });
   }
 
-  async sendDaily(sectionFields: APIEmbedField[], scraped: number, comparable?: number, minPrices?: number) {
+  async sendDaily(sectionFields: APIEmbedField[], counts: ScrapedCounts) {
     const disk = await this.systemService.getDiskSpace();
 
-    return this.send({
-      embeds: [this.formatter.getDailyEmbed(sectionFields, scraped, comparable, minPrices, disk)],
-    });
+    return this.send({ embeds: [this.formatter.getDailyEmbed(sectionFields, counts, disk)] });
   }
 }

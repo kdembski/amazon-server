@@ -3,7 +3,7 @@ import { floorHour } from "@/modules/monitoring/helpers/hours";
 import { BusinessLogCreateMapper } from "@/modules/monitoring/mappers/BusinessLogCreateMapper";
 import { BusinessLogRepository } from "@/modules/monitoring/repositories/BusinessLogRepository";
 import { ActivityCounter } from "@/modules/monitoring/services/ActivityCounter";
-import { ActivityCount } from "@/modules/monitoring/types/activity-count";
+import { ActivityCount } from "@/modules/monitoring/types/activity-count.types";
 import { BusinessLogType, Marketplace } from "@prisma/client";
 
 // Counts high-volume events in memory; flush stores one BusinessLog per type and marketplace with data.count

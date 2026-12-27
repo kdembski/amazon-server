@@ -5,8 +5,8 @@ import { AmazonAdCategorySelectDto } from "@/modules/marketplaces/amazon/dtos/Am
 import { CurrencySelectDto } from "@/modules/currency/dtos/CurrencyDtos";
 import { CurrencyExchangeRateSelectDto } from "@/modules/currency/dtos/CurrencyExchangeRateDtos";
 import { AmazonExclusionRuleSelectDto } from "@/modules/marketplaces/amazon/dtos/AmazonExclusionRuleDtos";
-import { ListingPrice } from "@/modules/anomalies/types/listing-price";
-import { Settings } from "@/modules/settings/types/settings";
+import { ListingPrice } from "@/modules/anomalies/types/listing-price.types";
+import { Settings } from "@/modules/settings/types/settings.types";
 
 export const FIXED_DATE = new Date("2026-01-01T12:00:00.000Z");
 

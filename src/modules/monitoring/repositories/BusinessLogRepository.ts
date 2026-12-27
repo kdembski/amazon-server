@@ -73,8 +73,4 @@ export class BusinessLogRepository {
     const { count } = await this.delegate.createMany({ data });
     return count;
   }
-
-  delete(id: number) {
-    return this.delegate.delete({ where: { id } });
-  }
 }

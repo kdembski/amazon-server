@@ -1,5 +1,5 @@
-import { DeletableRepositoryI } from "@/shared/crud/interfaces/CRUDRepository";
-import { DeletableServiceI } from "@/shared/crud/interfaces/CRUDService";
+import { DeletableRepositoryI } from "@/shared/crud/interfaces/DeletableRepositoryI";
+import { DeletableServiceI } from "@/shared/crud/interfaces/DeletableServiceI";
 
 export class DeletableService<Model> implements DeletableServiceI<Model> {
   private repository;

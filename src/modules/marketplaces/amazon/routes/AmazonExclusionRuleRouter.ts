@@ -10,7 +10,7 @@ export class AmazonExclusionRuleRouter implements SubRouterI {
   private creatable;
   private updatable;
   private deletable;
-  private _router;
+  readonly router;
   readonly path = "/amazon/exclusion-rules";
 
   constructor(
@@ -24,22 +24,16 @@ export class AmazonExclusionRuleRouter implements SubRouterI {
     this.creatable = creatable;
     this.updatable = updatable;
     this.deletable = deletable;
-    this._router = router;
+    this.router = router;
   }
 
   build() {
     this.router.get("/", (req, res) => this.controller.getAll(res));
-    this.router.post("/batch", (req, res) =>
-      this.controller.applyBatch(req, res)
-    );
+    this.router.post("/batch", (req, res) => this.controller.applyBatch(req, res));
     this.router.use(this.creatable.build().router);
     this.router.use(this.updatable.build().router);
     this.router.use(this.deletable.build().router);
 
     return this;
-  }
-
-  get router() {
-    return this._router;
   }
 }

@@ -1,6 +1,6 @@
 import { AnomalyManagerI } from "@/modules/anomalies/interfaces/AnomalyManagerI";
 import { PriceDropReporterI } from "@/modules/anomalies/interfaces/PriceDropReporterI";
-import { ListingPrice } from "@/modules/anomalies/types/listing-price";
+import { ListingPrice } from "@/modules/anomalies/types/listing-price.types";
 import { PriceDropEvaluator } from "@/modules/anomalies/price-drop/PriceDropEvaluator";
 import { PriceDropRuleMatcher } from "@/modules/anomalies/price-drop/PriceDropRuleMatcher";
 

@@ -7,12 +7,6 @@ export interface AmazonAdCreateDto {
   image: string;
   categoryName: string;
 }
-export interface AmazonAdUpdateDto {
-  categoryId: number;
-  name: string;
-  image: string;
-  prices: AmazonAdPriceCreateDto[];
-}
 
 export interface AmazonAdBatchDto {
   prices: { id: number; prices: AmazonAdPriceCreateDto[]; missingRouteIds?: number[] }[];

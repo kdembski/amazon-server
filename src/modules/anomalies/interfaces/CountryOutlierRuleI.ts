@@ -1,4 +1,4 @@
-import { ListingPrice } from "@/modules/anomalies/types/listing-price";
+import { ListingPrice } from "@/modules/anomalies/types/listing-price.types";
 
 export interface CountryOutlierRuleI {
   readonly channelId: number;

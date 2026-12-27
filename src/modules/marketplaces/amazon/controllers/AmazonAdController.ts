@@ -3,7 +3,7 @@ import { CreatableController } from "@/shared/crud/controllers/CreatableControll
 import { DeletableController } from "@/shared/crud/controllers/DeletableController";
 import { SelectableController } from "@/shared/crud/controllers/SelectableController";
 import { IdempotencyCache } from "@/shared/http/IdempotencyCache";
-import { respond } from "@/shared/http/respond";
+import { respond } from "@/shared/http/helpers/respond";
 import { getBatchSize } from "@/shared/http/helpers/batch-size";
 import { AmazonAdService } from "@/modules/marketplaces/amazon/services/AmazonAdService";
 import { AmazonAdScrapingService } from "@/modules/marketplaces/amazon/services/AmazonAdScrapingService";

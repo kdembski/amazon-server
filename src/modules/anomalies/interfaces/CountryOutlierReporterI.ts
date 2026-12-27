@@ -1,5 +1,5 @@
 import { Decimal } from "@prisma/client/runtime/client";
-import { ListingPrice } from "@/modules/anomalies/types/listing-price";
+import { ListingPrice } from "@/modules/anomalies/types/listing-price.types";
 
 // The reported price is kept per listing and country, whichever channel got it.
 export interface CountryOutlierReporterI<T> {

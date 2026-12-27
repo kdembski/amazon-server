@@ -8,7 +8,7 @@ export class AmazonAdRouter implements SubRouterI {
   private controller;
   private selectable;
   private deletable;
-  private _router;
+  readonly router;
   readonly path = "/amazon/ads";
 
   constructor(
@@ -20,16 +20,14 @@ export class AmazonAdRouter implements SubRouterI {
     this.controller = controller;
     this.selectable = selectable;
     this.deletable = deletable;
-    this._router = router;
+    this.router = router;
   }
 
   build() {
     this.router.get("/", (req, res) => this.controller.getAll(res));
-    this.router.get(
-      "/scrap",
-      (req: Request<{}, {}, {}, { batchSize: string }>, res) =>
-        this.controller.getForScraping(req, res)
-    );
+    this.router.get("/scrap", (req: Request<{}, {}, {}, { batchSize: string }>, res) => {
+      this.controller.getForScraping(req, res);
+    });
     this.router.post("/batch", (req, res) => this.controller.applyBatch(req, res));
     this.router.put("/:id", (req, res) => this.controller.update(req, res));
     this.router.post("/", (req, res) => this.controller.create(req, res));
@@ -37,9 +35,5 @@ export class AmazonAdRouter implements SubRouterI {
     this.router.use(this.deletable.build().router);
 
     return this;
-  }
-
-  get router() {
-    return this._router;
   }
 }

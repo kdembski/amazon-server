@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { DiscordChannelService, maskToken } from "@/modules/settings/services/DiscordChannelService";
+import { DiscordChannelService } from "@/modules/settings/services/DiscordChannelService";
 import { DiscordChannelRepository } from "@/modules/settings/repositories/DiscordChannelRepository";
 import { SettingCache } from "@/modules/settings/services/SettingCache";
 import { DiscordService } from "@/shared/discord/DiscordService";
@@ -64,12 +64,6 @@ beforeEach(() => {
 afterEach(() => {
   vi.useRealTimers();
   resetSingleton(SettingCache);
-});
-
-describe("maskToken", () => {
-  it("keeps the last 4 characters", () => {
-    expect(maskToken("123/abcdef")).toBe("…cdef");
-  });
 });
 
 describe("DiscordChannelService", () => {

@@ -1,6 +1,6 @@
-import { ToCreateInputMapperI } from "@/shared/crud/interfaces/CRUDMapper";
-import { CreatableRepositoryI } from "@/shared/crud/interfaces/CRUDRepository";
-import { CreatableServiceI } from "@/shared/crud/interfaces/CRUDService";
+import { ToCreateInputMapperI } from "@/shared/crud/interfaces/ToCreateInputMapperI";
+import { CreatableRepositoryI } from "@/shared/crud/interfaces/CreatableRepositoryI";
+import { CreatableServiceI } from "@/shared/crud/interfaces/CreatableServiceI";
 
 export class CreatableService<CreateDto, CreateInput, Model>
   implements CreatableServiceI<CreateDto, Model>

@@ -1,7 +1,7 @@
 import { Response } from "express";
 import { CreatableController } from "@/shared/crud/controllers/CreatableController";
 import { DeletableController } from "@/shared/crud/controllers/DeletableController";
-import { respond } from "@/shared/http/respond";
+import { respond } from "@/shared/http/helpers/respond";
 import { UpdatableController } from "@/shared/crud/controllers/UpdatableController";
 import { CountryService } from "@/modules/currency/services/CountryService";
 

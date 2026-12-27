@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isDatabaseUnavailable } from "@/shared/http/isDatabaseUnavailable";
+import { isDatabaseUnavailable } from "@/shared/http/helpers/is-database-unavailable";
 
 describe("isDatabaseUnavailable", () => {
   it.each([

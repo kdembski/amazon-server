@@ -31,7 +31,7 @@ describe("ScraperMetricRepository (MySQL)", () => {
     ]);
   });
 
-  it("sumByScraper sums per scraper, metric and outcome inside [from, to) for the KPI metrics only", async () => {
+  it("getSumByScraper sums per scraper, metric and outcome inside [from, to) for the KPI metrics only", async () => {
     await seedScraperMetric({ metric: "requests", outcome: "ok", value: 3, periodStart: minute(0) });
     await seedScraperMetric({ metric: "requests", outcome: "ok", value: 4, periodStart: minute(1) });
     await seedScraperMetric({ metric: "requests", outcome: "ok", value: 100, periodStart: minute(60) });
@@ -39,7 +39,7 @@ describe("ScraperMetricRepository (MySQL)", () => {
     await seedScraperMetric({ metric: "bytes_in", outcome: null, value: 7, periodStart: minute(2) });
     await seedScraperMetric({ metric: "pending", outcome: null, value: 50, periodStart: minute(3) });
 
-    const result = await repository.sumByScraper(minute(0), minute(60));
+    const result = await repository.getSumByScraper(minute(0), minute(60));
 
     expect(result).toHaveLength(3);
     expect(result).toEqual(
@@ -126,8 +126,8 @@ describe("ScraperMetricRepository (MySQL)", () => {
     expect(await repository.getOldestPeriodStart()).toEqual(minute(0));
     const sort = <T>(rows: T[]) => _.sortBy(rows, (row) => JSON.stringify(row));
     for (const read of <((hourly: boolean) => Promise<object[]>)[]>[
-      (hourly: boolean) => repository.sumByScraper(minute(0), minute(60), hourly),
-      (hourly: boolean) => repository.sumByScraperAnd("country", minute(0), minute(60), hourly),
+      (hourly: boolean) => repository.getSumByScraper(minute(0), minute(60), hourly),
+      (hourly: boolean) => repository.getSumByScraperAnd("country", minute(0), minute(60), hourly),
       (hourly: boolean) => repository.getSumByScraperAndHour(minute(0), minute(60), hourly),
       (hourly: boolean) => repository.getSumByHourAnd("country", minute(0), minute(60), hourly),
     ]) {

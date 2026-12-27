@@ -1,7 +1,7 @@
 import _ from "lodash";
 import { ScraperMetrics } from "@/modules/monitoring/dtos/ScraperMetricDtos";
-import { ScraperMetricValue } from "@/modules/monitoring/types/scraper-metric-sums";
-import { TimeRange } from "@/modules/monitoring/types/time-range";
+import { ScraperMetricValue } from "@/modules/monitoring/types/scraper-metric-sums.types";
+import { TimeRange } from "@/modules/monitoring/types/time-range.types";
 
 // The scraper labels traffic with its route: proxy, direct4 or direct6
 const DIRECT_ROUTES = ["direct4", "direct6"];

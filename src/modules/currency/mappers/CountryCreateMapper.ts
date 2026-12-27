@@ -1,5 +1,5 @@
 import { CountryCreateDto } from "@/modules/currency/dtos/CountryDtos";
-import { ToCreateInputMapperI } from "@/shared/crud/interfaces/CRUDMapper";
+import { ToCreateInputMapperI } from "@/shared/crud/interfaces/ToCreateInputMapperI";
 import { Prisma } from "@prisma/client";
 
 export class CountryCreateMapper
@@ -10,8 +10,8 @@ export class CountryCreateMapper
       name: dto.name,
       code: dto.code,
       currency: { connect: { id: dto.currencyId } },
-      createdAt: new Date(Date.now()),
-      updatedAt: new Date(Date.now()),
+      createdAt: new Date(),
+      updatedAt: new Date(),
     };
   }
 }

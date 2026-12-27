@@ -1,10 +1,11 @@
 import { HttpError } from "@/shared/http/HttpError";
+import { isRecord } from "@/shared/helpers/is-record";
 import {
   CountryOutlierRuleSetting,
   PriceDropRuleSetting,
   SettingKey,
   Settings,
-} from "@/modules/settings/types/settings";
+} from "@/modules/settings/types/settings.types";
 
 export const SETTING_KEYS: SettingKey[] = [
   "countryOutlier.minPrices",
@@ -73,14 +74,13 @@ export class SettingValidator {
   }
 
   private getRuleFields(path: string, rule: unknown, allowed: string[]) {
-    if (typeof rule !== "object" || rule === null || Array.isArray(rule)) {
+    if (!isRecord(rule)) {
       throw new HttpError(400, `${path} must be an object`);
     }
 
-    const fields = rule as Record<string, unknown>;
-    const unknown = Object.keys(fields).find((field) => !allowed.includes(field));
+    const unknown = Object.keys(rule).find((field) => !allowed.includes(field));
     if (unknown) throw new HttpError(400, `${path} has an unknown field "${unknown}"`);
-    return fields;
+    return rule;
   }
 
   private validatePriceDropRule(path: string, rule: unknown, channelIds: number[]): PriceDropRuleSetting {

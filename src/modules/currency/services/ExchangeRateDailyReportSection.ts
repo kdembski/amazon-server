@@ -1,4 +1,4 @@
-import { DiscordFormatter } from "@/shared/discord/DiscordFormatter";
+import { DiscordFormatter } from "@/shared/utils/DiscordFormatter";
 import { CurrencyExchangeRateService } from "@/modules/currency/services/CurrencyExchangeRateService";
 import { DailyReportSectionI } from "@/modules/monitoring/interfaces/DailyReportSectionI";
 
@@ -16,10 +16,7 @@ export class ExchangeRateDailyReportSection implements DailyReportSectionI {
       name: "Exchange rates",
       value: rates
         .filter((rate) => rate.source.code !== "PLN")
-        .map(
-          (rate) =>
-            `${rate.source.code} -> ${rate.target.code}: **${rate.value.toFixed(2)}**`
-        )
+        .map(({ source, target, value }) => `${source.code} -> ${target.code}: **${value.toFixed(2)}**`)
         .join(DiscordFormatter.spacing(4)),
     };
   }

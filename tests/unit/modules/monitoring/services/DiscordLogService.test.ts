@@ -1,4 +1,4 @@
-import { DiscordFormatter } from "@/shared/discord/DiscordFormatter";
+import { DiscordFormatter } from "@/shared/utils/DiscordFormatter";
 import { describe, expect, it, vi } from "vitest";
 import { DiscordLogService } from "@/modules/monitoring/services/DiscordLogService";
 import { SystemService } from "@/shared/system/SystemService";
@@ -71,7 +71,7 @@ describe("DiscordLogService without settings", () => {
     await service.sendHourly(
       { scraped: 5, channels: [{ name: "50%", count: 1 }], priceDropChannels: [] }
     );
-    await service.sendDaily([], 9);
+    await service.sendDaily([], { scraped: 9 });
 
     const daily = lastEmbed();
     expect(daily.description).toBe("Scraped: **9**");
@@ -89,7 +89,7 @@ describe("DiscordLogService without settings", () => {
   it("shows 0 for a missing comparable count", async () => {
     const { service, lastEmbed } = setup();
 
-    await service.sendDaily([], 9, undefined, 3);
+    await service.sendDaily([], { scraped: 9, minPrices: 3 });
 
     expect(lastEmbed().description).toBe(["Scraped: **9**", "3+ prices: **0**"].join(SP4));
   });
@@ -104,7 +104,7 @@ describe("DiscordLogService.sendDaily", () => {
   it("renders section fields in order followed by disk usage", async () => {
     const { service, lastEmbed } = setup();
 
-    await service.sendDaily(sectionFields, 890, 12, 3);
+    await service.sendDaily(sectionFields, { scraped: 890, comparable: 12, minPrices: 3 });
 
     expect(lastEmbed()).toEqual({
       title: "Daily status",
@@ -120,7 +120,7 @@ describe("DiscordLogService.sendDaily", () => {
     const { service, getDiskSpace, lastEmbed } = setup();
     getDiskSpace.mockResolvedValue(undefined);
 
-    await service.sendDaily(sectionFields, 0, 0, 3);
+    await service.sendDaily(sectionFields, { scraped: 0, comparable: 0, minPrices: 3 });
 
     expect(lastEmbed().fields).toEqual(sectionFields);
   });

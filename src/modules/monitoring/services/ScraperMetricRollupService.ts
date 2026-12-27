@@ -1,13 +1,9 @@
 import { floorHour, HOUR_MS } from "@/modules/monitoring/helpers/hours";
-import { TimeRange } from "@/modules/monitoring/types/time-range";
+import { RangePart, TimeRange } from "@/modules/monitoring/types/time-range.types";
 import { ScraperMetricRepository } from "@/modules/monitoring/repositories/ScraperMetricRepository";
 
 // shortcut: metrics of an hour that arrive later than this are missing from its hourly sums; re-roll the hour if scrapers start sending late
 const ROLLUP_DELAY_MS = 5 * 60_000;
-
-export interface RangePart extends TimeRange {
-  hourly: boolean;
-}
 
 export class ScraperMetricRollupService {
   private repository;
@@ -38,7 +34,7 @@ export class ScraperMetricRollupService {
   }
 
   // The parts do not overlap, so concatenated sums add up like one query over the range
-  async sumParts<T>(range: TimeRange, rolledUpUntil: Date | null, read: (part: RangePart) => Promise<T[]>) {
+  async getPartSums<T>(range: TimeRange, rolledUpUntil: Date | null, read: (part: RangePart) => Promise<T[]>) {
     const parts = await Promise.all(this.getParts(range, rolledUpUntil).map(read));
     return parts.flat();
   }

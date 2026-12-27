@@ -9,7 +9,7 @@ import {
   DealCheckAnswer,
   DealCheckPrice,
   DealCheckWaiter,
-} from "@/modules/marketplaces/amazon/types/deal-check";
+} from "@/modules/marketplaces/amazon/types/deal-check.types";
 import { BusinessLogService } from "@/modules/monitoring/services/BusinessLogService";
 import { DiscordChannelService } from "@/modules/settings/services/DiscordChannelService";
 import { SettingService } from "@/modules/settings/services/SettingService";

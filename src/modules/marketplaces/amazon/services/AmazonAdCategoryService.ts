@@ -12,26 +12,20 @@ const scrapingMutex = new Mutex();
 
 export class AmazonAdCategoryService {
   private repository;
+  private mutex;
   deletable;
   creatable;
   updatable;
-  private scrapingMutex;
 
   constructor(
     repository = new AmazonAdCategoryRepository(),
     deletable = new DeletableService(repository),
-    creatable = new CreatableService(
-      repository,
-      new AmazonAdCategoryCreateMapper()
-    ),
-    updatable = new UpdatableService(
-      repository,
-      new AmazonAdCategoryUpdateMapper()
-    ),
+    creatable = new CreatableService(repository, new AmazonAdCategoryCreateMapper()),
+    updatable = new UpdatableService(repository, new AmazonAdCategoryUpdateMapper()),
     mutex = scrapingMutex
   ) {
-    this.scrapingMutex = mutex;
     this.repository = repository;
+    this.mutex = mutex;
     this.deletable = deletable;
     this.creatable = creatable;
     this.updatable = updatable;
@@ -42,7 +36,7 @@ export class AmazonAdCategoryService {
   }
 
   getForScraping(): Promise<AmazonAdCategorySelectDto> {
-    return this.scrapingMutex.run(async () => {
+    return this.mutex.run(async () => {
       const category = await this.repository.getForScraping();
       await this.repository.update(category.id, { scrapedAt: new Date() });
       return category;

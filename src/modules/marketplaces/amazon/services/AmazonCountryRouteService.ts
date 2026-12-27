@@ -7,20 +7,20 @@ import { UpdatableService } from "@/shared/crud/services/UpdatableService";
 
 export class AmazonCountryRouteService {
   private repository;
+  deletable;
   creatable;
   updatable;
-  deletable;
 
   constructor(
     repository = new AmazonCountryRouteRepository(),
+    deletable = new DeletableService(repository),
     creatable = new CreatableService(repository, new AmazonCountryRouteCreateMapper()),
-    updatable = new UpdatableService(repository, new AmazonCountryRouteUpdateMapper()),
-    deletable = new DeletableService(repository)
+    updatable = new UpdatableService(repository, new AmazonCountryRouteUpdateMapper())
   ) {
     this.repository = repository;
+    this.deletable = deletable;
     this.creatable = creatable;
     this.updatable = updatable;
-    this.deletable = deletable;
   }
 
   getAll() {

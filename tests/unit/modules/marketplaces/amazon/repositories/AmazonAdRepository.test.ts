@@ -93,19 +93,14 @@ describe("AmazonAdRepository", () => {
     });
   });
 
-  it("create, update and delete delegate to prisma", async () => {
+  it("create and delete delegate to prisma", async () => {
     const { repository, delegate } = setup();
     const data = { asin: "A" } as Prisma.AmazonAdCreateInput;
 
     await repository.create(data);
-    await repository.update(3, { name: "x" });
     await repository.delete(4);
 
     expect(delegate.create).toHaveBeenCalledWith({ data });
-    expect(delegate.update).toHaveBeenCalledWith({
-      where: { id: 3 },
-      data: { name: "x" },
-    });
     expect(delegate.delete).toHaveBeenCalledWith({ where: { id: 4 } });
   });
 

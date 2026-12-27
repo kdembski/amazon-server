@@ -3,7 +3,7 @@ import { ScraperStatusService } from "@/modules/monitoring/services/ScraperStatu
 import { ScraperMetricValidator } from "@/modules/monitoring/services/ScraperMetricValidator";
 import { TimeRangeValidator } from "@/modules/monitoring/services/TimeRangeValidator";
 import { IdempotencyCache } from "@/shared/http/IdempotencyCache";
-import { respond } from "@/shared/http/respond";
+import { respond } from "@/shared/http/helpers/respond";
 import { Request, Response } from "express";
 
 export class ScraperMetricController {

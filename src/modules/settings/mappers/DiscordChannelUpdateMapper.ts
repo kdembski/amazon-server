@@ -1,5 +1,5 @@
 import { DiscordChannelUpdateDto } from "@/modules/settings/dtos/DiscordChannelDtos";
-import { ToUpdateInputMapperI } from "@/shared/crud/interfaces/CRUDMapper";
+import { ToUpdateInputMapperI } from "@/shared/crud/interfaces/ToUpdateInputMapperI";
 import { Prisma } from "@prisma/client";
 
 export class DiscordChannelUpdateMapper
@@ -10,7 +10,7 @@ export class DiscordChannelUpdateMapper
     return {
       name: dto.name,
       token: dto.token,
-      updatedAt: new Date(Date.now()),
+      updatedAt: new Date(),
     };
   }
 }

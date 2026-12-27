@@ -1,21 +1,17 @@
-import { SelectableControllerI } from "@/shared/crud/interfaces/CRUDController";
+import { SelectableControllerI } from "@/shared/crud/interfaces/SelectableControllerI";
 import { Router } from "express";
 
 export class SelectableRouter {
   private controller;
-  private _router;
+  readonly router;
 
   constructor(controller: SelectableControllerI, router = Router()) {
     this.controller = controller;
-    this._router = router;
+    this.router = router;
   }
 
   build() {
     this.router.get("/:id", (req, res) => this.controller.getById(req, res));
     return this;
-  }
-
-  get router() {
-    return this._router;
   }
 }

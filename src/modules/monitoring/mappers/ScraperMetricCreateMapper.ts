@@ -6,7 +6,7 @@ export class ScraperMetricCreateMapper {
     scraper: string,
     dto: ScraperMetricsDto
   ): Prisma.ScraperMetricCreateManyInput[] {
-    const createdAt = new Date(Date.now());
+    const createdAt = new Date();
     const periodStart = new Date(dto.periodStart);
 
     return dto.metrics.map((item) => ({

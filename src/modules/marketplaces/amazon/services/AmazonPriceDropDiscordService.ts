@@ -2,7 +2,7 @@ import { ICON_GAP, getFlag } from "@/modules/marketplaces/amazon/helpers/discord
 import { AmazonAdMessageBuilder } from "@/modules/marketplaces/amazon/services/AmazonAdMessageBuilder";
 import { NumberFormatter } from "@/shared/utils/NumberFormatter";
 import { format } from "date-fns";
-import { ListingPrice } from "@/modules/anomalies/types/listing-price";
+import { ListingPrice } from "@/modules/anomalies/types/listing-price.types";
 import { AmazonAdSelectDto } from "@/modules/marketplaces/amazon/dtos/AmazonAdDtos";
 import { DiscordChannelService } from "@/modules/settings/services/DiscordChannelService";
 
@@ -62,8 +62,6 @@ export class AmazonPriceDropDiscordService {
   }
 
   getFullText(withCurrency: string, difference?: number) {
-    return difference
-      ? `${withCurrency} (${difference}%)`
-      : `${withCurrency}`;
+    return difference ? `${withCurrency} (${difference}%)` : withCurrency;
   }
 }

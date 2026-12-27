@@ -8,7 +8,7 @@ import {
   DealCheckAnswer,
   DealCheckValuedOffer,
   DealCheckVerdict,
-} from "@/modules/marketplaces/amazon/types/deal-check";
+} from "@/modules/marketplaces/amazon/types/deal-check.types";
 
 // NIE is never posted.
 const VERDICT_ICONS: Record<DealCheckVerdict, string> = {

@@ -1,6 +1,7 @@
 import { setImmediate } from "node:timers/promises";
 import { Marketplace, Prisma } from "@prisma/client";
 import { ExclusionRuleTargetI } from "@/modules/exclusion-rules/interfaces/ExclusionRuleTargetI";
+import { ExclusionRuleMatchFilter, IsExcluded } from "@/modules/exclusion-rules/types/exclusion-rule-match.types";
 import { AmazonAdCategoryRepository } from "@/modules/marketplaces/amazon/repositories/AmazonAdCategoryRepository";
 import { AmazonAdRepository } from "@/modules/marketplaces/amazon/repositories/AmazonAdRepository";
 import { AmazonExclusionRuleRepository } from "@/modules/marketplaces/amazon/repositories/AmazonExclusionRuleRepository";
@@ -38,7 +39,7 @@ export class AmazonExclusionRuleTarget implements ExclusionRuleTargetI {
 
   // only = "new": ads never checked (excluded = null). Walks id ranges so each UPDATE
   // stays under the MySQL placeholder limit and locks rows only briefly.
-  async matchExclusionRules(isExcluded: (name: string, scope: number | null) => boolean, only?: "new" | number[]) {
+  async matchExclusionRules(isExcluded: IsExcluded, only?: ExclusionRuleMatchFilter) {
     const where = only === "new" ? { excluded: null } : only ? { categoryId: { in: only } } : {};
     const { min, max } = await this.adRepository.getIdRange(where);
     const total = { excluded: 0, included: 0, scanned: 0 };
@@ -58,10 +59,7 @@ export class AmazonExclusionRuleTarget implements ExclusionRuleTargetI {
 
   // Includes ads before excluding the rest, so the scraping queue never runs
   // empty in between.
-  private async updateMatches(
-    isExcluded: (name: string, scope: number | null) => boolean,
-    where: Prisma.AmazonAdWhereInput
-  ) {
+  private async updateMatches(isExcluded: IsExcluded, where: Prisma.AmazonAdWhereInput) {
     const ads = await this.adRepository.getForMatch(where);
     const excluded: number[] = [];
     const included: number[] = [];

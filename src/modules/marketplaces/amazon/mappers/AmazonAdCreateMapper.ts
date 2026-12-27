@@ -1,5 +1,5 @@
 import { AmazonAdCreateDto } from "@/modules/marketplaces/amazon/dtos/AmazonAdDtos";
-import { ToCreateInputMapperI } from "@/shared/crud/interfaces/CRUDMapper";
+import { ToCreateInputMapperI } from "@/shared/crud/interfaces/ToCreateInputMapperI";
 import { Prisma } from "@prisma/client";
 
 export class AmazonAdCreateMapper
@@ -12,8 +12,8 @@ export class AmazonAdCreateMapper
       name: dto.name,
       image: dto.image,
       excluded: null,
-      createdAt: new Date(Date.now()),
-      updatedAt: new Date(Date.now()),
+      createdAt: new Date(),
+      updatedAt: new Date(),
       category: {
         connectOrCreate: {
           where: {
@@ -21,8 +21,8 @@ export class AmazonAdCreateMapper
           },
           create: {
             name: dto.categoryName,
-            createdAt: new Date(Date.now()),
-            updatedAt: new Date(Date.now()),
+            createdAt: new Date(),
+            updatedAt: new Date(),
           },
         },
       },
@@ -36,8 +36,8 @@ export class AmazonAdCreateMapper
       image: dto.image,
       excluded: null,
       categoryId,
-      createdAt: new Date(Date.now()),
-      updatedAt: new Date(Date.now()),
+      createdAt: new Date(),
+      updatedAt: new Date(),
     };
   }
 }

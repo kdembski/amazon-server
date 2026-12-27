@@ -3,7 +3,7 @@ import { AmazonAdService } from "@/modules/marketplaces/amazon/services/AmazonAd
 import { AnomalyManager } from "@/modules/anomalies/AnomalyManager";
 import { CountryOutlierManager } from "@/modules/anomalies/country-outlier/CountryOutlierManager";
 import { PriceDropManager } from "@/modules/anomalies/price-drop/PriceDropManager";
-import { ListingPrice } from "@/modules/anomalies/types/listing-price";
+import { ListingPrice } from "@/modules/anomalies/types/listing-price.types";
 import { AmazonAdSelectDto } from "@/modules/marketplaces/amazon/dtos/AmazonAdDtos";
 import { AmazonCountryOutlierReporter } from "@/modules/marketplaces/amazon/services/AmazonCountryOutlierReporter";
 import { AmazonPriceDropReporter } from "@/modules/marketplaces/amazon/services/AmazonPriceDropReporter";
@@ -129,7 +129,7 @@ describe("AmazonAdService (MySQL)", () => {
 
       // 40 PLN (se) vs the median 1290 PLN (de): channel 3 (90 %) and channel 4 (0-50 PLN).
       await vi.waitFor(() => expect(conversion.send).toHaveBeenCalledTimes(2));
-      expect(conversion.send.mock.calls.map((c) => c[0]).sort()).toEqual([3, 4]);
+      expect(conversion.send.mock.calls.map((c) => c[2]).sort()).toEqual([3, 4]);
       const events = await prisma.businessLog.findMany({
         where: { type: "country_outlier_sent" },
       });
@@ -144,8 +144,7 @@ describe("AmazonAdService (MySQL)", () => {
           { country: "gb", value: "2000" },
         ],
       });
-      const [, , sentPrices] = conversion.send.mock.calls[0] as [
-        number,
+      const [, sentPrices] = conversion.send.mock.calls[0] as [
         AmazonAdSelectDto,
         ListingPrice[]
       ];
@@ -179,7 +178,7 @@ describe("AmazonAdService (MySQL)", () => {
       await new Promise((resolve) => setTimeout(resolve, 300));
 
       // 20 PLN vs the median 120 PLN: channels 2 and 4, sent once each.
-      expect(conversion.send.mock.calls.map((c) => c[0]).sort()).toEqual([2, 4]);
+      expect(conversion.send.mock.calls.map((c) => c[2]).sort()).toEqual([2, 4]);
       expect((await reported())[0]).toMatchObject({ adId: ad.id, countryId: pl.country.id });
       expect((await reported())[0].value.toNumber()).toBe(20);
     });
@@ -206,7 +205,7 @@ describe("AmazonAdService (MySQL)", () => {
       ]);
 
       await vi.waitFor(() => expect(conversion.send).toHaveBeenCalledTimes(2));
-      const [, , sentPrices] = conversion.send.mock.calls[0] as [number, AmazonAdSelectDto, ListingPrice[]];
+      const [, sentPrices] = conversion.send.mock.calls[0] as [AmazonAdSelectDto, ListingPrice[]];
       expect(sentPrices.map((p) => p.country.code)).toEqual(["se", "pl", "ch"]);
     });
 

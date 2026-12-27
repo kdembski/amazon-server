@@ -1,6 +1,6 @@
-import { AmazonDetailsOutput } from "@/modules/on-demand/types/on-demand-output";
-import { SearchOffer } from "@/modules/on-demand/types/search-offer";
-import { ClaudeCliRun } from "@/shared/claude/ClaudeCliService";
+import { AmazonDetailsOutput } from "@/modules/on-demand/types/on-demand-output.types";
+import { SearchOffer } from "@/modules/on-demand/types/search-offer.types";
+import { ClaudeCliRun } from "@/shared/claude/types/claude-cli.types";
 
 export interface DealCheckPrice {
   value: number;

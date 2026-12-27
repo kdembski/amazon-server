@@ -1,5 +1,5 @@
 import { AmazonAdCategoryCreateDto } from "@/modules/marketplaces/amazon/dtos/AmazonAdCategoryDtos";
-import { ToCreateInputMapperI } from "@/shared/crud/interfaces/CRUDMapper";
+import { ToCreateInputMapperI } from "@/shared/crud/interfaces/ToCreateInputMapperI";
 import { Prisma } from "@prisma/client";
 
 export class AmazonAdCategoryCreateMapper
@@ -12,8 +12,8 @@ export class AmazonAdCategoryCreateMapper
   toCreateInput(dto: AmazonAdCategoryCreateDto) {
     return {
       name: dto.name,
-      createdAt: new Date(Date.now()),
-      updatedAt: new Date(Date.now()),
+      createdAt: new Date(),
+      updatedAt: new Date(),
     };
   }
 }

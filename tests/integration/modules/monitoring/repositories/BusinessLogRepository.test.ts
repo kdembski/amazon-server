@@ -71,10 +71,6 @@ describe("BusinessLogRepository (MySQL)", () => {
       marketplace: "amazon",
       data,
     });
-
-    await repository.delete(created.id);
-
-    expect(await prisma.businessLog.count()).toBe(0);
   });
 
   it("getSum adds data.count within inclusive bounds and counts a row without it as 1", async () => {

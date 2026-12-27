@@ -1,5 +1,5 @@
 import { SystemLogCreateDto } from "@/shared/logging/dtos/SystemLogDtos";
-import { ToCreateInputMapperI } from "@/shared/crud/interfaces/CRUDMapper";
+import { ToCreateInputMapperI } from "@/shared/crud/interfaces/ToCreateInputMapperI";
 import { LogContextSanitizer } from "@/shared/logging/services/LogContextSanitizer";
 import { Prisma } from "@prisma/client";
 

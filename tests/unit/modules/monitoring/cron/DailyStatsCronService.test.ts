@@ -79,7 +79,7 @@ describe("DailyStatsCronService", () => {
     await service.run();
 
     expect(counter.getCountWithMinPrices).not.toHaveBeenCalled();
-    expect(sendDaily).toHaveBeenCalledWith([], 9, undefined, undefined);
+    expect(sendDaily).toHaveBeenCalledWith([], { scraped: 9 });
   });
 
   it("collects every section field for the last 24h and sends them with the scraped count", async () => {
@@ -96,7 +96,7 @@ describe("DailyStatsCronService", () => {
     expect(getField2).toHaveBeenCalledWith(dayBefore, now);
     expect(log.getCount).toHaveBeenCalledWith("ad_scraped", dayBefore, now);
     expect(log.getCountWithMinPrices).toHaveBeenCalledWith("ad_scraped", 4, dayBefore, now);
-    expect(sendDaily).toHaveBeenCalledWith([field1, field2], 777, 55, 4);
+    expect(sendDaily).toHaveBeenCalledWith([field1, field2], { scraped: 777, comparable: 55, minPrices: 4 });
     expect(unitLogger().info).toHaveBeenCalledWith(
       "DailyStatsCronService",
       "Daily report sent",

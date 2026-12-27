@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { AmazonAdMessageBuilder } from "@/modules/marketplaces/amazon/services/AmazonAdMessageBuilder";
 import { AmazonDealCheckMessageBuilder } from "@/modules/marketplaces/amazon/services/AmazonDealCheckMessageBuilder";
-import { DealCheckAnalysis, DealCheckAnswer, DealCheckValuedOffer } from "@/modules/marketplaces/amazon/types/deal-check";
-import { AmazonDetailsOutput } from "@/modules/on-demand/types/on-demand-output";
+import { DealCheckAnalysis, DealCheckAnswer, DealCheckValuedOffer } from "@/modules/marketplaces/amazon/types/deal-check.types";
+import { AmazonDetailsOutput } from "@/modules/on-demand/types/on-demand-output.types";
 import { buildAd } from "../../../../../support/factories";
 
 const ad = buildAd({ asin: "B0FVXQYZLM", name: "Uchwyt" });

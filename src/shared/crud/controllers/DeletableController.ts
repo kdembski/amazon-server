@@ -1,7 +1,7 @@
 import { Request, Response } from "express";
-import { DeletableServiceI } from "@/shared/crud/interfaces/CRUDService";
-import { DeletableControllerI } from "@/shared/crud/interfaces/CRUDController";
-import { respond } from "@/shared/http/respond";
+import { DeletableServiceI } from "@/shared/crud/interfaces/DeletableServiceI";
+import { DeletableControllerI } from "@/shared/crud/interfaces/DeletableControllerI";
+import { respond } from "@/shared/http/helpers/respond";
 
 export class DeletableController<Model> implements DeletableControllerI {
   private service;

@@ -2,7 +2,7 @@ import { NextFunction, Request, Response } from "express";
 import { LogThrottle } from "@/shared/logging/services/LogThrottle";
 import { SystemLogService } from "@/shared/logging/services/SystemLogService";
 
-export interface SkippedRoute {
+interface SkippedRoute {
   method: string;
   path: RegExp;
 }

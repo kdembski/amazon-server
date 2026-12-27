@@ -1,12 +1,12 @@
 import { ActivityCountService } from "@/modules/monitoring/services/ActivityCountService";
 import { BusinessLogService } from "@/modules/monitoring/services/BusinessLogService";
 import { DiscordLogService } from "@/modules/monitoring/services/DiscordLogService";
-import { HourlyReportCounts } from "@/modules/monitoring/types/hourly-report-counts";
+import { HourlyReportCounts } from "@/modules/monitoring/types/hourly-report-counts.types";
 import { BusinessLogType } from "@prisma/client";
 import { SystemLogService } from "@/shared/logging/services/SystemLogService";
 import { SettingService } from "@/modules/settings/services/SettingService";
 import { HOUR_MS } from "@/modules/monitoring/helpers/hours";
-import { TimeRange } from "@/modules/monitoring/types/time-range";
+import { TimeRange } from "@/modules/monitoring/types/time-range.types";
 import { CronService } from "@/shared/system/CronService";
 
 export class HourlyStatsCronService extends CronService {

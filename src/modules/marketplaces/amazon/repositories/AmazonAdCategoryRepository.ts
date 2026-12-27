@@ -35,7 +35,7 @@ export class AmazonAdCategoryRepository {
   }
 
   upsertByName(name: string) {
-    const now = new Date(Date.now());
+    const now = new Date();
     return this.delegate.upsert({
       where: { name },
       create: { name, createdAt: now, updatedAt: now },

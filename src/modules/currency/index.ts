@@ -1,4 +1,4 @@
-import { AppModule } from "@/shared/types/app-module";
+import { AppModule } from "@/shared/types/app-module.types";
 import { DailyReportSectionI } from "@/modules/monitoring/interfaces/DailyReportSectionI";
 import { CountryRouter } from "@/modules/currency/routes/CountryRouter";
 import { CurrencyRouter } from "@/modules/currency/routes/CurrencyRouter";

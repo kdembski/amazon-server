@@ -10,10 +10,10 @@ const setup = () => {
   const repository = {
     createMany: vi.fn().mockResolvedValue(2),
     deleteOlderThan: vi.fn().mockResolvedValue(7),
-    sumByScraper: vi.fn().mockResolvedValue([]),
+    getSumByScraper: vi.fn().mockResolvedValue([]),
     getSumByScraperAndHour: vi.fn().mockResolvedValue([]),
     getSumByHourAnd: vi.fn().mockResolvedValue([]),
-    sumByScraperAnd: vi.fn().mockResolvedValue([]),
+    getSumByScraperAnd: vi.fn().mockResolvedValue([]),
     getRolledUpUntil: vi.fn().mockResolvedValue(null),
     getCountryCodes: vi.fn().mockResolvedValue({}),
   };
@@ -122,7 +122,7 @@ describe("ScraperMetricService", () => {
 
     const arrange = (current: Sum[], earlier: Sum[]) => {
       const ctx = setup();
-      ctx.repository.sumByScraper.mockImplementation(async (f: Date) =>
+      ctx.repository.getSumByScraper.mockImplementation(async (f: Date) =>
         f.getTime() === from.getTime() ? current : earlier
       );
       return ctx;
@@ -136,8 +136,8 @@ describe("ScraperMetricService", () => {
 
       const result = await service.getSummaries(from, to);
 
-      expect(repository.sumByScraper).toHaveBeenCalledWith(from, to, false);
-      expect(repository.sumByScraper).toHaveBeenCalledWith(previous, from, false);
+      expect(repository.getSumByScraper).toHaveBeenCalledWith(from, to, false);
+      expect(repository.getSumByScraper).toHaveBeenCalledWith(previous, from, false);
       expect(result).toHaveLength(1);
       const summary = result[0];
       expect(summary.scraper).toBe("amazon-pdp");
@@ -251,7 +251,7 @@ describe("ScraperMetricService", () => {
 
     it("summarizes every scraper and group, sorted, without the rows lacking a group", async () => {
       const { service, repository } = setup();
-      repository.sumByScraperAnd.mockResolvedValue([
+      repository.getSumByScraperAnd.mockResolvedValue([
         row("b", "de", "requests", "ok", 10),
         row("a", "pl", "requests", "ok", 30),
         row("a", "de", "requests", "ok", 90),
@@ -262,7 +262,7 @@ describe("ScraperMetricService", () => {
 
       const result = await service.getBreakdown(from, to, "country");
 
-      expect(repository.sumByScraperAnd).toHaveBeenCalledWith("country", from, to, false);
+      expect(repository.getSumByScraperAnd).toHaveBeenCalledWith("country", from, to, false);
       expect(result.map(({ scraper, group }) => [scraper, group])).toEqual([
         ["a", "de"],
         ["a", "pl"],

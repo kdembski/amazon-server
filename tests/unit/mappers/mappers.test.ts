@@ -7,7 +7,6 @@ import { AmazonExclusionRuleBatchMapper } from "@/modules/marketplaces/amazon/ma
 import { AmazonExclusionRuleCreateMapper } from "@/modules/marketplaces/amazon/mappers/AmazonExclusionRuleCreateMapper";
 import { AmazonExclusionRuleUpdateMapper } from "@/modules/marketplaces/amazon/mappers/AmazonExclusionRuleUpdateMapper";
 import { AmazonAdCreateMapper } from "@/modules/marketplaces/amazon/mappers/AmazonAdCreateMapper";
-import { AmazonAdUpdateMapper } from "@/modules/marketplaces/amazon/mappers/AmazonAdUpdateMapper";
 import { AmazonAdPriceCreateMapper } from "@/modules/marketplaces/amazon/mappers/AmazonAdPriceCreateMapper";
 import { AmazonAdMissingCreateMapper } from "@/modules/marketplaces/amazon/mappers/AmazonAdMissingCreateMapper";
 import { AmazonAdListingPriceMapper } from "@/modules/marketplaces/amazon/mappers/AmazonAdListingPriceMapper";
@@ -275,12 +274,6 @@ describe("update mappers", () => {
       map: (dto: any) => new AmazonExclusionRuleUpdateMapper().toUpdateInput(dto),
       dto: { categoryId: 2, inverted: true },
       expected: { value: undefined, categoryId: 2, inverted: true },
-    },
-    {
-      name: "AmazonAdUpdateMapper",
-      map: (dto: any) => new AmazonAdUpdateMapper().toUpdateInput(dto),
-      dto: { categoryId: 1, name: "Drill", image: "img", prices: [] },
-      expected: { name: "Drill", image: "img", updatedAt: NOW },
     },
     {
       name: "AmazonCountryUpdateMapper",

@@ -2,7 +2,12 @@ import { BatchDeleter } from "@/shared/crud/repositories/BatchDeleter";
 import { PrismaClient } from "@@prisma/PrismaClient";
 import { Prisma } from "@prisma/client";
 import { ScraperBreakdownKey, ScraperCountKey } from "@/modules/monitoring/dtos/ScraperMetricDtos";
-import { ScraperGroupHourSum, ScraperMetricGroupSum, ScraperMetricSum, ScraperStatusSum } from "@/modules/monitoring/types/scraper-metric-sums";
+import {
+  ScraperGroupHourSum,
+  ScraperMetricGroupSum,
+  ScraperMetricSum,
+  ScraperStatusSum,
+} from "@/modules/monitoring/types/scraper-metric-sums.types";
 import { HOUR_MS } from "@/modules/monitoring/helpers/hours";
 
 const SUMMARY_METRICS = [
@@ -32,13 +37,10 @@ export class ScraperMetricRepository {
     return count;
   }
 
-  async sumByScraper(from: Date, to: Date, hourly = false): Promise<ScraperMetricSum[]> {
+  async getSumByScraper(from: Date, to: Date, hourly = false): Promise<ScraperMetricSum[]> {
     const groups = await this.getDelegate(hourly).groupBy({
       by: ["scraper", "metric", "outcome"],
-      where: {
-        periodStart: { gte: from, lt: to },
-        metric: { in: SUMMARY_METRICS },
-      },
+      where: this.getSummaryWhere(from, to),
       _sum: { value: true },
     });
 
@@ -50,7 +52,7 @@ export class ScraperMetricRepository {
     }));
   }
 
-  async sumByScraperAnd(
+  async getSumByScraperAnd(
     by: ScraperBreakdownKey,
     from: Date,
     to: Date,
@@ -58,10 +60,7 @@ export class ScraperMetricRepository {
   ): Promise<ScraperMetricGroupSum[]> {
     const groups = await this.getDelegate(hourly).groupBy({
       by: ["scraper", by, "metric", "outcome"],
-      where: {
-        periodStart: { gte: from, lt: to },
-        metric: { in: SUMMARY_METRICS },
-      },
+      where: this.getSummaryWhere(from, to),
       _sum: { value: true },
     });
 
@@ -85,7 +84,7 @@ export class ScraperMetricRepository {
   }
 
   // reports = reports with the metric, which gauges are averaged over
-  async sumStatusMetrics(from: Date): Promise<ScraperStatusSum[]> {
+  async getStatusSums(from: Date): Promise<ScraperStatusSum[]> {
     const rows = await this.prisma.$queryRaw<(ScraperMetricSum & { reports: bigint })[]>`
       SELECT scraper, metric, outcome, SUM(value) AS value,
         COUNT(DISTINCT periodStart) AS reports
@@ -101,7 +100,7 @@ export class ScraperMetricRepository {
       SELECT scraper, metric, outcome,
         CAST(FLOOR(UNIX_TIMESTAMP(periodStart) / 3600) * 3600 AS SIGNED) AS hour,
         SUM(value) AS value
-      FROM ${Prisma.raw(hourly ? "ScraperMetricHourly" : "ScraperMetric")}
+      FROM ${this.getTable(hourly)}
       WHERE periodStart >= ${from} AND periodStart < ${to}
         AND metric IN (${Prisma.join(SUMMARY_METRICS)})
       GROUP BY scraper, metric, outcome, hour`;
@@ -115,7 +114,7 @@ export class ScraperMetricRepository {
       SELECT ${column} AS \`group\`, metric, outcome,
         CAST(FLOOR(UNIX_TIMESTAMP(periodStart) / 3600) * 3600 AS SIGNED) AS hour,
         SUM(value) AS value
-      FROM ${Prisma.raw(hourly ? "ScraperMetricHourly" : "ScraperMetric")}
+      FROM ${this.getTable(hourly)}
       WHERE periodStart >= ${from} AND periodStart < ${to}
         AND metric IN (${Prisma.join(SUMMARY_METRICS)})
         AND ${column} IS NOT NULL
@@ -159,16 +158,22 @@ export class ScraperMetricRepository {
     return inserted;
   }
 
-  // The hourly table has every column the sums read, under the same names
-  private getDelegate(hourly: boolean) {
-    return hourly
-      ? (this.prisma.scraperMetricHourly as unknown as typeof this.delegate)
-      : this.delegate;
-  }
-
   async deleteOlderThan(date: Date, batchSize = 10_000) {
     const total = await this.batchDeleter.deleteOlderThan("ScraperMetric", "periodStart", date, batchSize);
     await this.prisma.scraperMetricHourly.deleteMany({ where: { periodStart: { lt: date } } });
     return total;
+  }
+
+  // The hourly table has every column the sums read, under the same names
+  private getDelegate(hourly: boolean) {
+    return hourly ? (this.prisma.scraperMetricHourly as unknown as typeof this.delegate) : this.delegate;
+  }
+
+  private getTable(hourly: boolean) {
+    return Prisma.raw(hourly ? "ScraperMetricHourly" : "ScraperMetric");
+  }
+
+  private getSummaryWhere(from: Date, to: Date) {
+    return { periodStart: { gte: from, lt: to }, metric: { in: SUMMARY_METRICS } };
   }
 }

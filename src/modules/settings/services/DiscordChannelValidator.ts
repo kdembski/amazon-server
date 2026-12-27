@@ -1,4 +1,5 @@
 import { HttpError } from "@/shared/http/HttpError";
+import { isRecord } from "@/shared/helpers/is-record";
 import {
   DiscordChannelCreateDto,
   DiscordChannelUpdateDto,
@@ -26,10 +27,10 @@ export class DiscordChannelValidator {
   }
 
   private validateObject(dto: unknown) {
-    if (typeof dto !== "object" || dto === null || Array.isArray(dto)) {
+    if (!isRecord(dto)) {
       throw new HttpError(400, "Discord channel must be an object");
     }
-    return dto as Record<string, unknown>;
+    return dto;
   }
 
   private validateName(name: unknown) {

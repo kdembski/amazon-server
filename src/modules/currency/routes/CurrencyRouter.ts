@@ -10,7 +10,7 @@ export class CurrencyRouter implements SubRouterI {
   private creatable;
   private updatable;
   private deletable;
-  private _router;
+  readonly router;
   readonly path = "/currencies";
 
   constructor(
@@ -24,7 +24,7 @@ export class CurrencyRouter implements SubRouterI {
     this.creatable = creatable;
     this.updatable = updatable;
     this.deletable = deletable;
-    this._router = router;
+    this.router = router;
   }
 
   build() {
@@ -34,9 +34,5 @@ export class CurrencyRouter implements SubRouterI {
     this.router.use(this.deletable.build().router);
 
     return this;
-  }
-
-  get router() {
-    return this._router;
   }
 }

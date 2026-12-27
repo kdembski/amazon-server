@@ -1,6 +1,6 @@
 import { AmazonCountryRouteCreateDto } from "@/modules/marketplaces/amazon/dtos/AmazonCountryRouteDtos";
 import { AmazonCountryRouteValidator } from "@/modules/marketplaces/amazon/services/AmazonCountryRouteValidator";
-import { ToCreateInputMapperI } from "@/shared/crud/interfaces/CRUDMapper";
+import { ToCreateInputMapperI } from "@/shared/crud/interfaces/ToCreateInputMapperI";
 import { Prisma } from "@prisma/client";
 
 export class AmazonCountryRouteCreateMapper
@@ -23,8 +23,8 @@ export class AmazonCountryRouteCreateMapper
       proxyType: this.validator.validateProxyType(dto.proxyType),
       pdpSource: this.validator.validatePdpSource(dto.pdpSource),
       maxAttempts: this.validator.validateMaxAttempts(dto.maxAttempts),
-      createdAt: new Date(Date.now()),
-      updatedAt: new Date(Date.now()),
+      createdAt: new Date(),
+      updatedAt: new Date(),
     };
   }
 }

@@ -1,6 +1,6 @@
 import { ScraperConfigService } from "@/modules/monitoring/services/ScraperConfigService";
 import { ScraperMetricValidator } from "@/modules/monitoring/services/ScraperMetricValidator";
-import { respond } from "@/shared/http/respond";
+import { respond } from "@/shared/http/helpers/respond";
 import { Request, Response } from "express";
 
 export class ScraperConfigController {

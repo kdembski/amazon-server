@@ -92,7 +92,7 @@ describe("AmazonCountryOutlierReporter", () => {
         ],
       },
     });
-    expect(discord.send).toHaveBeenCalledWith(3, ad, prices, -40);
+    expect(discord.send).toHaveBeenCalledWith(ad, prices, 3, -40);
   });
 
   it("reads and stores the reported price by ad and country", async () => {

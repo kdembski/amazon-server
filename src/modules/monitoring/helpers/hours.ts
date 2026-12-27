@@ -1,4 +1,4 @@
-import { TimeRange } from "@/modules/monitoring/types/time-range";
+import { TimeRange } from "@/modules/monitoring/types/time-range.types";
 
 export const HOUR_MS = 3_600_000;
 

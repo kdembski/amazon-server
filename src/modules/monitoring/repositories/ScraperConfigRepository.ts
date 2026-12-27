@@ -23,7 +23,7 @@ export class ScraperConfigRepository {
     });
   }
 
-  findAll() {
+  getAll() {
     return this.delegate.findMany({ select: { scraper: true, concurrency: true, rps: true } });
   }
 }

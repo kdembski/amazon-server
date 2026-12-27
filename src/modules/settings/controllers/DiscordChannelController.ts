@@ -1,7 +1,8 @@
 import { Request, Response } from "express";
-import { DiscordChannelService, maskToken } from "@/modules/settings/services/DiscordChannelService";
+import { maskToken } from "@/modules/settings/helpers/mask-token";
+import { DiscordChannelService } from "@/modules/settings/services/DiscordChannelService";
 import { ResponseErrorService } from "@/shared/http/ResponseErrorService";
-import { respond } from "@/shared/http/respond";
+import { respond } from "@/shared/http/helpers/respond";
 
 export class DiscordChannelController {
   private service;

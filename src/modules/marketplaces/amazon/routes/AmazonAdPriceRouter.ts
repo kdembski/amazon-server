@@ -5,7 +5,7 @@ import { Router } from "express";
 
 export class AmazonAdPriceRouter implements SubRouterI {
   private creatable;
-  private _router;
+  readonly router;
   readonly path = "/amazon/ads/prices";
 
   constructor(
@@ -14,16 +14,12 @@ export class AmazonAdPriceRouter implements SubRouterI {
     router = Router()
   ) {
     this.creatable = creatable;
-    this._router = router;
+    this.router = router;
   }
 
   build() {
     this.router.use(this.creatable.build().router);
 
     return this;
-  }
-
-  get router() {
-    return this._router;
   }
 }

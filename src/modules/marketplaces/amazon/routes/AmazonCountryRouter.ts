@@ -8,7 +8,7 @@ export class AmazonCountryRouter implements SubRouterI {
   private controller;
   private creatable;
   private updatable;
-  private _router;
+  readonly router;
   readonly path = "/amazon/countries";
 
   constructor(
@@ -20,21 +20,15 @@ export class AmazonCountryRouter implements SubRouterI {
     this.controller = controller;
     this.creatable = creatable;
     this.updatable = updatable;
-    this._router = router;
+    this.router = router;
   }
 
   build() {
     this.router.get("/", (req, res) => this.controller.getAll(res));
-    this.router.get("/scrap", (req, res) =>
-      this.controller.getForScraping(res)
-    );
+    this.router.get("/scrap", (req, res) => this.controller.getForScraping(res));
     this.router.use(this.creatable.build().router);
     this.router.use(this.updatable.build().router);
 
     return this;
-  }
-
-  get router() {
-    return this._router;
   }
 }

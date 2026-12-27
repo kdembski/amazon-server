@@ -22,8 +22,8 @@ export class ScraperStatusService {
     const from = new Date(to.getTime() - HOUR_MS);
     const [reporting, rows, configs] = await Promise.all([
       this.repository.getReportingScrapers(new Date(to.getTime() - STOPPED_AFTER_MS)),
-      this.repository.sumStatusMetrics(from),
-      this.configRepository.findAll(),
+      this.repository.getStatusSums(from),
+      this.configRepository.getAll(),
     ]);
     const rowsByScraper = _.groupBy(rows, "scraper");
 

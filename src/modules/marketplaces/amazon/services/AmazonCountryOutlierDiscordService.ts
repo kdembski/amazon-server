@@ -1,7 +1,7 @@
 import { ICON_GAP, getFlag } from "@/modules/marketplaces/amazon/helpers/discord-emojis";
 import { AmazonAdMessageBuilder } from "@/modules/marketplaces/amazon/services/AmazonAdMessageBuilder";
 import { NumberFormatter } from "@/shared/utils/NumberFormatter";
-import { ListingPrice } from "@/modules/anomalies/types/listing-price";
+import { ListingPrice } from "@/modules/anomalies/types/listing-price.types";
 import { AmazonAdSelectDto } from "@/modules/marketplaces/amazon/dtos/AmazonAdDtos";
 import { DiscordChannelService } from "@/modules/settings/services/DiscordChannelService";
 
@@ -14,12 +14,7 @@ export class AmazonCountryOutlierDiscordService {
     this.messageBuilder = messageBuilder;
   }
 
-  async send(
-    channelId: number,
-    ad: AmazonAdSelectDto,
-    prices: ListingPrice[],
-    difference?: number
-  ) {
+  async send(ad: AmazonAdSelectDto, prices: ListingPrice[], channelId: number, difference?: number) {
     const message = this.messageBuilder.build(ad, { countries: this.getCountries(prices, difference) });
     await this.service.send(channelId, message, { asin: ad.asin });
   }
@@ -34,5 +29,4 @@ export class AmazonCountryOutlierDiscordService {
     });
     return [lines.join("\n")];
   }
-
 }

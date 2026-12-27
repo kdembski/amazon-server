@@ -1,7 +1,7 @@
 import { Request, Response } from "express";
-import { UpdatableServiceI } from "@/shared/crud/interfaces/CRUDService";
-import { UpdatableControllerI } from "@/shared/crud/interfaces/CRUDController";
-import { respond } from "@/shared/http/respond";
+import { UpdatableServiceI } from "@/shared/crud/interfaces/UpdatableServiceI";
+import { UpdatableControllerI } from "@/shared/crud/interfaces/UpdatableControllerI";
+import { respond } from "@/shared/http/helpers/respond";
 
 export class UpdatableController<UpdateInput, Model> implements UpdatableControllerI<UpdateInput> {
   private service;

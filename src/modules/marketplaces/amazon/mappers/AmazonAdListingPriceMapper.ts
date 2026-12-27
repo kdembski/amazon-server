@@ -1,29 +1,15 @@
 import { AmazonAdPriceSelectDto } from "@/modules/marketplaces/amazon/dtos/AmazonAdPriceDtos";
-import { ListingPrice } from "@/modules/anomalies/types/listing-price";
+import { ListingPrice } from "@/modules/anomalies/types/listing-price.types";
 
 export class AmazonAdListingPriceMapper {
   // Prices of countries outside scrapedCountryIds are only compared with, never reported.
-  map(
-    asin: string,
-    countryPrices: AmazonAdPriceSelectDto[][],
-    scrapedCountryIds: number[]
-  ) {
-    return countryPrices.map((prices) =>
-      prices.map((price) =>
-        this.toListingPrice(
-          price,
-          asin,
-          scrapedCountryIds.includes(price.countryId)
-        )
-      )
-    );
+  map(asin: string, countryPrices: AmazonAdPriceSelectDto[][], scrapedCountryIds: number[]) {
+    return countryPrices.map((prices) => {
+      return prices.map((price) => this.toListingPrice(price, asin, scrapedCountryIds.includes(price.countryId)));
+    });
   }
 
-  private toListingPrice(
-    price: AmazonAdPriceSelectDto,
-    asin: string,
-    scraped: boolean
-  ): ListingPrice {
+  private toListingPrice(price: AmazonAdPriceSelectDto, asin: string, scraped: boolean): ListingPrice {
     const { tld, active, country } = price.country;
     const { id, name, code, currencyId, currency } = country;
 

@@ -1,7 +1,7 @@
 import {
   ParsedExclusionRule,
   SearchPhrase,
-} from "@/modules/exclusion-rules/types/parsed-exclusion-rule";
+} from "@/modules/exclusion-rules/types/parsed-exclusion-rule.types";
 import { normalizeSearchText } from "@/modules/exclusion-rules/helpers/normalize-search-text";
 
 type Test = (name: string) => boolean;
@@ -16,8 +16,7 @@ export class ExclusionRuleMatcher {
     this.rules = rules.map((rule) => {
       const groups = rule.include.map((phrases) => this.anyOf(phrases));
       const exception = this.anyOf(rule.exclude);
-      return (name: string) =>
-        groups.every((group) => group(name)) && !exception(name);
+      return (name: string) => groups.every((group) => group(name)) && !exception(name);
     });
   }
 
@@ -32,12 +31,9 @@ export class ExclusionRuleMatcher {
   }
 
   private compile(phrase: SearchPhrase): Test {
+    const text = normalizeSearchText(phrase.text).replace(/[.*+?^${}()|[\]\\/]/g, "\\$&");
     const pattern = new RegExp(
-      `${phrase.wordStart ? WORD_BEFORE : ""}${normalizeSearchText(
-        phrase.text
-      ).replace(/[.*+?^${}()|[\]\\/]/g, "\\$&")}${
-        phrase.wordEnd ? WORD_AFTER : ""
-      }`,
+      `${phrase.wordStart ? WORD_BEFORE : ""}${text}${phrase.wordEnd ? WORD_AFTER : ""}`,
       "u"
     );
     return (name) => pattern.test(name);

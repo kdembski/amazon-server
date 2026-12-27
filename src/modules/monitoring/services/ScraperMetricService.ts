@@ -1,9 +1,17 @@
 import _ from "lodash";
-import { ScraperBreakdownDto, ScraperBreakdownKey, ScraperCountSeries, ScraperCountSeriesDto, ScraperMetricSummaryDto, ScraperMetricsDto, ScraperSeriesDto } from "@/modules/monitoring/dtos/ScraperMetricDtos";
-import { ScraperGroupHourSum, ScraperMetricValue } from "@/modules/monitoring/types/scraper-metric-sums";
+import {
+  ScraperBreakdownDto,
+  ScraperBreakdownKey,
+  ScraperCountSeries,
+  ScraperCountSeriesDto,
+  ScraperMetricSummaryDto,
+  ScraperMetricsDto,
+  ScraperSeriesDto,
+} from "@/modules/monitoring/dtos/ScraperMetricDtos";
+import { ScraperGroupHourSum, ScraperMetricValue } from "@/modules/monitoring/types/scraper-metric-sums.types";
 import { compareScrapers } from "@/modules/monitoring/helpers/compare-scrapers";
 import { HOUR_MS, previousRange, toHourIso } from "@/modules/monitoring/helpers/hours";
-import { TimeRange } from "@/modules/monitoring/types/time-range";
+import { TimeRange } from "@/modules/monitoring/types/time-range.types";
 import { ScraperMetricCreateMapper } from "@/modules/monitoring/mappers/ScraperMetricCreateMapper";
 import { ScraperMetricRepository } from "@/modules/monitoring/repositories/ScraperMetricRepository";
 import { ScraperMetricRollupService } from "@/modules/monitoring/services/ScraperMetricRollupService";
@@ -44,12 +52,12 @@ export class ScraperMetricService {
     const range = { from, to };
     const previous = previousRange(range);
     const rolledUpUntil = await this.rollupService.getRolledUpUntil();
-    const sum = (part: TimeRange) => {
-      return this.rollupService.sumParts(part, rolledUpUntil, (p) => {
-        return this.repository.sumByScraper(p.from, p.to, p.hourly);
+    const getSums = (timeRange: TimeRange) => {
+      return this.rollupService.getPartSums(timeRange, rolledUpUntil, (part) => {
+        return this.repository.getSumByScraper(part.from, part.to, part.hourly);
       });
     };
-    const [current, before] = await Promise.all([sum(range), sum(previous)]);
+    const [current, before] = await Promise.all([getSums(range), getSums(previous)]);
 
     const currentByScraper = _.groupBy(current, "scraper");
     const previousByScraper = _.groupBy(before, "scraper");
@@ -75,10 +83,10 @@ export class ScraperMetricService {
   }
 
   async getBreakdown(from: Date, to: Date, by: ScraperBreakdownKey): Promise<ScraperBreakdownDto[]> {
-    const rows = await this.rollupService.sumParts(
+    const rows = await this.rollupService.getPartSums(
       { from, to },
       await this.rollupService.getRolledUpUntil(),
-      (part) => this.repository.sumByScraperAnd(by, part.from, part.to, part.hourly)
+      (part) => this.repository.getSumByScraperAnd(by, part.from, part.to, part.hourly)
     );
     // Metrics without a country (connections, bytes) would form a group of their own
     const groups = _.groupBy(
@@ -96,7 +104,7 @@ export class ScraperMetricService {
   }
 
   async getSeries(range: TimeRange): Promise<ScraperSeriesDto[]> {
-    const rows = await this.rollupService.sumParts(
+    const rows = await this.rollupService.getPartSums(
       range,
       await this.rollupService.getRolledUpUntil(),
       (part) => this.repository.getSumByScraperAndHour(part.from, part.to, part.hourly)
@@ -119,7 +127,7 @@ export class ScraperMetricService {
     const [[scraper, country], countryCodes] = await Promise.all([
       Promise.all(
         (["scraper", "country"] as const).map((by) => {
-          return this.rollupService.sumParts(range, rolledUpUntil, (part) => {
+          return this.rollupService.getPartSums(range, rolledUpUntil, (part) => {
             return this.repository.getSumByHourAnd(by, part.from, part.to, part.hourly);
           });
         })

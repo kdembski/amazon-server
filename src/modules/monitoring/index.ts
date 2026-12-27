@@ -1,4 +1,4 @@
-import { AppModule } from "@/shared/types/app-module";
+import { AppModule } from "@/shared/types/app-module.types";
 import { ScraperRouter } from "@/modules/monitoring/routes/ScraperRouter";
 import { StatsRouter } from "@/modules/monitoring/routes/StatsRouter";
 import { HourlyStatsCronService } from "@/modules/monitoring/cron/HourlyStatsCronService";

@@ -7,7 +7,7 @@ import {
   DealCheckPrice,
   DealCheckValuedOffer,
   DealCheckVerdict,
-} from "@/modules/marketplaces/amazon/types/deal-check";
+} from "@/modules/marketplaces/amazon/types/deal-check.types";
 
 // The weight of the estimate in the sale price, half of an offer rated 5 for match and quality.
 const ESTIMATE_WEIGHT = 0.5;

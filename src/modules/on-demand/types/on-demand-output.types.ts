@@ -1,4 +1,4 @@
-import { SearchOffer } from "@/modules/on-demand/types/search-offer";
+import { SearchOffer } from "@/modules/on-demand/types/search-offer.types";
 
 export interface AmazonDetailsOutput {
   brand: string | null;

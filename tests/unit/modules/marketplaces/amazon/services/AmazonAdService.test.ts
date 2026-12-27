@@ -38,7 +38,6 @@ const setup = () => {
     updateScrapedAt: vi.fn().mockResolvedValue(0),
     create: vi.fn(),
     createMany: vi.fn().mockResolvedValue(2),
-    update: vi.fn(),
     delete: vi.fn(),
   };
   const priceService = {
@@ -62,7 +61,6 @@ const setup = () => {
     priceService as unknown as AmazonAdPriceService,
     counter.service,
     anomalyManager as unknown as AnomalyManager<AmazonAdSelectDto>,
-    undefined,
     undefined,
     undefined,
     undefined,

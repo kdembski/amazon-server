@@ -1,6 +1,6 @@
 import { AmazonExclusionRuleCreateDto } from "@/modules/marketplaces/amazon/dtos/AmazonExclusionRuleDtos";
 import { ExclusionRuleValidator } from "@/modules/exclusion-rules/services/ExclusionRuleValidator";
-import { ToCreateInputMapperI } from "@/shared/crud/interfaces/CRUDMapper";
+import { ToCreateInputMapperI } from "@/shared/crud/interfaces/ToCreateInputMapperI";
 import { Prisma } from "@prisma/client";
 
 export class AmazonExclusionRuleCreateMapper
@@ -23,7 +23,7 @@ export class AmazonExclusionRuleCreateMapper
       categoryId,
       inverted:
         this.validator.validateInverted(dto.inverted, categoryId) ?? false,
-      createdAt: new Date(Date.now()),
+      createdAt: new Date(),
     };
   }
 }

@@ -39,7 +39,7 @@ export class DailyStatsCronService extends CronService {
         : this.activityCountService.getCountWithMinPrices("ad_scraped", minPrices, dayBefore, now),
     ]);
 
-    await this.discordService.sendDaily(fields, scraped, comparable, minPrices);
+    await this.discordService.sendDaily(fields, { scraped, comparable, minPrices });
     this.logger.info("DailyStatsCronService", "Daily report sent", {
       scraped,
       comparable,

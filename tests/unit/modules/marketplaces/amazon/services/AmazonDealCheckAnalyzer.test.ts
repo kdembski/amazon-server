@@ -150,8 +150,7 @@ describe("AmazonDealCheckAnalyzer", () => {
       productPrompt,
       AMAZON_DEAL_CHECK_PRODUCT_PROMPT,
       AMAZON_DEAL_CHECK_PRODUCT_SCHEMA,
-      "sonnet",
-      "low",
+      { model: "sonnet", effort: "low" },
     ]);
   });
 
@@ -241,9 +240,7 @@ describe("AmazonDealCheckAnalyzer", () => {
       ],
       AMAZON_DEAL_CHECK_FILTER_PROMPT,
       AMAZON_DEAL_CHECK_FILTER_SCHEMA,
-      "haiku",
-      "low",
-      false,
+      { model: "haiku", effort: "low", cached: false },
     ]);
   });
 

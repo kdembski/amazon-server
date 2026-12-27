@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { Site } from "@prisma/client";
 import { OnDemandRequestDto, OnDemandResult } from "@/modules/on-demand/dtos/OnDemandDtos";
-import { OnDemandType } from "@/modules/on-demand/types/on-demand-type";
+import { OnDemandType } from "@/modules/on-demand/types/on-demand-type.types";
 import { SystemLogService } from "@/shared/logging/services/SystemLogService";
 
 export const ON_DEMAND_TIMEOUT_MS = 30_000;

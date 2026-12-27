@@ -1,5 +1,5 @@
-import { SelectableRepositoryI } from "@/shared/crud/interfaces/CRUDRepository";
-import { SelectableServiceI } from "@/shared/crud/interfaces/CRUDService";
+import { SelectableRepositoryI } from "@/shared/crud/interfaces/SelectableRepositoryI";
+import { SelectableServiceI } from "@/shared/crud/interfaces/SelectableServiceI";
 
 export class SelectableService<SelectResult>
   implements SelectableServiceI<SelectResult>

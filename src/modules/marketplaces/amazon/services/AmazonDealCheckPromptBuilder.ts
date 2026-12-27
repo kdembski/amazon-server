@@ -1,7 +1,7 @@
 import { AmazonAdSelectDto } from "@/modules/marketplaces/amazon/dtos/AmazonAdDtos";
-import { DealCheckOffer } from "@/modules/marketplaces/amazon/types/deal-check";
-import { AmazonDetailsOutput } from "@/modules/on-demand/types/on-demand-output";
-import { ClaudeCliContent, ClaudeCliImage } from "@/shared/claude/ClaudeCliService";
+import { DealCheckOffer } from "@/modules/marketplaces/amazon/types/deal-check.types";
+import { AmazonDetailsOutput } from "@/modules/on-demand/types/on-demand-output.types";
+import { ClaudeCliContent, ClaudeCliImage } from "@/shared/claude/types/claude-cli.types";
 
 const NO_DATA = "brak danych";
 

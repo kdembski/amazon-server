@@ -2,8 +2,8 @@ import { Site } from "@prisma/client";
 import { Request, Response } from "express";
 import { OnDemandQueue } from "@/modules/on-demand/services/OnDemandQueue";
 import { OnDemandResultValidator } from "@/modules/on-demand/services/OnDemandResultValidator";
-import { OnDemandType } from "@/modules/on-demand/types/on-demand-type";
-import { respond } from "@/shared/http/respond";
+import { OnDemandType } from "@/modules/on-demand/types/on-demand-type.types";
+import { respond } from "@/shared/http/helpers/respond";
 import { getBatchSize } from "@/shared/http/helpers/batch-size";
 
 export class OnDemandController {
@@ -25,9 +25,9 @@ export class OnDemandController {
   }
 
   getForScraping(request: Request<{}, {}, {}, { batchSize: string }>, response: Response) {
-    return respond(response, () =>
-      this.queue.getForScraping(this.site, this.type, getBatchSize(request.query.batchSize))
-    );
+    return respond(response, () => {
+      return this.queue.getForScraping(this.site, this.type, getBatchSize(request.query.batchSize));
+    });
   }
 
   applyBatch(request: Request<{}, {}, unknown>, response: Response) {

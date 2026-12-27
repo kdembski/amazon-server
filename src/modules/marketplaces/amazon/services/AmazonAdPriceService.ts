@@ -3,9 +3,9 @@ import { Prisma } from "@prisma/client";
 import { AmazonAdPriceCreateMapper } from "@/modules/marketplaces/amazon/mappers/AmazonAdPriceCreateMapper";
 import { AmazonAdPriceRepository } from "@/modules/marketplaces/amazon/repositories/AmazonAdPriceRepository";
 import { AmazonAdPriceCreateDto } from "@/modules/marketplaces/amazon/dtos/AmazonAdPriceDtos";
-import { AmazonAdLatestPriceRow } from "@/modules/marketplaces/amazon/types/amazon-ad-latest-price-row";
+import { AmazonAdLatestPriceRow } from "@/modules/marketplaces/amazon/types/amazon-ad-latest-price-row.types";
 import { CreatableService } from "@/shared/crud/services/CreatableService";
-import { isDatabaseUnavailable } from "@/shared/http/isDatabaseUnavailable";
+import { isDatabaseUnavailable } from "@/shared/http/helpers/is-database-unavailable";
 import { SystemLogService } from "@/shared/logging/services/SystemLogService";
 
 export class AmazonAdPriceService {

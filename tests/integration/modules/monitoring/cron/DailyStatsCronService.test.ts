@@ -1,4 +1,4 @@
-import { DiscordFormatter } from "@/shared/discord/DiscordFormatter";
+import { DiscordFormatter } from "@/shared/utils/DiscordFormatter";
 import { describe, expect, it, vi } from "vitest";
 import { DailyStatsCronService } from "@/modules/monitoring/cron/DailyStatsCronService";
 import { DiscordLogService } from "@/modules/monitoring/services/DiscordLogService";
@@ -45,9 +45,7 @@ describe("DailyStatsCronService (MySQL)", () => {
         },
         { name: "Exchange rates", value: "EUR -> PLN: **4.30**" },
       ],
-      4,
-      3,
-      3
+      { scraped: 4, comparable: 3, minPrices: 3 }
     );
   });
 });

@@ -1,6 +1,5 @@
 import _ from "lodash";
 import { AmazonAdCreateMapper } from "@/modules/marketplaces/amazon/mappers/AmazonAdCreateMapper";
-import { AmazonAdUpdateMapper } from "@/modules/marketplaces/amazon/mappers/AmazonAdUpdateMapper";
 import { AmazonAdRepository } from "@/modules/marketplaces/amazon/repositories/AmazonAdRepository";
 import { AmazonAdCategoryRepository } from "@/modules/marketplaces/amazon/repositories/AmazonAdCategoryRepository";
 import { CreatableService } from "@/shared/crud/services/CreatableService";
@@ -20,7 +19,6 @@ import {
   AmazonAdCreateDto,
   AmazonAdSelectDto,
 } from "@/modules/marketplaces/amazon/dtos/AmazonAdDtos";
-import { UpdatableService } from "@/shared/crud/services/UpdatableService";
 import { AmazonAdPriceCreateDto } from "@/modules/marketplaces/amazon/dtos/AmazonAdPriceDtos";
 import { SystemLogService } from "@/shared/logging/services/SystemLogService";
 import { IdempotencyCache } from "@/shared/http/IdempotencyCache";
@@ -42,7 +40,6 @@ export class AmazonAdService {
   selectable;
   deletable;
   creatable;
-  updatable;
 
   constructor(
     repository = new AmazonAdRepository(),
@@ -55,7 +52,6 @@ export class AmazonAdService {
     selectable = new SelectableService(repository),
     deletable = new DeletableService(repository),
     creatable = new CreatableService(repository, new AmazonAdCreateMapper()),
-    updatable = new UpdatableService(repository, new AmazonAdUpdateMapper()),
     priceMapper = new AmazonAdListingPriceMapper(),
     logger = SystemLogService.getInstance(),
     categoryRepository = new AmazonAdCategoryRepository(),
@@ -70,7 +66,6 @@ export class AmazonAdService {
     this.selectable = selectable;
     this.deletable = deletable;
     this.creatable = creatable;
-    this.updatable = updatable;
     this.priceMapper = priceMapper;
     this.logger = logger;
     this.categoryRepository = categoryRepository;
@@ -104,8 +99,7 @@ export class AmazonAdService {
   async updatePrices(id: number, prices: AmazonAdPriceCreateDto[]) {
     const ad = await this.selectable.getById(id);
     await this.priceService.store(prices);
-    this.countScraped(prices);
-    this.queueAnomalyCheck(ad, prices);
+    this.handleScraped(ad, prices);
   }
 
   async applyBatch({ prices, deleted }: AmazonAdBatchDto, key?: string) {
@@ -116,18 +110,21 @@ export class AmazonAdService {
 
     const deletedCount = deleted.length ? await this.repository.deleteMany(deleted) : 0;
     this.activityCountService.incrementBy("ad_deleted", "amazon", deletedCount);
-    const durationMs = Date.now() - startedAt;
-    if (durationMs > SLOW_BATCH_MS) {
-      this.logger.warn("AmazonAdService", `Batch of ${prices.length} ads took ${durationMs} ms`, {
-        ads: prices.length,
-        prices: _.sumBy(prices, (item) => item.prices.length),
-        deleted: deleted.length,
-        durationMs,
-        key,
-        queuedAnomalyChecks: this.anomalyCheckQueue.size,
-      });
-    }
+    this.warnIfSlow({ prices, deleted }, Date.now() - startedAt, key);
     return { prices: prices.length, deleted: deletedCount };
+  }
+
+  private warnIfSlow({ prices, deleted }: AmazonAdBatchDto, durationMs: number, key?: string) {
+    if (durationMs <= SLOW_BATCH_MS) return;
+
+    this.logger.warn("AmazonAdService", `Batch of ${prices.length} ads took ${durationMs} ms`, {
+      ads: prices.length,
+      prices: _.sumBy(prices, (item) => item.prices.length),
+      deleted: deleted.length,
+      durationMs,
+      key,
+      queuedAnomalyChecks: this.anomalyCheckQueue.size,
+    });
   }
 
   private async storeBatchPrices(batch: AmazonAdBatchDto["prices"]) {
@@ -143,10 +140,7 @@ export class AmazonAdService {
 
     await this.priceService.store(found.flatMap((item) => item.prices));
     await this.storeMissing(found);
-    found.forEach((item) => {
-      this.countScraped(item.prices);
-      this.queueAnomalyCheck(ads[item.id], item.prices);
-    });
+    found.forEach((item) => this.handleScraped(ads[item.id], item.prices));
   }
 
   private async storeMissing(batch: AmazonAdBatchDto["prices"]) {
@@ -159,13 +153,11 @@ export class AmazonAdService {
     });
   }
 
-  private countScraped(prices: AmazonAdPriceCreateDto[]) {
+  // Counts the scraped ad and queues its anomaly check
+  private handleScraped(ad: AmazonAdSelectDto, prices: AmazonAdPriceCreateDto[]) {
     const scrapedCountryIds = prices.map((price) => price.countryId);
     this.activityCountService.increment("ad_scraped", "amazon", scrapedCountryIds);
-  }
 
-  private queueAnomalyCheck(ad: AmazonAdSelectDto, prices: AmazonAdPriceCreateDto[]) {
-    const scrapedCountryIds = prices.map((price) => price.countryId);
     const getPrices = async () => {
       return this.priceMapper.map(ad.asin, await this.priceService.getComparisonByAd(ad.id), scrapedCountryIds);
     };

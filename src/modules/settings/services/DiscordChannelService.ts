@@ -1,5 +1,5 @@
 import { HttpError } from "@/shared/http/HttpError";
-import { MessagePayload, WebhookMessageCreateOptions } from "discord.js";
+import { maskToken } from "@/modules/settings/helpers/mask-token";
 import { DiscordChannelSelectDto } from "@/modules/settings/dtos/DiscordChannelDtos";
 import { DiscordChannelRepository } from "@/modules/settings/repositories/DiscordChannelRepository";
 import { DiscordChannelCreateMapper } from "@/modules/settings/mappers/DiscordChannelCreateMapper";
@@ -8,9 +8,8 @@ import { DiscordChannelValidator } from "@/modules/settings/services/DiscordChan
 import { SettingCache } from "@/modules/settings/services/SettingCache";
 import { SettingService } from "@/modules/settings/services/SettingService";
 import { DiscordService } from "@/shared/discord/DiscordService";
+import { DiscordMessage } from "@/shared/discord/types/discord-message.types";
 import { SystemLogService } from "@/shared/logging/services/SystemLogService";
-
-export const maskToken = (token: string) => `…${token.slice(-4)}`;
 
 export class DiscordChannelService {
   private repository;
@@ -88,7 +87,7 @@ export class DiscordChannelService {
   // Without a channel id (missing setting) nothing is sent; SettingService logs the missing setting.
   async send(
     channelId: number | undefined,
-    options: string | MessagePayload | WebhookMessageCreateOptions,
+    options: DiscordMessage,
     context: Record<string, unknown> = {}
   ) {
     if (channelId === undefined) return;

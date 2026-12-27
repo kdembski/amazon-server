@@ -1,7 +1,7 @@
 import { CronService } from "@/shared/system/CronService";
 import { SystemLogService } from "@/shared/logging/services/SystemLogService";
 
-export interface RetentionTarget {
+interface RetentionTarget {
   deleteOlderThan(date: Date): Promise<number>;
 }
 

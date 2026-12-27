@@ -3,7 +3,7 @@ import {
   DealCheckProductOutput,
   DealCheckUnit,
   DealCheckValuationOutput,
-} from "@/modules/marketplaces/amazon/types/deal-check";
+} from "@/modules/marketplaces/amazon/types/deal-check.types";
 
 const MIN_REASONING_WORDS = 3;
 const UNITS: DealCheckUnit[] = ["szt.", "g", "ml"];

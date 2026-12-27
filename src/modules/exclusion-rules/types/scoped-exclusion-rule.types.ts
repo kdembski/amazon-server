@@ -1,4 +1,4 @@
-import { ParsedExclusionRule } from "@/modules/exclusion-rules/types/parsed-exclusion-rule";
+import { ParsedExclusionRule } from "@/modules/exclusion-rules/types/parsed-exclusion-rule.types";
 
 export interface ScopedExclusionRule {
   rule: ParsedExclusionRule;

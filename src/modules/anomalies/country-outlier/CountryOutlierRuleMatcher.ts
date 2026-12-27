@@ -1,4 +1,5 @@
-import { ListingPrice } from "@/modules/anomalies/types/listing-price";
+import _ from "lodash";
+import { ListingPrice } from "@/modules/anomalies/types/listing-price.types";
 import { CountryOutlierEvaluator } from "@/modules/anomalies/country-outlier/CountryOutlierEvaluator";
 import { CountryOutlierRule } from "@/modules/anomalies/country-outlier/CountryOutlierRule";
 import { SettingService } from "@/modules/settings/services/SettingService";
@@ -25,11 +26,11 @@ export class CountryOutlierRuleMatcher {
     ]);
     if (!groups || minPrices === undefined) return [];
 
-    return groups.flatMap((group) => {
-      const rule = group
+    const matches = groups.map((group) => {
+      return group
         .map((setting) => new CountryOutlierRule(setting, minPrices, this.evaluator))
         .find((rule) => rule.matches(prices, history));
-      return rule ? [rule] : [];
     });
+    return _.compact(matches);
   }
 }

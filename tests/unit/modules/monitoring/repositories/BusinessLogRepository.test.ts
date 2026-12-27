@@ -66,7 +66,7 @@ describe("BusinessLogRepository", () => {
     expect(query.values).toEqual([date, 2]);
   });
 
-  it("writes delegate to prisma", async () => {
+  it("create delegates to prisma", async () => {
     const { repository, delegate } = setup();
 
     const input = {
@@ -76,10 +76,8 @@ describe("BusinessLogRepository", () => {
       createdAt: new Date(0),
     };
     await repository.create(input);
-    await repository.delete(3);
 
     expect(delegate.create).toHaveBeenCalledWith({ data: input });
-    expect(delegate.delete).toHaveBeenCalledWith({ where: { id: 3 } });
   });
 
   it("createMany delegates to prisma and returns the count", async () => {

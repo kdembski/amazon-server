@@ -1,6 +1,6 @@
-import { ToUpdateInputMapperI } from "@/shared/crud/interfaces/CRUDMapper";
-import { UpdatableRepositoryI } from "@/shared/crud/interfaces/CRUDRepository";
-import { UpdatableServiceI } from "@/shared/crud/interfaces/CRUDService";
+import { ToUpdateInputMapperI } from "@/shared/crud/interfaces/ToUpdateInputMapperI";
+import { UpdatableRepositoryI } from "@/shared/crud/interfaces/UpdatableRepositoryI";
+import { UpdatableServiceI } from "@/shared/crud/interfaces/UpdatableServiceI";
 
 export class UpdatableService<UpdateDto, UpdateInput, Model>
   implements UpdatableServiceI<UpdateDto, Model>

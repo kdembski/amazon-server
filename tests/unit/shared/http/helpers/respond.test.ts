@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
-import { respond } from "@/shared/http/respond";
+import { respond } from "@/shared/http/helpers/respond";
 import { HttpError } from "@/shared/http/HttpError";
-import { fakeResponse } from "../../../support/fakes";
+import { fakeResponse } from "../../../../support/fakes";
 
 describe("respond", () => {
   it("sends the result as JSON", async () => {

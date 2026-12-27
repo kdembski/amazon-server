@@ -1,6 +1,6 @@
 import { AmazonExclusionRuleUpdateDto } from "@/modules/marketplaces/amazon/dtos/AmazonExclusionRuleDtos";
 import { ExclusionRuleValidator } from "@/modules/exclusion-rules/services/ExclusionRuleValidator";
-import { ToUpdateInputMapperI } from "@/shared/crud/interfaces/CRUDMapper";
+import { ToUpdateInputMapperI } from "@/shared/crud/interfaces/ToUpdateInputMapperI";
 import { Prisma } from "@prisma/client";
 
 export class AmazonExclusionRuleUpdateMapper

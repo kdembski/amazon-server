@@ -1,5 +1,5 @@
 import { OnDemandRouter } from "@/modules/on-demand/routes/OnDemandRouter";
-import { AppModule } from "@/shared/types/app-module";
+import { AppModule } from "@/shared/types/app-module.types";
 
 export function createOnDemandModule(): AppModule {
   return {

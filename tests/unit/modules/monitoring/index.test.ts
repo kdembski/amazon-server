@@ -73,6 +73,6 @@ describe("createMonitoringModule", () => {
     await daily.run();
 
     expect(section.getField).toHaveBeenCalledTimes(1);
-    expect(sendDaily).toHaveBeenCalledWith([field], 7, 3, 4);
+    expect(sendDaily).toHaveBeenCalledWith([field], { scraped: 7, comparable: 3, minPrices: 4 });
   });
 });

@@ -1,4 +1,4 @@
-import { ListingPrice } from "@/modules/anomalies/types/listing-price";
+import { ListingPrice } from "@/modules/anomalies/types/listing-price.types";
 import { AnomalyEvaluator } from "@/modules/anomalies/AnomalyEvaluator";
 
 export class CountryOutlierEvaluator extends AnomalyEvaluator {

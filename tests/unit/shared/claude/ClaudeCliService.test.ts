@@ -101,7 +101,7 @@ describe("ClaudeCliService", () => {
   it("runs claude with the given model", async () => {
     const { service, execFile } = setup({ is_error: false, result: "{}", structured_output: {} });
 
-    await service.run("p", "s", schema, "haiku");
+    await service.run("p", "s", schema, { model: "haiku" });
 
     const [, args] = execFile.mock.calls[0] as unknown as [string, string[]];
     expect(args[args.indexOf("--model") + 1]).toBe("haiku");
@@ -111,7 +111,7 @@ describe("ClaudeCliService", () => {
   it("runs claude with the given effort", async () => {
     const { service, execFile } = setup({ is_error: false, result: "{}", structured_output: {} });
 
-    await service.run("p", "s", schema, "haiku", "low");
+    await service.run("p", "s", schema, { model: "haiku", effort: "low" });
 
     const [, args] = execFile.mock.calls[0] as unknown as [string, string[]];
     expect(args[args.indexOf("--effort") + 1]).toBe("low");
@@ -120,7 +120,7 @@ describe("ClaudeCliService", () => {
   it("turns the prompt cache off for an uncached run", async () => {
     const { service, execFile } = setup({ is_error: false, result: "{}", structured_output: {} });
 
-    await service.run("p", "s", schema, "haiku", "low", false);
+    await service.run("p", "s", schema, { model: "haiku", effort: "low", cached: false });
 
     const [, , options] = execFile.mock.calls[0] as unknown as [string, string[], { env: object }];
     expect(options.env).toEqual(expect.objectContaining({ DISABLE_PROMPT_CACHING: "1" }));

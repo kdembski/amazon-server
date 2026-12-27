@@ -4,10 +4,10 @@ import {
   APIEmbed,
   APITextDisplayComponent,
   ComponentType,
-  MessagePayload,
   WebhookClient,
   WebhookMessageCreateOptions,
 } from "discord.js";
+import { DiscordMessage } from "@/shared/discord/types/discord-message.types";
 import { SystemLogService } from "@/shared/logging/services/SystemLogService";
 
 const MAX_EMBED_TITLE_LENGTH = 256;
@@ -31,7 +31,7 @@ export class DiscordService {
     this.logger = logger;
   }
 
-  send(options: string | MessagePayload | WebhookMessageCreateOptions) {
+  send(options: DiscordMessage) {
     if (!this._client) throw Error("Client has not been initialized");
 
     return this.sendWithRetry(this._client, this.truncateTitles(options));
@@ -47,11 +47,7 @@ export class DiscordService {
     );
   }
 
-  private async sendWithRetry(
-    client: WebhookClient,
-    options: string | MessagePayload | WebhookMessageCreateOptions,
-    attempt = 0
-  ): Promise<void> {
+  private async sendWithRetry(client: WebhookClient, options: DiscordMessage, attempt = 0): Promise<void> {
     try {
       await client.send(options);
     } catch (e) {
@@ -82,9 +78,7 @@ export class DiscordService {
   }
 
   // Discord rejects the whole message when an embed title is longer than 256 characters.
-  private truncateTitles(
-    options: string | MessagePayload | WebhookMessageCreateOptions
-  ) {
+  private truncateTitles(options: DiscordMessage) {
     if (typeof options === "string") return options;
 
     const { embeds } = options as WebhookMessageCreateOptions;
@@ -100,9 +94,7 @@ export class DiscordService {
     } as WebhookMessageCreateOptions;
   }
 
-  private summarize(
-    options: string | MessagePayload | WebhookMessageCreateOptions
-  ) {
+  private summarize(options: DiscordMessage) {
     if (typeof options === "string") return { content: options };
 
     const { content, embeds, components } = options as WebhookMessageCreateOptions;

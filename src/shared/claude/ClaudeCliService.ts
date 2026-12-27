@@ -1,6 +1,7 @@
 import _ from "lodash";
 import { execFile as execFileCallback, ExecFileOptions } from "node:child_process";
 import { promisify } from "node:util";
+import { ClaudeCliContent, ClaudeCliOptions, ClaudeCliRun } from "@/shared/claude/types/claude-cli.types";
 
 type ExecFile = (
   file: string,
@@ -17,22 +18,7 @@ interface ClaudeCliResult {
   modelUsage?: Record<string, object>;
 }
 
-export interface ClaudeCliImage {
-  url: string;
-}
-
-export type ClaudeCliContent = string | ClaudeCliImage;
-
-export type ClaudeCliModel = "opus" | "sonnet" | "haiku";
-
-export type ClaudeCliEffort = "low" | "medium" | "high" | "xhigh" | "max";
-
 type ContentBlock = { type: "text"; text: string } | { type: "image"; source: { type: "url"; url: string } };
-
-export interface ClaudeCliRun {
-  output: unknown;
-  usage: { turns?: number; tokens?: object };
-}
 
 const OMITTED_USAGE_FIELDS = [
   "costUSD",
@@ -53,14 +39,11 @@ export class ClaudeCliService {
   }
 
   // Resolves with the answer matching `schema` (--json-schema) and the usage; images go in by URL where they stand.
-  // A cache write costs 2x the input price, so `cached` = false is cheaper for a long prompt that is never repeated.
   async run(
     content: ClaudeCliContent | ClaudeCliContent[],
     systemPrompt: string,
     schema: object,
-    model: ClaudeCliModel = "opus",
-    effort?: ClaudeCliEffort,
-    cached = true
+    { model = "opus", effort, cached = true }: ClaudeCliOptions = {}
   ): Promise<ClaudeCliRun> {
     const cli = this.execFile(
       "claude",

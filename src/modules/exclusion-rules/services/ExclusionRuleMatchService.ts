@@ -1,12 +1,15 @@
 import { ExclusionRuleTargetI } from "@/modules/exclusion-rules/interfaces/ExclusionRuleTargetI";
 import { ExclusionRuleFingerprintRepository } from "@/modules/exclusion-rules/repositories/ExclusionRuleFingerprintRepository";
-import { ScopedExclusionRule } from "@/modules/exclusion-rules/types/scoped-exclusion-rule";
+import {
+  ExclusionRuleMatchFilter,
+  ExclusionRuleMatchResult,
+  ExclusionRuleRow,
+  IsExcluded,
+} from "@/modules/exclusion-rules/types/exclusion-rule-match.types";
+import { ScopedExclusionRule } from "@/modules/exclusion-rules/types/scoped-exclusion-rule.types";
 import { ExclusionRuleParser } from "@/modules/exclusion-rules/services/ExclusionRuleParser";
 import { ScopedExclusionRuleMatcher } from "@/modules/exclusion-rules/services/ScopedExclusionRuleMatcher";
 import { SystemLogService } from "@/shared/logging/services/SystemLogService";
-
-type ExclusionRuleRow = Awaited<ReturnType<ExclusionRuleTargetI["getExclusionRules"]>>[number];
-type IsExcluded = (name: string, scope: number | null) => boolean;
 
 export class ExclusionRuleMatchService {
   private targets;
@@ -39,13 +42,13 @@ export class ExclusionRuleMatchService {
 
     try {
       for (const target of this.targets) {
-        await this.syncTarget(target).catch((error) =>
+        await this.syncTarget(target).catch((error) => {
           this.logger.error(
             "ExclusionRuleMatchService",
             `Exclusion rule matching of ${target.constructor.name} failed`,
             { error, target: target.constructor.name }
-          )
-        );
+          );
+        });
       }
     } finally {
       this.isRunning = false;
@@ -91,7 +94,7 @@ export class ExclusionRuleMatchService {
     rules: number,
     activeScopes: number[],
     scopes: number[] | undefined,
-    { excluded, included, scanned }: { excluded: number; included: number; scanned: number },
+    { excluded, included, scanned }: ExclusionRuleMatchResult,
     durationMs: number
   ) {
     this.logger.info(
@@ -140,10 +143,7 @@ export class ExclusionRuleMatchService {
   }
 
   // One fingerprint per scope; the key "" holds the rules without a scope
-  private getFingerprint(
-    rules: ExclusionRuleRow[],
-    activeScopes: number[]
-  ) {
+  private getFingerprint(rules: ExclusionRuleRow[], activeScopes: number[]) {
     const lines = new Map<string, string[]>();
     const add = (key: string, line: string) => {
       lines.set(key, [...(lines.get(key) ?? []), line]);
@@ -156,7 +156,7 @@ export class ExclusionRuleMatchService {
   private getChangedScopes(
     previous: Map<string, string> | undefined,
     current: Map<string, string>
-  ): "new" | number[] | undefined {
+  ): ExclusionRuleMatchFilter | undefined {
     if (!previous || previous.get("") !== current.get("")) return undefined;
 
     const keys = new Set([...previous.keys(), ...current.keys()]);
@@ -167,9 +167,7 @@ export class ExclusionRuleMatchService {
     return changed.length ? changed : "new";
   }
 
-  private parseExclusionRules(
-    rules: ExclusionRuleRow[]
-  ): ScopedExclusionRule[] {
+  private parseExclusionRules(rules: ExclusionRuleRow[]): ScopedExclusionRule[] {
     return rules.flatMap(({ value, scope, inverted }) => {
       try {
         return [{ rule: this.parser.parse(value), scope, inverted }];

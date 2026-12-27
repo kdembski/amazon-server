@@ -4,12 +4,12 @@ import { Router } from "express";
 
 export class StatsRouter implements SubRouterI {
   private controller;
-  private _router;
+  readonly router;
   readonly path = "/stats";
 
   constructor(controller = new StatsController(), router = Router()) {
     this.controller = controller;
-    this._router = router;
+    this.router = router;
   }
 
   build() {
@@ -17,9 +17,5 @@ export class StatsRouter implements SubRouterI {
     this.router.get("/logs", (req, res) => this.controller.getLogs(req, res));
 
     return this;
-  }
-
-  get router() {
-    return this._router;
   }
 }
