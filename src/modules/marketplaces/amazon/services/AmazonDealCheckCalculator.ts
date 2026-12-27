@@ -67,7 +67,8 @@ export class AmazonDealCheckCalculator {
     return { ...answer, verdict: this.getVerdict(profit, roi), profit: round(profit, 2), roi: round(roi, 1) };
   }
 
-  // weight is the sum of the final weights.
+  // The mean of the offers' prices scaled to the product's quantity, weighted by their ratings and then by their price
+  // factor. weight is the sum of the final weights.
   // The price factor compares each offer with the weighted median of the offers and the estimate, so a lone offer has a
   // reference and an outlier does not shift it.
   private getPrice(offers: DealCheckValuedOffer[], quantity: number, estimates: WeightedPrice[]) {
@@ -81,9 +82,8 @@ export class AmazonDealCheckCalculator {
     return { price: round(this.getWeightedMean(weighted), 2), weight: _.sumBy(weighted, "weight") };
   }
 
-  // The mean of the offers' prices scaled to the product's quantity, weighted by their ratings and then by their price
-  // factor; a rating of 0 drops the offer and match counts squared. An offer of another quantity loses weight linearly
-  // with the ratio of the smaller quantity to the larger, down to MIN_QUANTITY_WEIGHT.
+  // A rating of 0 drops the offer and match counts squared. An offer of another quantity loses weight linearly with the
+  // ratio of the smaller quantity to the larger, down to MIN_QUANTITY_WEIGHT.
   private getWeightedPrice(offer: DealCheckValuedOffer, quantity: number) {
     const value = getScaledPrice(offer.price, offer.quantity, quantity);
     const match = offer.match / MAX_RATING;

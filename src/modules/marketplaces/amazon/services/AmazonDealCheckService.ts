@@ -109,6 +109,7 @@ export class AmazonDealCheckService {
 
   private async logDone(ad: AmazonAdSelectDto, { answer, analysis }: DealCheckResult) {
     const { offers, usage, sources } = analysis;
+
     try {
       await this.businessLogService.creatable.create({
         type: "deal_check_done",
