@@ -69,12 +69,12 @@ export class AmazonDealCheckCalculator {
 
   // The mean of the offers' prices scaled to the product's quantity, weighted by their ratings and then by their price
   // factor. weight is the sum of the final weights.
-  // The price factor compares each offer with the weighted median of the offers and the estimate, so a lone offer has a
-  // reference and an outlier does not shift it.
   private getPrice(offers: DealCheckValuedOffer[], quantity: number, estimates: WeightedPrice[]) {
     const prices = offers.map((offer) => this.getWeightedPrice(offer, quantity));
     if (!_.sumBy(prices, "weight")) return { price: null, weight: 0 };
 
+    // The price factor compares each offer with the weighted median of the offers and the estimate, so a lone offer has
+    // a reference and an outlier does not shift it.
     const median = this.getWeightedMedian([...prices, ...estimates]);
     const weighted = prices.map((price) => {
       return { ...price, weight: price.weight * this.getPriceFactor(price.value, median, price.match) };

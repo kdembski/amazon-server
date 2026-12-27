@@ -14,6 +14,7 @@ import { RetentionCleanupCronService } from "@/shared/system/RetentionCleanupCro
 import { DatabaseBackupCronService } from "@/shared/system/DatabaseBackupCronService";
 
 const RETENTION_DAYS = 30;
+const BACKUP_KEEP_COUNT = 7;
 
 export function createMonitoringModule(
   sections: DailyReportSectionI[]
@@ -30,7 +31,7 @@ export function createMonitoringModule(
       new ScraperMetricRollupCronService(),
       new RetentionCleanupCronService("00 15 04 * * *", "system logs", RETENTION_DAYS, SystemLogService.getInstance()),
       new ProcessMetricsCronService("worker"),
-      new DatabaseBackupCronService("00 00 01 * * *", "/backups", 7),
+      new DatabaseBackupCronService("00 00 01 * * *", "/backups", BACKUP_KEEP_COUNT),
     ],
   };
 }

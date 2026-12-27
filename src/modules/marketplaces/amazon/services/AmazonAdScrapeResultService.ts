@@ -16,6 +16,8 @@ import { SystemLogService } from "@/shared/logging/services/SystemLogService";
 import { IdempotencyCache } from "@/shared/http/IdempotencyCache";
 
 const SLOW_BATCH_MS = 10_000;
+// SystemLog rows of these messages have always had this source
+const LOG_SOURCE = "AmazonAdService";
 
 // Applies the results the scrapers send: prices, missing routes and deleted ads
 export class AmazonAdScrapeResultService {
@@ -74,7 +76,7 @@ export class AmazonAdScrapeResultService {
   private warnIfSlow({ prices, deleted }: AmazonAdBatchDto, durationMs: number, key?: string) {
     if (durationMs <= SLOW_BATCH_MS) return;
 
-    this.logger.warn("AmazonAdService", `Batch of ${prices.length} ads took ${durationMs} ms`, {
+    this.logger.warn(LOG_SOURCE, `Batch of ${prices.length} ads took ${durationMs} ms`, {
       ads: prices.length,
       prices: _.sumBy(prices, (item) => item.prices.length),
       deleted: deleted.length,
@@ -89,7 +91,7 @@ export class AmazonAdScrapeResultService {
     const [found, missing] = _.partition(batch, (item) => ads[item.id]);
     if (missing.length) {
       this.logger.warn(
-        "AmazonAdService",
+        LOG_SOURCE,
         `Skipped the prices of ${missing.length} ads missing in the database`,
         { adIds: missing.map((item) => item.id) }
       );
@@ -103,7 +105,7 @@ export class AmazonAdScrapeResultService {
   private async storeMissing(batch: AmazonAdBatchDto["prices"]) {
     const ads = batch.map((item) => ({ id: item.id, routeIds: item.missingRouteIds ?? [] }));
     await this.missingService.store(ads).catch((error) => {
-      this.logger.error("AmazonAdService", "Storing the missing routes of ads failed", {
+      this.logger.error(LOG_SOURCE, "Storing the missing routes of ads failed", {
         error,
         adIds: ads.filter((ad) => ad.routeIds.length).map((ad) => ad.id),
       });
