@@ -32,6 +32,16 @@ describe("AmazonDealCheckPromptBuilder", () => {
     ]);
   });
 
+  it("lists the size and a UPC as given, without a line for the used condition", () => {
+    expect(builder.getDetailsLines({ ...details, size: "M", used: true, gtin: "197737124694" })).toEqual([
+      "Marka: Logitech",
+      "Liczba sztuk: 2",
+      "Rozmiar: M",
+      "Pojemność: 1 l",
+      "GTIN: 197737124694",
+    ]);
+  });
+
   it("builds the product prompt, with brak danych without details", () => {
     expect(builder.getProductPrompt(ad, null)).toBe(
       ["Tytuł: Mysz", "ASIN: B000TEST01", `Kategoria: ${ad.category.name}`, "Szczegóły produktu z Amazona:", "brak danych"].join("\n")
@@ -56,6 +66,9 @@ describe("AmazonDealCheckPromptBuilder", () => {
       { url: "https://ceneostatic.pl/p/t-y.jpg" },
       "</oferta>",
     ]);
+    expect(builder.getValuationContent(ad, "p", offers)).toEqual(
+      expect.arrayContaining([{ url: offers[0]!.image }, { url: offers[2]!.image }])
+    );
   });
 
   it("builds the valuation content with the date, the product and each offer's lines and images", () => {
@@ -66,11 +79,14 @@ describe("AmazonDealCheckPromptBuilder", () => {
       site: "Ceneo",
       marketplace: "empik",
       image: "https://img/1",
-      additionalImages: ["https://img/2"],
+      additionalImages: ["https://img/2", "https://img/3"],
       rating: { average: 4.5, count: 3 },
       recentlyBought: 4,
       offerCount: 2,
-      parameters: [{ name: "Kolor", values: ["czarny", "biały"] }],
+      parameters: [
+        { name: "Liczba sztuk", values: ["2"] },
+        { name: "Kolor", values: ["czarny", "biały"] },
+      ],
     };
 
     expect(builder.getValuationContent(ad, "prompt", [offer])).toEqual([
@@ -88,9 +104,11 @@ describe("AmazonDealCheckPromptBuilder", () => {
       "Kupione w ostatnich 90 dniach: 4",
       "Liczba ofert produktu: 2",
       "Parametry:",
+      "- Liczba sztuk: 2",
       "- Kolor: czarny, biały",
       { url: "https://img/1" },
       { url: "https://img/2" },
+      { url: "https://img/3" },
       "</oferta>",
     ]);
   });

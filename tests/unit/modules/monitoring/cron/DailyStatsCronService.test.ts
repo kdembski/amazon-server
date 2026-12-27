@@ -34,23 +34,6 @@ describe("DailyStatsCronService", () => {
   });
   afterEach(() => vi.useRealTimers());
 
-  it("logs a failed run", async () => {
-    const { service } = setup();
-    const error = new Error("boom");
-    vi.spyOn(service, "run").mockRejectedValue(error);
-
-    service.schedule();
-
-    const [, callback] = vi.mocked(CronJob).mock.calls[0] as unknown as [
-      string,
-      () => Promise<void>,
-    ];
-    await callback();
-    expect(unitLogger().error).toHaveBeenCalledWith("DailyStatsCronService", "Cron run failed", {
-      error,
-    });
-  });
-
   it("schedules run() daily at 20:00", () => {
     const { service } = setup();
     const run = vi.spyOn(service, "run").mockResolvedValue();

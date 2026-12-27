@@ -3,7 +3,6 @@ import { ScraperMetricValidator } from "@/modules/monitoring/services/ScraperMet
 import { HttpError } from "@/shared/http/HttpError";
 
 const validator = new ScraperMetricValidator();
-const parseScraperMetrics = (body: unknown) => validator.validateMetrics(body);
 
 const valid = () => ({
   site: "amazon",
@@ -20,41 +19,41 @@ const withMetric = (metric: Record<string, unknown>) => ({
   metrics: [{ metric: "requests", value: 1, ...metric }],
 });
 
-describe("parseScraperMetrics", () => {
+describe("ScraperMetricValidator.validateMetrics", () => {
   it("returns the dto for a valid body", () => {
-    expect(parseScraperMetrics(valid())).toEqual(valid());
+    expect(validator.validateMetrics(valid())).toEqual(valid());
   });
 
   it.each(["1970-01-01T00:00:01.000Z", "2038-01-19T03:14:07.000Z"])(
     "accepts periodStart %s at the TIMESTAMP range edge",
     (periodStart) => {
-      expect(parseScraperMetrics({ ...valid(), periodStart }).periodStart).toBe(
+      expect(validator.validateMetrics({ ...valid(), periodStart }).periodStart).toBe(
         periodStart
       );
     }
   );
 
   it("names the periodStart limits", () => {
-    expect(() => parseScraperMetrics({ ...valid(), periodStart: "yesterday" })).toThrow(
+    expect(() => validator.validateMetrics({ ...valid(), periodStart: "yesterday" })).toThrow(
       "periodStart must be an ISO 8601 UTC timestamp between 1970-01-01T00:00:01.000Z and 2038-01-19T03:14:07.000Z"
     );
   });
 
   it("accepts site ceneo and skapiec", () => {
-    expect(parseScraperMetrics({ ...valid(), site: "ceneo", type: "search" })).toMatchObject({ site: "ceneo", type: "search" });
-    expect(parseScraperMetrics({ ...valid(), site: "skapiec" }).site).toBe("skapiec");
+    expect(validator.validateMetrics({ ...valid(), site: "ceneo", type: "search" })).toMatchObject({ site: "ceneo", type: "search" });
+    expect(validator.validateMetrics({ ...valid(), site: "skapiec" }).site).toBe("skapiec");
   });
 
   it("rejects the old marketplace and flow fields", () => {
     const { site: _site, type: _type, ...rest } = valid();
 
-    expect(() => parseScraperMetrics({ ...rest, marketplace: "amazon", flow: "pdp" })).toThrow(
+    expect(() => validator.validateMetrics({ ...rest, marketplace: "amazon", flow: "pdp" })).toThrow(
       "site must be one of: amazon, ceneo, skapiec, allegro"
     );
   });
 
   it("names the sites when the site is unknown", () => {
-    expect(() => parseScraperMetrics({ ...valid(), site: "olx" })).toThrow(
+    expect(() => validator.validateMetrics({ ...valid(), site: "olx" })).toThrow(
       "site must be one of: amazon, ceneo, skapiec, allegro"
     );
   });
@@ -62,7 +61,7 @@ describe("parseScraperMetrics", () => {
   it("accepts an empty metrics array", () => {
     const body = { ...valid(), metrics: [] };
 
-    expect(parseScraperMetrics(body).metrics).toEqual([]);
+    expect(validator.validateMetrics(body).metrics).toEqual([]);
   });
 
   it("accepts the maximum lengths and 1000 metrics", () => {
@@ -77,7 +76,7 @@ describe("parseScraperMetrics", () => {
       })),
     };
 
-    expect(parseScraperMetrics(body).metrics).toHaveLength(1000);
+    expect(validator.validateMetrics(body).metrics).toHaveLength(1000);
   });
 
   it.each([
@@ -118,7 +117,7 @@ describe("parseScraperMetrics", () => {
     ["Infinity value", withMetric({ value: Infinity })],
     ["negative value", withMetric({ value: -1 })],
   ])("throws a 400 HttpError for %s", (_name, body) => {
-    expect(() => parseScraperMetrics(body)).toThrow(expect.objectContaining({ status: 400 }));
+    expect(() => validator.validateMetrics(body)).toThrow(expect.objectContaining({ status: 400 }));
   });
 });
 

@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { ClaudeCliService } from "@/shared/claude/ClaudeCliService";
 
 const schema = { type: "object", properties: { verdict: { type: "string" } } };
@@ -16,10 +16,6 @@ const setup = (result: Promise<object> | object) => {
 const sentMessage = (end: ReturnType<typeof vi.fn>) => JSON.parse(end.mock.calls[0][0]);
 
 describe("ClaudeCliService", () => {
-  afterEach(() => {
-    vi.unstubAllEnvs();
-  });
-
   it("runs claude without tools and with the schema and returns its structured output and usage", async () => {
     vi.stubEnv("CLAUDE_CODE_OAUTH_TOKEN", "token");
     vi.stubEnv("DATABASE_URL", "mysql://secret");

@@ -60,6 +60,5 @@ describe("ApiTokenMiddleware", () => {
     new ApiTokenMiddleware().handle(request, response, next);
 
     expect(next).toHaveBeenCalledOnce();
-    vi.unstubAllEnvs();
   });
 });

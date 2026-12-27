@@ -58,6 +58,17 @@ describe("PriceDropRuleMatcher", () => {
     expect(settings.get).not.toHaveBeenCalled();
   });
 
+  it("leaves a matching non-reportable country out of countryPrices", async () => {
+    const groups = [[{ channelId: 1, dropPercent: 50 }]];
+    const notReportable = [buildListingPrice({ value: 40, reportable: false }), ...history(100)];
+    const reportable = history(40, 100);
+
+    expect(await matcher(groups).getMatches([notReportable, reportable])).toEqual({
+      countryPrices: [reportable],
+      channels: [plain(1)],
+    });
+  });
+
   it("matches nothing without the priceDrop.ruleGroups setting", async () => {
     expect(await matcher().getMatches([history(10, 100)])).toEqual({ countryPrices: [], channels: [] });
   });

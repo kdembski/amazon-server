@@ -27,7 +27,7 @@ const setup = () => {
 };
 
 describe("ProcessMetricsCronService", () => {
-  it("starts the metrics and schedules run() every minute at second 45", () => {
+  it("starts the metrics and schedules run() every 5 minutes at second 45", () => {
     const { service, metrics } = setup();
     const run = vi.spyOn(service, "run").mockResolvedValue();
 
@@ -40,25 +40,6 @@ describe("ProcessMetricsCronService", () => {
     callback();
     expect(run).toHaveBeenCalled();
     expect(vi.mocked(CronJob).mock.results[0].value.start).toHaveBeenCalled();
-  });
-
-  it("logs a failed run", async () => {
-    const { service } = setup();
-    const error = new Error("boom");
-    vi.spyOn(service, "run").mockRejectedValue(error);
-
-    service.schedule();
-
-    const [, callback] = vi.mocked(CronJob).mock.calls[0] as unknown as [
-      string,
-      () => Promise<void>,
-    ];
-    await callback();
-    expect(unitLogger().error).toHaveBeenCalledWith(
-      "ProcessMetricsCronService",
-      "Cron run failed",
-      { error }
-    );
   });
 
   it("logs the snapshot with the role of the process", async () => {

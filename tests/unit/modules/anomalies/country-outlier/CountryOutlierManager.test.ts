@@ -384,6 +384,5 @@ describe("CountryOutlierManager", () => {
       expect(reporter.report.mock.calls.map((call) => call[2])).toEqual([4]);
       expect(reporter.setReportedPrice).toHaveBeenCalledTimes(1);
     });
-
   });
 });

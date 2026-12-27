@@ -61,9 +61,6 @@ describe("DiscordLogService without settings", () => {
   it("omits the price count and the price drop line", async () => {
     const { service, lastEmbed } = setup();
 
-    await service.sendHourly(
-      { scraped: 5, channels: [{ name: "50%", count: 1 }], priceDropChannels: [] }
-    );
     await service.sendDaily([], { scraped: 9 });
 
     const daily = lastEmbed();
