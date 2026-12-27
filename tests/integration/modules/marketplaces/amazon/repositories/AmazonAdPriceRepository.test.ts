@@ -89,6 +89,56 @@ describe("AmazonAdPriceRepository (MySQL)", () => {
     expect(groups[0][1].createdAt).toEqual(minute(3));
   });
 
+  it("getComparisonByAd counts the newest price as an older one once it was seen again, dated when last seen", async () => {
+    const ad = await seedAd();
+    const { countryId } = await seedAmazonCountry();
+    await seedPrice({ adId: ad.id, countryId, value: 10, createdAt: minute(1), lastSeenAt: minute(2) });
+    await seedPrice({ adId: ad.id, countryId, value: 5, createdAt: minute(3), lastSeenAt: minute(3) });
+
+    const fresh = await repository.getComparisonByAd(ad.id);
+    expect(fresh[0].map((p) => [p.value.toNumber(), p.createdAt])).toEqual([[5, minute(3)], [10, minute(2)]]);
+
+    await repository.touch([{ adId: ad.id, countryId, createdAt: minute(3) }], minute(4));
+    const seen = await repository.getComparisonByAd(ad.id);
+    expect(seen[0].map((p) => [p.value.toNumber(), p.createdAt])).toEqual([[5, minute(4)], [5, minute(4)]]);
+  });
+
+  it("getLatestByAds returns the newest price of every country of the given ads", async () => {
+    const ad = await seedAd();
+    const other = await seedAd();
+    const pl = await seedAmazonCountry();
+    const de = await seedAmazonCountry();
+    await seedPrice({ adId: ad.id, countryId: pl.countryId, value: 1, createdAt: minute(1) });
+    await seedPrice({ adId: ad.id, countryId: pl.countryId, value: 2, shippedByAmazon: false, createdAt: minute(2) });
+    await seedPrice({ adId: ad.id, countryId: de.countryId, value: 3, createdAt: minute(1) });
+    await seedPrice({ adId: other.id, countryId: pl.countryId, value: 4, createdAt: minute(5) });
+
+    const rows = await repository.getLatestByAds([ad.id]);
+
+    expect(
+      rows
+        .map((row) => [row.countryId, row.value.toNumber(), Boolean(row.shippedByAmazon), row.createdAt])
+        .sort((a, b) => Number(a[0]) - Number(b[0]))
+    ).toEqual(
+      [
+        [pl.countryId, 2, false, minute(2)],
+        [de.countryId, 3, true, minute(1)],
+      ].sort((a, b) => Number(a[0]) - Number(b[0]))
+    );
+  });
+
+  it("touch updates lastSeenAt of only the given prices", async () => {
+    const ad = await seedAd();
+    const { countryId } = await seedAmazonCountry();
+    await seedPrice({ adId: ad.id, countryId, createdAt: minute(1), lastSeenAt: minute(1) });
+    await seedPrice({ adId: ad.id, countryId, createdAt: minute(2), lastSeenAt: minute(2) });
+
+    expect(await repository.touch([{ adId: ad.id, countryId, createdAt: minute(2) }], minute(9))).toBe(1);
+
+    const prices = await prisma.amazonAdPrice.findMany({ orderBy: { createdAt: "asc" } });
+    expect(prices.map((p) => p.lastSeenAt)).toEqual([minute(1), minute(9)]);
+  });
+
   it("stores Decimal(9,2) exactly and rounds extra fractional digits", async () => {
     await seedPrice({ value: "1234567.89", createdAt: minute(0) });
     await seedPrice({ value: "10.005", createdAt: minute(1) });
@@ -132,5 +182,14 @@ describe("AmazonAdPriceRepository (MySQL)", () => {
     expect(await repository.deleteOlderThan(minute(3), 2)).toBe(3);
     const remaining = await prisma.amazonAdPrice.findMany({ orderBy: { createdAt: "asc" } });
     expect(remaining.map((r) => r.createdAt)).toEqual([minute(3), minute(4)]);
+  });
+
+  it("deleteOlderThan keeps old prices seen again after the date", async () => {
+    await seedPrice({ createdAt: minute(0), lastSeenAt: minute(1) });
+    await seedPrice({ createdAt: minute(1), lastSeenAt: minute(5) });
+
+    expect(await repository.deleteOlderThan(minute(3))).toBe(1);
+    const remaining = await prisma.amazonAdPrice.findMany();
+    expect(remaining.map((r) => r.createdAt)).toEqual([minute(1)]);
   });
 });

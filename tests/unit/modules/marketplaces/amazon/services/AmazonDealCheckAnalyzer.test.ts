@@ -155,6 +155,17 @@ describe("AmazonDealCheckAnalyzer", () => {
     ]);
   });
 
+  it("sends the first Amazon GTIN, a GTIN-14 shortened to the EAN-13 and a UPC as given", async () => {
+    const run = async (gtin: string) => {
+      const { analyzer, run } = setup(undefined, { details: { ...noDetails, gtin } });
+      await analyzer.getAnalysis(ad);
+      return run.mock.calls[0][0];
+    };
+
+    expect(await run("04055744021350, 04059433816418")).toMatch(/\nGTIN: 4055744021350$/);
+    expect(await run("197737124694")).toMatch(/\nGTIN: 197737124694$/);
+  });
+
   it("sends the size, capacity and GTIN found without the product condition", async () => {
     const used = { ...noDetails, size: "M", capacity: "128 GB", gtin: "00697003831139", used: true };
     const { analyzer, run } = setup(undefined, { details: used });
@@ -162,7 +173,7 @@ describe("AmazonDealCheckAnalyzer", () => {
     await analyzer.getAnalysis(ad);
 
     expect(run.mock.calls[0][0]).toMatch(
-      /Szczegóły produktu z Amazona:\nRozmiar: M\nPojemność: 128 GB\nGTIN: 00697003831139$/
+      /Szczegóły produktu z Amazona:\nRozmiar: M\nPojemność: 128 GB\nGTIN: 0697003831139$/
     );
   });
 
@@ -237,10 +248,10 @@ describe("AmazonDealCheckAnalyzer", () => {
   });
 
   const allOffers = [
-    ...offer(1, etuiLines),
-    ...offer(2, allegroLines),
-    ...offer(3, ceneoLines, "https://img/c1"),
-    ...offer(4, skapiecLines, "https://img/s1"),
+    ...offer(1, ceneoLines, "https://img/c1"),
+    ...offer(2, etuiLines),
+    ...offer(3, skapiecLines, "https://img/s1"),
+    ...offer(4, allegroLines),
   ];
 
   it("skips the filter and sends every offer to the valuation stage when the Amazon product has no image", async () => {
@@ -261,13 +272,13 @@ describe("AmazonDealCheckAnalyzer", () => {
     expect(run.mock.calls[1][0]).toEqual([...product(), ...offer(1, allegroLines)]);
   });
 
-  it("sends the date, the product and each offer in its tag with its image, cheapest first, to the valuation stage", async () => {
+  it("sends the date, the product and each offer in its tag with its image, in search order, to the valuation stage", async () => {
     const { analyzer, run } = setup([productOutput(), filterOutput([3, 9]), valuationOutput()]);
 
     await analyzer.getAnalysis(ad);
 
     expect(run.mock.calls[2]).toEqual([
-      [...product(), ...offer(1, etuiLines), ...offer(2, allegroLines), ...offer(3, skapiecLines, "https://img/s1")],
+      [...product(), ...offer(1, etuiLines), ...offer(2, skapiecLines, "https://img/s1"), ...offer(3, allegroLines)],
       AMAZON_DEAL_CHECK_VALUATION_PROMPT,
       AMAZON_DEAL_CHECK_VALUATION_SCHEMA,
     ]);
@@ -306,15 +317,15 @@ describe("AmazonDealCheckAnalyzer", () => {
     ]);
   });
 
-  it("sends at most the 10 cheapest offers to the valuation stage", async () => {
+  it("sends at most the first 10 offers in search order to the valuation stage", async () => {
     const many = Array.from({ length: 12 }, (_, i) => ({ name: `P${i}`, price: 100 - i }));
     const { analyzer, run } = setup([productOutput(), valuationOutput()], { ...noOffers, ceneo: { offers: many } });
 
     await analyzer.getAnalysis(ad);
 
     expect(run.mock.calls[1][0].slice(product().length)).toEqual(
-      [11, 10, 9, 8, 7, 6, 5, 4, 3, 2].flatMap((i, index) => {
-        return offer(index + 1, [`Nazwa: P${i}`, `Cena: ${100 - i} zł`, "Serwis: Ceneo"]);
+      [0, 1, 2, 3, 4, 5, 6, 7, 8, 9].flatMap((i) => {
+        return offer(i + 1, [`Nazwa: P${i}`, `Cena: ${100 - i} zł`, "Serwis: Ceneo"]);
       })
     );
   });
@@ -331,7 +342,7 @@ describe("AmazonDealCheckAnalyzer", () => {
         estimate: [320],
         reasoning: "Oferty zgodne z szacunkiem.",
       },
-      offers: [{ ...allegro[0], site: "Allegro", quantity: 2, match: 3.5, quality: 0 }],
+      offers: [{ ...ceneo[1], site: "Ceneo", quantity: 2, match: 3.5, quality: 0 }],
       usage: { product: { turns: 1 }, filter: { turns: 2 }, valuation: { turns: 3 } },
       sources: {
         details,
@@ -341,8 +352,18 @@ describe("AmazonDealCheckAnalyzer", () => {
           { ...skapiec[0], site: "Skąpiec" },
           { ...allegro[0], site: "Allegro" },
         ],
+        filtered: [1, 3, 4],
+        candidates: [1, 2, 3, 4],
       },
     });
+  });
+
+  it("stores no filter answer and every offer as candidates when the filter did not run", async () => {
+    const { analyzer } = setup([productOutput(), valuationOutput()]);
+
+    const analysis = await analyzer.getAnalysis({ ...ad, image: "" });
+
+    expect(analysis?.sources).toEqual(expect.objectContaining({ filtered: null, candidates: [1, 2, 3, 4] }));
   });
 
   it("sends brak ofert when the filter kept none", async () => {

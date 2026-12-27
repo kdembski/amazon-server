@@ -9,14 +9,18 @@ export class BatchDeleter {
     this.prisma = prisma;
   }
 
-  // `table` and `column` go into the SQL as they are: pass only constants
-  async deleteOlderThan(table: string, column: string, date: Date, batchSize = 10_000) {
+  // `table` and the columns go into the SQL as they are: pass only constants. A row with `alsoColumn` stays while
+  // that column is not null and not before the date.
+  async deleteOlderThan(table: string, column: string, date: Date, batchSize = 10_000, alsoColumn?: string) {
+    const also = alsoColumn
+      ? Prisma.sql` AND (${Prisma.raw(alsoColumn)} IS NULL OR ${Prisma.raw(alsoColumn)} < ${date})`
+      : Prisma.empty;
     let total = 0;
     let deleted;
 
     do {
       deleted = await this.prisma.$executeRaw(
-        Prisma.sql`DELETE FROM ${Prisma.raw(table)} WHERE ${Prisma.raw(column)} < ${date} LIMIT ${batchSize}`
+        Prisma.sql`DELETE FROM ${Prisma.raw(table)} WHERE ${Prisma.raw(column)} < ${date}${also} LIMIT ${batchSize}`
       );
       total += deleted;
     } while (deleted === batchSize);

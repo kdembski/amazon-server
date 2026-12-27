@@ -143,6 +143,7 @@ export class ScraperMetricRepository {
     return _min.periodStart;
   }
 
+  // READ COMMITTED reads ScraperMetric without next-key locks, which deadlocked with concurrent metric inserts
   async rollUpHour(hour: Date) {
     const end = new Date(hour.getTime() + HOUR_MS);
     const [, inserted] = await this.prisma.$transaction([
@@ -154,7 +155,7 @@ export class ScraperMetricRepository {
         WHERE periodStart >= ${hour} AND periodStart < ${end}
           AND metric IN (${Prisma.join(SUMMARY_METRICS)})
         GROUP BY scraper, site, type, metric, country, outcome`,
-    ]);
+    ], { isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted });
     return inserted;
   }
 

@@ -34,6 +34,36 @@ describe("AmazonAdPriceRepository", () => {
     expect(mapper.toCountryGroups).toHaveBeenCalledWith(rows);
   });
 
+  it("getLatestByAds queries the newest price of every country of the ads", async () => {
+    const { repository, $queryRaw } = setup();
+    const rows = [{ adId: 1 }];
+    $queryRaw.mockResolvedValue(rows);
+
+    expect(await repository.getLatestByAds([1, 2])).toBe(rows);
+
+    const [strings, ...values] = $queryRaw.mock.calls[0];
+    expect(strings.join("?")).toContain("WHERE adId IN (?)");
+    expect(values[0].values).toEqual([1, 2]);
+  });
+
+  it("touch sets lastSeenAt of the prices given by their primary key", async () => {
+    const { repository, $executeRaw } = setup();
+    $executeRaw.mockResolvedValue(2);
+    const seenAt = new Date(9);
+    const keys = [
+      { adId: 1, countryId: 2, createdAt: new Date(3) },
+      { adId: 4, countryId: 5, createdAt: new Date(6) },
+    ];
+
+    expect(await repository.touch(keys, seenAt)).toBe(2);
+
+    const [strings, seenAtValue, tuples] = $executeRaw.mock.calls[0];
+    expect(strings.join("?")).toContain("WHERE (adId, countryId, createdAt) IN (?)");
+    expect(seenAtValue).toBe(seenAt);
+    expect(tuples.sql).toBe("(?, ?, ?),(?, ?, ?)");
+    expect(tuples.values).toEqual([1, 2, new Date(3), 4, 5, new Date(6)]);
+  });
+
   it("create delegates to prisma", async () => {
     const { repository, delegate } = setup();
     const data = { value: 1 } as Prisma.AmazonAdPriceCreateInput;
@@ -61,7 +91,9 @@ describe("AmazonAdPriceRepository", () => {
 
     expect($executeRaw).toHaveBeenCalledTimes(3);
     const [query] = $executeRaw.mock.calls[0];
-    expect(query.sql).toBe("DELETE FROM AmazonAdPrice WHERE createdAt < ? LIMIT ?");
-    expect(query.values).toEqual([date, 2]);
+    expect(query.sql).toBe(
+      "DELETE FROM AmazonAdPrice WHERE createdAt < ? AND (lastSeenAt IS NULL OR lastSeenAt < ?) LIMIT ?"
+    );
+    expect(query.values).toEqual([date, date, 2]);
   });
 });

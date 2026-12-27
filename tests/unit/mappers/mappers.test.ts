@@ -117,6 +117,7 @@ describe("create mappers", () => {
         country: { connect: { countryId: 4 } },
         ad: { connect: { id: 3 } },
         createdAt: NOW,
+        lastSeenAt: NOW,
       },
     },
     {
@@ -331,6 +332,7 @@ describe("AmazonAdPriceCreateMapper shippedByAmazon", () => {
       countryId: 2,
       shippedByAmazon: expected,
       createdAt: NOW,
+      lastSeenAt: NOW,
     });
   });
 

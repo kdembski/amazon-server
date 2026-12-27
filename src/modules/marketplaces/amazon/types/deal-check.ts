@@ -12,7 +12,7 @@ export interface DealCheckOffer extends SearchOffer {
   site: string;
 }
 
-// The answer of the product stage of `claude -p`: up to two search queries, none for a product without brand.
+// The answer of the product stage of `claude -p`: up to two search queries.
 export interface DealCheckProductOutput {
   queries: string[];
 }
@@ -56,10 +56,13 @@ export interface DealCheckAnalysis {
 }
 
 // What the server fetched for the prompts: the Amazon product attributes (null when fetching them failed or the page
-// was missing) and every offer the scrapers found.
+// was missing) and every offer the scrapers found; filtered: the numbers the filter stage answered (null when it did
+// not run), candidates: the numbers of the offers the valuation stage got, in its order. Numbers are 1-based in offers.
 export interface DealCheckSources {
   details: AmazonDetailsOutput | null;
   offers: DealCheckOffer[];
+  filtered: number[] | null;
+  candidates: number[];
 }
 
 export type DealCheckVerdict = "KUPUJ" | "MOŻE" | "NIE";

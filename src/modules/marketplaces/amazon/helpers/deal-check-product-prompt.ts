@@ -26,10 +26,12 @@ Książka, płyta, film lub gra: jedno zapytanie, tytuł + nazwisko autora, bez 
 
 Pomijalna marka: tylko jedno zapytanie, nazwa produktu + wyróżniki, bez marki i kodu (\`nocnik muzyczny\`).
 
-W pozostałych przypadkach jedno zapytanie za każdy spełniony warunek:
+W pozostałych przypadkach jedno zapytanie za każdy spełniony warunek, najwyżej dwa, w tej kolejności:
+- Jest GTIN: marka + GTIN (\`STABILO 4006381518468\`).
 - Jest kod producenta: marka + kod + wyróżniki (\`Makita DHP482RFJ wiertarko-wkrętarka\`).
 - Jest marka i nazwa produktu: marka + nazwa produktu + wyróżniki (\`Tech21 EvoArt iPhone 13\`, \`Sun Baby nocnik muzyczny\`).
-- Żaden warunek nie jest spełniony: pusta lista.
+
+Pusta lista tylko wtedy, gdy z wejścia nie wiadomo, czym jest produkt.
 
 ## Odpowiedź
 
@@ -44,7 +46,7 @@ export const AMAZON_DEAL_CHECK_PRODUCT_SCHEMA = {
       type: "array",
       items: { type: "string" },
       maxItems: 2,
-      description: "zapytania według zasad z promptu, każde maksymalnie 5 słów; [] gdy żadna zasada nie pasuje",
+      description: "zapytania według zasad z promptu, każde maksymalnie 5 słów; [] gdy nie wiadomo, czym jest produkt",
     },
   },
   required: ["queries"],
