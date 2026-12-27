@@ -1,7 +1,7 @@
 import _ from "lodash";
-import { getRuleChannels } from "@/modules/anomalies/helpers/rule-channels";
-import { ListingPrice } from "@/modules/anomalies/types/listing-price.types";
-import { AnomalyEvaluator } from "@/modules/anomalies/AnomalyEvaluator";
+import { getRuleChannels } from "@/modules/anomalies/shared/helpers/rule-channels";
+import { ListingPrice } from "@/modules/anomalies/shared/types/listing-price.types";
+import { AnomalyEvaluator } from "@/modules/anomalies/shared/AnomalyEvaluator";
 import { SettingService } from "@/modules/settings/services/SettingService";
 import { PriceDropRuleSetting } from "@/modules/settings/types/settings.types";
 

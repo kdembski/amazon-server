@@ -1,6 +1,6 @@
-import { AnomalyManagerI } from "@/modules/anomalies/interfaces/AnomalyManagerI";
-import { PriceDropReporterI } from "@/modules/anomalies/interfaces/PriceDropReporterI";
-import { ListingPrice } from "@/modules/anomalies/types/listing-price.types";
+import { AnomalyManagerI } from "@/modules/anomalies/shared/interfaces/AnomalyManagerI";
+import { PriceDropReporterI } from "@/modules/anomalies/price-drop/interfaces/PriceDropReporterI";
+import { ListingPrice } from "@/modules/anomalies/shared/types/listing-price.types";
 import { PriceDropRuleMatcher } from "@/modules/anomalies/price-drop/PriceDropRuleMatcher";
 
 export class PriceDropManager<T> implements AnomalyManagerI<T> {

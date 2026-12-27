@@ -1,5 +1,5 @@
 import { AmazonAdPriceSelectDto } from "@/modules/marketplaces/amazon/dtos/AmazonAdPriceDtos";
-import { ListingPrice } from "@/modules/anomalies/types/listing-price.types";
+import { ListingPrice } from "@/modules/anomalies/shared/types/listing-price.types";
 
 export class AmazonAdListingPriceMapper {
   // Prices of countries outside scrapedCountryIds are only compared with, never reported.

@@ -1,8 +1,8 @@
 import _ from "lodash";
-import { ListingPrice } from "@/modules/anomalies/types/listing-price.types";
+import { ListingPrice } from "@/modules/anomalies/shared/types/listing-price.types";
 import { CountryOutlierEvaluator } from "@/modules/anomalies/country-outlier/CountryOutlierEvaluator";
-import { getRuleChannels } from "@/modules/anomalies/helpers/rule-channels";
-import { RuleChannel } from "@/modules/anomalies/types/rule-channel.types";
+import { getRuleChannels } from "@/modules/anomalies/shared/helpers/rule-channels";
+import { RuleChannel } from "@/modules/anomalies/shared/types/rule-channel.types";
 import { SettingService } from "@/modules/settings/services/SettingService";
 import { CountryOutlierRuleSetting } from "@/modules/settings/types/settings.types";
 

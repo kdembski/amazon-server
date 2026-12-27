@@ -4,7 +4,7 @@ import { AmazonAdService } from "@/modules/marketplaces/amazon/services/AmazonAd
 import { AmazonAdRepository } from "@/modules/marketplaces/amazon/repositories/AmazonAdRepository";
 import { AmazonAdCategoryRepository } from "@/modules/marketplaces/amazon/repositories/AmazonAdCategoryRepository";
 import { AmazonAdPriceService } from "@/modules/marketplaces/amazon/services/AmazonAdPriceService";
-import { AnomalyManager } from "@/modules/anomalies/AnomalyManager";
+import { AnomalyManager } from "@/modules/anomalies/shared/AnomalyManager";
 import { CountryOutlierManager } from "@/modules/anomalies/country-outlier/CountryOutlierManager";
 import { PriceDropManager } from "@/modules/anomalies/price-drop/PriceDropManager";
 import { AmazonAdListingPriceMapper } from "@/modules/marketplaces/amazon/mappers/AmazonAdListingPriceMapper";
@@ -23,7 +23,7 @@ import {
   unitLogger,
 } from "../../../../../support/fakes";
 
-vi.mock("@/modules/anomalies/AnomalyManager");
+vi.mock("@/modules/anomalies/shared/AnomalyManager");
 vi.mock("discord.js", async (importOriginal) => {
   const original = await importOriginal<typeof import("discord.js")>();
   return { ...original, WebhookClient: vi.fn(function () { return {}; }) };

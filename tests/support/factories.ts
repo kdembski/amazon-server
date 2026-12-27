@@ -4,7 +4,7 @@ import { AmazonAdSelectDto } from "@/modules/marketplaces/amazon/dtos/AmazonAdDt
 import { AmazonAdPriceSelectDto } from "@/modules/marketplaces/amazon/dtos/AmazonAdPriceDtos";
 import { AmazonAdCategorySelectDto } from "@/modules/marketplaces/amazon/dtos/AmazonAdCategoryDtos";
 import { CurrencyExchangeRateSelectDto } from "@/modules/currency/dtos/CurrencyExchangeRateDtos";
-import { ListingPrice } from "@/modules/anomalies/types/listing-price.types";
+import { ListingPrice } from "@/modules/anomalies/shared/types/listing-price.types";
 import { Settings } from "@/modules/settings/types/settings.types";
 
 export const FIXED_DATE = new Date("2026-01-01T12:00:00.000Z");

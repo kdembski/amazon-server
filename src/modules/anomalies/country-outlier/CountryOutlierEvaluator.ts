@@ -1,5 +1,5 @@
-import { ListingPrice } from "@/modules/anomalies/types/listing-price.types";
-import { AnomalyEvaluator } from "@/modules/anomalies/AnomalyEvaluator";
+import { ListingPrice } from "@/modules/anomalies/shared/types/listing-price.types";
+import { AnomalyEvaluator } from "@/modules/anomalies/shared/AnomalyEvaluator";
 
 export class CountryOutlierEvaluator extends AnomalyEvaluator {
   // Compares the first (cheapest) price with the median of the others weighted n..1 from the cheapest.

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { getRuleChannels } from "@/modules/anomalies/helpers/rule-channels";
+import { getRuleChannels } from "@/modules/anomalies/shared/helpers/rule-channels";
 
 describe("getRuleChannels", () => {
   it("gives every channel once, in the mode of its first rule", () => {

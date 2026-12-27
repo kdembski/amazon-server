@@ -1,11 +1,11 @@
 import { Decimal } from "@prisma/client/runtime/client";
-import { AnomalyManagerI } from "@/modules/anomalies/interfaces/AnomalyManagerI";
-import { CountryOutlierReporterI } from "@/modules/anomalies/interfaces/CountryOutlierReporterI";
-import { ListingPrice } from "@/modules/anomalies/types/listing-price.types";
+import { AnomalyManagerI } from "@/modules/anomalies/shared/interfaces/AnomalyManagerI";
+import { CountryOutlierReporterI } from "@/modules/anomalies/country-outlier/interfaces/CountryOutlierReporterI";
+import { ListingPrice } from "@/modules/anomalies/shared/types/listing-price.types";
 import { CountryOutlierRuleMatcher } from "@/modules/anomalies/country-outlier/CountryOutlierRuleMatcher";
 import { CountryOutlierEvaluator } from "@/modules/anomalies/country-outlier/CountryOutlierEvaluator";
 import { CurrencyExchangeRateService } from "@/modules/currency/services/CurrencyExchangeRateService";
-import { RuleChannel } from "@/modules/anomalies/types/rule-channel.types";
+import { RuleChannel } from "@/modules/anomalies/shared/types/rule-channel.types";
 import { SettingService } from "@/modules/settings/services/SettingService";
 import { SystemLogService } from "@/shared/logging/services/SystemLogService";
 import { LogThrottle } from "@/shared/logging/services/LogThrottle";

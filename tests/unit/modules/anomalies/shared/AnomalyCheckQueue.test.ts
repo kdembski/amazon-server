@@ -1,9 +1,9 @@
 import { describe, expect, it, vi } from "vitest";
 import _ from "lodash";
-import { AnomalyCheckQueue } from "@/modules/anomalies/AnomalyCheckQueue";
+import { AnomalyCheckQueue } from "@/modules/anomalies/shared/AnomalyCheckQueue";
 import { ConcurrencyQueue } from "@/shared/common/utils/ConcurrencyQueue";
-import { buildListingPrice } from "../../../support/factories";
-import { deferred, unitLogger } from "../../../support/fakes";
+import { buildListingPrice } from "../../../../support/factories";
+import { deferred, unitLogger } from "../../../../support/fakes";
 
 const setup = (queue?: ConcurrencyQueue) => {
   const manager = { check: vi.fn().mockResolvedValue(undefined) };

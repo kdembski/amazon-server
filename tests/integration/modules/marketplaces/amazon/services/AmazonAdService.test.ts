@@ -1,9 +1,9 @@
 import { describe, expect, it, vi } from "vitest";
 import { AmazonAdService } from "@/modules/marketplaces/amazon/services/AmazonAdService";
-import { AnomalyManager } from "@/modules/anomalies/AnomalyManager";
+import { AnomalyManager } from "@/modules/anomalies/shared/AnomalyManager";
 import { CountryOutlierManager } from "@/modules/anomalies/country-outlier/CountryOutlierManager";
 import { PriceDropManager } from "@/modules/anomalies/price-drop/PriceDropManager";
-import { ListingPrice } from "@/modules/anomalies/types/listing-price.types";
+import { ListingPrice } from "@/modules/anomalies/shared/types/listing-price.types";
 import { AmazonAdSelectDto } from "@/modules/marketplaces/amazon/dtos/AmazonAdDtos";
 import { AmazonCountryOutlierReporter } from "@/modules/marketplaces/amazon/services/AmazonCountryOutlierReporter";
 import { AmazonPriceDropReporter } from "@/modules/marketplaces/amazon/services/AmazonPriceDropReporter";

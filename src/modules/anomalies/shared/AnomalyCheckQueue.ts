@@ -1,5 +1,5 @@
-import { AnomalyManagerI } from "@/modules/anomalies/interfaces/AnomalyManagerI";
-import { ListingPrice } from "@/modules/anomalies/types/listing-price.types";
+import { AnomalyManagerI } from "@/modules/anomalies/shared/interfaces/AnomalyManagerI";
+import { ListingPrice } from "@/modules/anomalies/shared/types/listing-price.types";
 import { SystemLogService } from "@/shared/logging/services/SystemLogService";
 import { LogThrottle } from "@/shared/logging/services/LogThrottle";
 import { ConcurrencyQueue } from "@/shared/common/utils/ConcurrencyQueue";

@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { AnomalyManager } from "@/modules/anomalies/AnomalyManager";
-import { buildListingPrice } from "../../../support/factories";
-import { fakeSystemLogService } from "../../../support/fakes";
+import { AnomalyManager } from "@/modules/anomalies/shared/AnomalyManager";
+import { buildListingPrice } from "../../../../support/factories";
+import { fakeSystemLogService } from "../../../../support/fakes";
 
 const fakeManager = () => ({ check: vi.fn().mockResolvedValue(undefined) });
 

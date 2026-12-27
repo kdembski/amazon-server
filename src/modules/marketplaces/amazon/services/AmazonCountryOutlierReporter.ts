@@ -1,5 +1,5 @@
-import { CountryOutlierReporterI } from "@/modules/anomalies/interfaces/CountryOutlierReporterI";
-import { ListingPrice } from "@/modules/anomalies/types/listing-price.types";
+import { CountryOutlierReporterI } from "@/modules/anomalies/country-outlier/interfaces/CountryOutlierReporterI";
+import { ListingPrice } from "@/modules/anomalies/shared/types/listing-price.types";
 import { AmazonAdSelectDto } from "@/modules/marketplaces/amazon/dtos/AmazonAdDtos";
 import { AmazonCountryOutlierDiscordService } from "@/modules/marketplaces/amazon/services/AmazonCountryOutlierDiscordService";
 import { AmazonCountryOutlierReportRepository } from "@/modules/marketplaces/amazon/repositories/AmazonCountryOutlierReportRepository";

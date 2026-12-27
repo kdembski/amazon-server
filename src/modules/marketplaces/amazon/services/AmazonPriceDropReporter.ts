@@ -1,5 +1,5 @@
-import { PriceDropReporterI } from "@/modules/anomalies/interfaces/PriceDropReporterI";
-import { ListingPrice } from "@/modules/anomalies/types/listing-price.types";
+import { PriceDropReporterI } from "@/modules/anomalies/price-drop/interfaces/PriceDropReporterI";
+import { ListingPrice } from "@/modules/anomalies/shared/types/listing-price.types";
 import { AmazonAdSelectDto } from "@/modules/marketplaces/amazon/dtos/AmazonAdDtos";
 import { AmazonPriceDropDiscordService } from "@/modules/marketplaces/amazon/services/AmazonPriceDropDiscordService";
 import { AmazonDealCheckService } from "@/modules/marketplaces/amazon/services/AmazonDealCheckService";

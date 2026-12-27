@@ -1,7 +1,7 @@
 import { ICON_GAP, getFlag } from "@/modules/marketplaces/amazon/helpers/discord-emojis";
 import { AmazonAdMessageBuilder } from "@/modules/marketplaces/amazon/services/AmazonAdMessageBuilder";
 import { NumberFormatter } from "@/shared/common/utils/NumberFormatter";
-import { ListingPrice } from "@/modules/anomalies/types/listing-price.types";
+import { ListingPrice } from "@/modules/anomalies/shared/types/listing-price.types";
 import { AmazonAdSelectDto } from "@/modules/marketplaces/amazon/dtos/AmazonAdDtos";
 import { DiscordChannelService } from "@/modules/settings/services/DiscordChannelService";
 
