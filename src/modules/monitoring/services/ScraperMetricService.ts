@@ -8,7 +8,7 @@ import {
   ScraperMetricsDto,
   ScraperSeriesDto,
 } from "@/modules/monitoring/dtos/ScraperMetricDtos";
-import { ScraperGroupHourSum, ScraperMetricValue } from "@/modules/monitoring/types/scraper-metric-sums.types";
+import { ScraperGroupHourSum } from "@/modules/monitoring/types/scraper-metric-sums.types";
 import { compareScrapers } from "@/modules/monitoring/helpers/compare-scrapers";
 import { HOUR_MS, previousRange, toHourIso } from "@/modules/monitoring/helpers/hours";
 import { TimeRange } from "@/modules/monitoring/types/time-range.types";
@@ -48,14 +48,11 @@ export class ScraperMetricService {
     return this.repository.deleteOlderThan(date);
   }
 
-  async getSummaries(from: Date, to: Date): Promise<ScraperMetricSummaryDto[]> {
-    const range = { from, to };
+  async getSummaries(range: TimeRange): Promise<ScraperMetricSummaryDto[]> {
     const previous = previousRange(range);
     const rolledUpUntil = await this.rollupService.getRolledUpUntil();
     const getSums = (timeRange: TimeRange) => {
-      return this.rollupService.getPartSums(timeRange, rolledUpUntil, (part) => {
-        return this.repository.getSumByScraper(part.from, part.to, part.hourly);
-      });
+      return this.rollupService.getPartSums(timeRange, rolledUpUntil, (part) => this.repository.getSumByScraper(part));
     };
     const [current, before] = await Promise.all([getSums(range), getSums(previous)]);
 
@@ -82,11 +79,11 @@ export class ScraperMetricService {
       });
   }
 
-  async getBreakdown(from: Date, to: Date, by: ScraperBreakdownKey): Promise<ScraperBreakdownDto[]> {
+  async getBreakdown(range: TimeRange, by: ScraperBreakdownKey): Promise<ScraperBreakdownDto[]> {
     const rows = await this.rollupService.getPartSums(
-      { from, to },
+      range,
       await this.rollupService.getRolledUpUntil(),
-      (part) => this.repository.getSumByScraperAnd(by, part.from, part.to, part.hourly)
+      (part) => this.repository.getSumByScraperAnd(by, part)
     );
     // Metrics without a country (connections, bytes) would form a group of their own
     const groups = _.groupBy(
@@ -98,7 +95,7 @@ export class ScraperMetricService {
       .map((groupRows) => ({
         scraper: groupRows[0].scraper,
         group: groupRows[0].group as string,
-        ...new ScraperMetricSums(groupRows).summarize({ from, to }),
+        ...new ScraperMetricSums(groupRows).summarize(range),
       }))
       .sort((a, b) => compareScrapers(a.scraper, b.scraper) || a.group.localeCompare(b.group));
   }
@@ -107,10 +104,10 @@ export class ScraperMetricService {
     const rows = await this.rollupService.getPartSums(
       range,
       await this.rollupService.getRolledUpUntil(),
-      (part) => this.repository.getSumByScraperAndHour(part.from, part.to, part.hourly)
+      (part) => this.repository.getSumByHourAnd("scraper", part)
     );
 
-    return this.groupByKeyAndHour(rows, "scraper").map(([scraper, hours]) => ({
+    return this.groupByGroupAndHour(rows).map(([scraper, hours]) => ({
       scraper,
       points: hours.map(([hour, sums]) => {
         const hourStart = hour * 1000;
@@ -128,7 +125,7 @@ export class ScraperMetricService {
       Promise.all(
         (["scraper", "country"] as const).map((by) => {
           return this.rollupService.getPartSums(range, rolledUpUntil, (part) => {
-            return this.repository.getSumByHourAnd(by, part.from, part.to, part.hourly);
+            return this.repository.getSumByHourAnd(by, part);
           });
         })
       ),
@@ -142,7 +139,7 @@ export class ScraperMetricService {
   }
 
   private toCountSeries(rows: ScraperGroupHourSum[]): ScraperCountSeries[] {
-    return this.groupByKeyAndHour(rows, "group").map(([group, hours]) => ({
+    return this.groupByGroupAndHour(rows).map(([group, hours]) => ({
       group,
       points: hours.map(([hour, sums]) => ({
         t: toHourIso(hour),
@@ -158,15 +155,15 @@ export class ScraperMetricService {
     }));
   }
 
-  // Sums per key and hour, both sorted ascending
-  private groupByKeyAndHour<T extends ScraperMetricValue & { hour: number }>(rows: T[], key: keyof T & string) {
-    return Object.entries(_.groupBy(rows, key))
+  // Sums per group and hour, both sorted ascending
+  private groupByGroupAndHour(rows: ScraperGroupHourSum[]) {
+    return Object.entries(_.groupBy(rows, "group"))
       .sort(([a], [b]) => compareScrapers(a, b))
-      .map(([value, keyRows]) => {
-        const hours = Object.entries(_.groupBy(keyRows, "hour"))
+      .map(([group, groupRows]) => {
+        const hours = Object.entries(_.groupBy(groupRows, "hour"))
           .map(([hour, hourRows]): [number, ScraperMetricSums] => [Number(hour), new ScraperMetricSums(hourRows)])
           .sort(([a], [b]) => a - b);
-        return [value, hours] as const;
+        return [group, hours] as const;
       });
   }
 }

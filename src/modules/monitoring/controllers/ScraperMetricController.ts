@@ -34,10 +34,7 @@ export class ScraperMetricController {
   }
 
   getSummaries(request: Request, response: Response) {
-    return respond(response, () => {
-      const { from, to } = this.rangeValidator.validate(request.query);
-      return this.service.getSummaries(from, to);
-    });
+    return respond(response, () => this.service.getSummaries(this.rangeValidator.validate(request.query)));
   }
 
   getSeries(request: Request, response: Response) {
@@ -50,9 +47,9 @@ export class ScraperMetricController {
 
   getBreakdown(request: Request, response: Response) {
     return respond(response, () => {
-      const { from, to } = this.rangeValidator.validate(request.query);
+      const range = this.rangeValidator.validate(request.query);
       const by = this.validator.validateBreakdownKey(request.query.by);
-      return this.service.getBreakdown(from, to, by);
+      return this.service.getBreakdown(range, by);
     });
   }
 

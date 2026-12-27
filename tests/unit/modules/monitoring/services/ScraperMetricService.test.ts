@@ -11,7 +11,6 @@ const setup = () => {
     createMany: vi.fn().mockResolvedValue(2),
     deleteOlderThan: vi.fn().mockResolvedValue(7),
     getSumByScraper: vi.fn().mockResolvedValue([]),
-    getSumByScraperAndHour: vi.fn().mockResolvedValue([]),
     getSumByHourAnd: vi.fn().mockResolvedValue([]),
     getSumByScraperAnd: vi.fn().mockResolvedValue([]),
     getRolledUpUntil: vi.fn().mockResolvedValue(null),
@@ -122,8 +121,8 @@ describe("ScraperMetricService", () => {
 
     const arrange = (current: Sum[], earlier: Sum[]) => {
       const ctx = setup();
-      ctx.repository.getSumByScraper.mockImplementation(async (f: Date) =>
-        f.getTime() === from.getTime() ? current : earlier
+      ctx.repository.getSumByScraper.mockImplementation(async (part: { from: Date }) =>
+        part.from.getTime() === from.getTime() ? current : earlier
       );
       return ctx;
     };
@@ -134,10 +133,10 @@ describe("ScraperMetricService", () => {
         sum("requests", "ok", 400),
       ]);
 
-      const result = await service.getSummaries(from, to);
+      const result = await service.getSummaries({ from, to });
 
-      expect(repository.getSumByScraper).toHaveBeenCalledWith(from, to, false);
-      expect(repository.getSumByScraper).toHaveBeenCalledWith(previous, from, false);
+      expect(repository.getSumByScraper).toHaveBeenCalledWith({ from, to, hourly: false });
+      expect(repository.getSumByScraper).toHaveBeenCalledWith({ from: previous, to: from, hourly: false });
       expect(result).toHaveLength(1);
       const summary = result[0];
       expect(summary.scraper).toBe("amazon-pdp");
@@ -166,7 +165,7 @@ describe("ScraperMetricService", () => {
         [sum("bytes_in", "proxy", 1000), sum("bytes_in", "direct4", 7000)]
       );
 
-      const [summary] = await service.getSummaries(from, to);
+      const [summary] = await service.getSummaries({ from, to });
 
       expect(summary.proxyBytes).toBe(3500);
       expect(summary.previousProxyBytes).toBe(1000);
@@ -178,7 +177,7 @@ describe("ScraperMetricService", () => {
     it("uses the whole speed as the diff when the scraper was missing in the previous window", async () => {
       const { service } = arrange(currentSums(), []);
 
-      const [summary] = await service.getSummaries(from, to);
+      const [summary] = await service.getSummaries({ from, to });
 
       expect(summary.itemsPerSecondDiff).toBeCloseTo(summary.itemsPerSecond);
     });
@@ -186,13 +185,13 @@ describe("ScraperMetricService", () => {
     it("omits scrapers that only exist in the previous window", async () => {
       const { service } = arrange([], [sum("items", "data", 720)]);
 
-      expect(await service.getSummaries(from, to)).toEqual([]);
+      expect(await service.getSummaries({ from, to })).toEqual([]);
     });
 
     it("zeroes the ratios and nulls the per-item values when only connections exist", async () => {
       const { service } = arrange([sum("connections", null, 5)], []);
 
-      const [summary] = await service.getSummaries(from, to);
+      const [summary] = await service.getSummaries({ from, to });
 
       expect(summary).toEqual({
         scraper: "amazon-pdp",
@@ -221,7 +220,7 @@ describe("ScraperMetricService", () => {
         []
       );
 
-      const [summary] = await service.getSummaries(from, to);
+      const [summary] = await service.getSummaries({ from, to });
 
       expect(summary.reusePercent).toBe(0);
     });
@@ -232,7 +231,7 @@ describe("ScraperMetricService", () => {
         []
       );
 
-      const result = await service.getSummaries(from, to);
+      const result = await service.getSummaries({ from, to });
 
       expect(result.map((s) => s.scraper)).toEqual(["amazon-pdp", "amazon-plp"]);
     });
@@ -260,9 +259,9 @@ describe("ScraperMetricService", () => {
         row("a", null, "connections", null, 50),
       ]);
 
-      const result = await service.getBreakdown(from, to, "country");
+      const result = await service.getBreakdown({ from, to }, "country");
 
-      expect(repository.getSumByScraperAnd).toHaveBeenCalledWith("country", from, to, false);
+      expect(repository.getSumByScraperAnd).toHaveBeenCalledWith("country", { from, to, hourly: false });
       expect(result.map(({ scraper, group }) => [scraper, group])).toEqual([
         ["a", "de"],
         ["a", "pl"],
@@ -284,12 +283,12 @@ describe("ScraperMetricService", () => {
       metric: string,
       outcome: string | null,
       value: number,
-      scraper = "amazon-pdp"
-    ) => ({ scraper, metric, outcome, hour, value });
+      group = "amazon-pdp"
+    ) => ({ group, metric, outcome, hour, value });
 
     it("summarizes every scraper per hour, sorted by scraper and hour", async () => {
       const { service, repository } = setup();
-      repository.getSumByScraperAndHour.mockResolvedValue([
+      repository.getSumByHourAnd.mockResolvedValue([
         row(h(1), "requests", "ok", 10, "b"),
         row(h(1), "requests", "ok", 80),
         row(h(1), "requests", "timeout", 20),
@@ -305,7 +304,7 @@ describe("ScraperMetricService", () => {
 
       const series = await service.getSeries(range);
 
-      expect(repository.getSumByScraperAndHour).toHaveBeenCalledWith(range.from, range.to, false);
+      expect(repository.getSumByHourAnd).toHaveBeenCalledWith("scraper", { ...range, hourly: false });
       expect(series.map((s) => s.scraper)).toEqual(["amazon-pdp", "b"]);
       expect(series[0].points.map((p) => p.t)).toEqual([
         "2026-10-18T10:00:00.000Z",
@@ -322,7 +321,7 @@ describe("ScraperMetricService", () => {
 
     it("divides by the part of an edge hour inside the range", async () => {
       const { service, repository } = setup();
-      repository.getSumByScraperAndHour.mockResolvedValue([row(h(0), "items", "data", 1800)]);
+      repository.getSumByHourAnd.mockResolvedValue([row(h(0), "items", "data", 1800)]);
 
       const [series] = await service.getSeries({
         from: new Date("2026-10-18T10:30:00Z"),
@@ -334,7 +333,7 @@ describe("ScraperMetricService", () => {
 
     it("summarize returns zeros for an hour without requests", async () => {
       const { service, repository } = setup();
-      repository.getSumByScraperAndHour.mockResolvedValue([row(h(0), "items", "data", 36)]);
+      repository.getSumByHourAnd.mockResolvedValue([row(h(0), "items", "data", 36)]);
 
       const [series] = await service.getSeries({
         from: new Date("2026-10-18T10:00:00Z"),
@@ -347,17 +346,17 @@ describe("ScraperMetricService", () => {
     it("reads the rolled-up whole hours from the hourly sums and adds the raw edges", async () => {
       const { service, repository } = setup();
       repository.getRolledUpUntil.mockResolvedValue(new Date("2026-10-18T12:00:00Z"));
-      repository.getSumByScraperAndHour.mockImplementation(async (_f: Date, _t: Date, hourly: boolean) =>
+      repository.getSumByHourAnd.mockImplementation(async (_by: string, { hourly }: { hourly: boolean }) =>
         hourly ? [row(h(1), "requests", "ok", 30)] : [row(h(0), "requests", "ok", 1)]
       );
       const at = (time: string) => new Date(`2026-10-18T${time}Z`);
 
       const [series] = await service.getSeries({ from: at("10:30:00"), to: at("12:30:00") });
 
-      expect(repository.getSumByScraperAndHour.mock.calls).toEqual([
-        [at("10:30:00"), at("11:00:00"), false],
-        [at("11:00:00"), at("12:00:00"), true],
-        [at("12:00:00"), at("12:30:00"), false],
+      expect(repository.getSumByHourAnd.mock.calls).toEqual([
+        ["scraper", { from: at("10:30:00"), to: at("11:00:00"), hourly: false }],
+        ["scraper", { from: at("11:00:00"), to: at("12:00:00"), hourly: true }],
+        ["scraper", { from: at("12:00:00"), to: at("12:30:00"), hourly: false }],
       ]);
       expect(series.points.map((p) => [p.t, p.requests])).toEqual([
         ["2026-10-18T10:00:00.000Z", 2],
@@ -403,8 +402,8 @@ describe("ScraperMetricService", () => {
       const result = await service.getCountSeries(range);
       const series = result.country;
 
-      expect(repository.getSumByHourAnd).toHaveBeenCalledWith("scraper", range.from, range.to, false);
-      expect(repository.getSumByHourAnd).toHaveBeenCalledWith("country", range.from, range.to, false);
+      expect(repository.getSumByHourAnd).toHaveBeenCalledWith("scraper", { ...range, hourly: false });
+      expect(repository.getSumByHourAnd).toHaveBeenCalledWith("country", { ...range, hourly: false });
       expect(result.scraper).toEqual([
         { group: "amazon-pdp", points: [expect.objectContaining({ requests: 3 })] },
       ]);

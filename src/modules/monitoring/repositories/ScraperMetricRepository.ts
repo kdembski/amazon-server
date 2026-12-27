@@ -9,6 +9,7 @@ import {
   ScraperStatusSum,
 } from "@/modules/monitoring/types/scraper-metric-sums.types";
 import { HOUR_MS } from "@/modules/monitoring/helpers/hours";
+import { RangePart, TimeRange } from "@/modules/monitoring/types/time-range.types";
 
 const SUMMARY_METRICS = [
   "requests",
@@ -37,10 +38,10 @@ export class ScraperMetricRepository {
     return count;
   }
 
-  async getSumByScraper(from: Date, to: Date, hourly = false): Promise<ScraperMetricSum[]> {
+  async getSumByScraper({ from, to, hourly }: RangePart): Promise<ScraperMetricSum[]> {
     const groups = await this.getDelegate(hourly).groupBy({
       by: ["scraper", "metric", "outcome"],
-      where: this.getSummaryWhere(from, to),
+      where: this.getSummaryWhere({ from, to }),
       _sum: { value: true },
     });
 
@@ -54,13 +55,11 @@ export class ScraperMetricRepository {
 
   async getSumByScraperAnd(
     by: ScraperBreakdownKey,
-    from: Date,
-    to: Date,
-    hourly = false
+    { from, to, hourly }: RangePart
   ): Promise<ScraperMetricGroupSum[]> {
     const groups = await this.getDelegate(hourly).groupBy({
       by: ["scraper", by, "metric", "outcome"],
-      where: this.getSummaryWhere(from, to),
+      where: this.getSummaryWhere({ from, to }),
       _sum: { value: true },
     });
 
@@ -95,20 +94,8 @@ export class ScraperMetricRepository {
   }
 
   // hour = epoch seconds of the UTC hour start, independent of the session time zone
-  async getSumByScraperAndHour(from: Date, to: Date, hourly = false) {
-    const rows = await this.prisma.$queryRaw<(ScraperMetricSum & { hour: bigint })[]>`
-      SELECT scraper, metric, outcome,
-        CAST(FLOOR(UNIX_TIMESTAMP(periodStart) / 3600) * 3600 AS SIGNED) AS hour,
-        SUM(value) AS value
-      FROM ${this.getTable(hourly)}
-      WHERE periodStart >= ${from} AND periodStart < ${to}
-        AND metric IN (${Prisma.join(SUMMARY_METRICS)})
-      GROUP BY scraper, metric, outcome, hour`;
-    return rows.map((row) => ({ ...row, hour: Number(row.hour), value: Number(row.value) }));
-  }
-
   // Per country, rows without one (connections and bytes of older scrapers) are left out
-  async getSumByHourAnd(by: ScraperCountKey, from: Date, to: Date, hourly = false) {
+  async getSumByHourAnd(by: ScraperCountKey, { from, to, hourly }: RangePart) {
     const column = Prisma.raw(by);
     const rows = await this.prisma.$queryRaw<(Omit<ScraperGroupHourSum, "hour"> & { hour: bigint })[]>`
       SELECT ${column} AS \`group\`, metric, outcome,
@@ -173,7 +160,7 @@ export class ScraperMetricRepository {
     return Prisma.raw(hourly ? "ScraperMetricHourly" : "ScraperMetric");
   }
 
-  private getSummaryWhere(from: Date, to: Date) {
+  private getSummaryWhere({ from, to }: TimeRange) {
     return { periodStart: { gte: from, lt: to }, metric: { in: SUMMARY_METRICS } };
   }
 }

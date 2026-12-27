@@ -109,7 +109,7 @@ describe("ScraperMetricController", () => {
 
     await controller.getSummaries(fakeRequest({ query }), response);
 
-    expect(getSummaries).toHaveBeenCalledWith(range.from, range.to);
+    expect(getSummaries).toHaveBeenCalledWith(range);
     expect(json).toHaveBeenCalledWith([{ scraper: "a" }]);
   });
 
@@ -142,7 +142,7 @@ describe("ScraperMetricController", () => {
 
     await controller.getBreakdown(fakeRequest({ query: { ...query, by: "country" } }), response);
 
-    expect(getBreakdown).toHaveBeenCalledWith(range.from, range.to, "country");
+    expect(getBreakdown).toHaveBeenCalledWith(range, "country");
     expect(json).toHaveBeenCalledWith([{ scraper: "a", group: "de" }]);
   });
 

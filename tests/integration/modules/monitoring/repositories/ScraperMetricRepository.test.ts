@@ -40,7 +40,7 @@ describe("ScraperMetricRepository (MySQL)", () => {
     await seedScraperMetric({ metric: "bytes_in", outcome: null, value: 7, periodStart: minute(2) });
     await seedScraperMetric({ metric: "pending", outcome: null, value: 50, periodStart: minute(3) });
 
-    const result = await repository.getSumByScraper(minute(0), minute(60));
+    const result = await repository.getSumByScraper({ from: minute(0), to: minute(60), hourly: false });
 
     expect(result).toHaveLength(3);
     expect(result).toEqual(
@@ -48,27 +48,6 @@ describe("ScraperMetricRepository (MySQL)", () => {
         { scraper: "amazon-pdp", metric: "requests", outcome: "ok", value: 7 },
         { scraper: "amazon-plp", metric: "requests", outcome: "ok", value: 9 },
         { scraper: "amazon-pdp", metric: "bytes_in", outcome: null, value: 7 },
-      ])
-    );
-  });
-
-  it("getSumByScraperAndHour sums per scraper, metric, outcome and UTC hour inside [from, to)", async () => {
-    await seedScraperMetric({ metric: "requests", outcome: "ok", value: 3, periodStart: minute(0) });
-    await seedScraperMetric({ metric: "requests", outcome: "ok", value: 4, periodStart: minute(59) });
-    await seedScraperMetric({ metric: "requests", outcome: "ok", value: 5, periodStart: minute(60) });
-    await seedScraperMetric({ metric: "requests", outcome: "ok", value: 9, periodStart: minute(5), scraper: "amazon-plp" });
-    await seedScraperMetric({ metric: "pending", outcome: null, value: 50, periodStart: minute(3) });
-    await seedScraperMetric({ metric: "requests", outcome: "ok", value: 100, periodStart: minute(120) });
-
-    const result = await repository.getSumByScraperAndHour(minute(0), minute(120));
-    const hour = (n: number) => minute(n * 60).getTime() / 1000;
-
-    expect(result).toHaveLength(3);
-    expect(result).toEqual(
-      expect.arrayContaining([
-        { scraper: "amazon-pdp", metric: "requests", outcome: "ok", hour: hour(0), value: 7 },
-        { scraper: "amazon-pdp", metric: "requests", outcome: "ok", hour: hour(1), value: 5 },
-        { scraper: "amazon-plp", metric: "requests", outcome: "ok", hour: hour(0), value: 9 },
       ])
     );
   });
@@ -85,9 +64,12 @@ describe("ScraperMetricRepository (MySQL)", () => {
     await seedScraperMetric({ metric: "requests", outcome: "ok", country: "de", value: 4, periodStart: minute(30), scraper: "amazon-plp" });
     await seedScraperMetric({ metric: "requests", outcome: "ok", country: "pl", value: 5, periodStart: minute(60) });
     await seedScraperMetric({ metric: "bytes_in", outcome: "proxy", value: 7, periodStart: minute(2) });
+    await seedScraperMetric({ metric: "pending", outcome: null, country: "de", value: 50, periodStart: minute(3) });
+    await seedScraperMetric({ metric: "requests", outcome: "ok", country: "de", value: 100, periodStart: minute(120) });
+    const part = { from: minute(0), to: minute(120), hourly: false };
 
-    const countries = await repository.getSumByHourAnd("country", minute(0), minute(120));
-    const scrapers = await repository.getSumByHourAnd("scraper", minute(0), minute(120));
+    const countries = await repository.getSumByHourAnd("country", part);
+    const scrapers = await repository.getSumByHourAnd("scraper", part);
     const hour = (n: number) => minute(n * 60).getTime() / 1000;
 
     expect(countries).toHaveLength(2);
@@ -126,11 +108,12 @@ describe("ScraperMetricRepository (MySQL)", () => {
     expect(await repository.getRolledUpUntil()).toEqual(minute(60));
     expect(await repository.getOldestPeriodStart()).toEqual(minute(0));
     const sort = <T>(rows: T[]) => _.sortBy(rows, (row) => JSON.stringify(row));
+    const part = (hourly: boolean) => ({ from: minute(0), to: minute(60), hourly });
     for (const read of <((hourly: boolean) => Promise<object[]>)[]>[
-      (hourly: boolean) => repository.getSumByScraper(minute(0), minute(60), hourly),
-      (hourly: boolean) => repository.getSumByScraperAnd("country", minute(0), minute(60), hourly),
-      (hourly: boolean) => repository.getSumByScraperAndHour(minute(0), minute(60), hourly),
-      (hourly: boolean) => repository.getSumByHourAnd("country", minute(0), minute(60), hourly),
+      (hourly: boolean) => repository.getSumByScraper(part(hourly)),
+      (hourly: boolean) => repository.getSumByScraperAnd("country", part(hourly)),
+      (hourly: boolean) => repository.getSumByHourAnd("scraper", part(hourly)),
+      (hourly: boolean) => repository.getSumByHourAnd("country", part(hourly)),
     ]) {
       expect(sort(await read(true))).toEqual(sort(await read(false)));
     }
