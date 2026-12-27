@@ -1,7 +1,7 @@
 import { Request, Response } from "express";
-import { SelectableServiceI } from "@/shared/crud/interfaces/CRUDService";
-import { SelectableControllerI } from "@/shared/crud/interfaces/CRUDController";
-import { respond } from "@/shared/http/respond";
+import { SelectableServiceI } from "@/shared/crud/interfaces/SelectableServiceI";
+import { SelectableControllerI } from "@/shared/crud/interfaces/SelectableControllerI";
+import { respond } from "@/shared/http/helpers/respond";
 
 export class SelectableController<SelectResult> implements SelectableControllerI {
   private service;

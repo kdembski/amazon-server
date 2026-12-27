@@ -4,7 +4,7 @@ import { AmazonCountryRouteService } from "@/modules/marketplaces/amazon/service
 import { CreatableController } from "@/shared/crud/controllers/CreatableController";
 import { DeletableController } from "@/shared/crud/controllers/DeletableController";
 import { UpdatableController } from "@/shared/crud/controllers/UpdatableController";
-import { fakeResponse } from "../../../../../support/fakes";
+import { fakeResponse } from "@tests/support/fakes";
 
 const setup = () => {
   const service = {

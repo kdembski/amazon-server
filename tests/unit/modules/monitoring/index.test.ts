@@ -57,8 +57,11 @@ describe("createMonitoringModule", () => {
   });
 
   it("passes the sections to the daily stats cron", async () => {
-    vi.spyOn(ActivityCountService.prototype, "getCount").mockResolvedValue(7);
-    vi.spyOn(ActivityCountService.prototype, "getCountWithMinPrices").mockResolvedValue(3);
+    vi.spyOn(ActivityCountService.prototype, "getScrapedCounts").mockResolvedValue({
+      scraped: 7,
+      comparable: 3,
+      minPrices: 4,
+    });
     vi.spyOn(SettingService.prototype, "get").mockResolvedValue(4 as never);
     const sendDaily = vi
       .spyOn(DiscordLogService.prototype, "sendDaily")
@@ -73,6 +76,6 @@ describe("createMonitoringModule", () => {
     await daily.run();
 
     expect(section.getField).toHaveBeenCalledTimes(1);
-    expect(sendDaily).toHaveBeenCalledWith([field], 7, 3, 4);
+    expect(sendDaily).toHaveBeenCalledWith([field], { scraped: 7, comparable: 3, minPrices: 4 });
   });
 });

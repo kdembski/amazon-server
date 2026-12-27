@@ -4,12 +4,12 @@ import { Router } from "express";
 
 export class DiscordChannelRouter implements SubRouterI {
   private controller;
-  private _router;
+  readonly router;
   readonly path = "/discord-channels";
 
   constructor(controller = new DiscordChannelController(), router = Router()) {
     this.controller = controller;
-    this._router = router;
+    this.router = router;
   }
 
   build() {
@@ -17,10 +17,7 @@ export class DiscordChannelRouter implements SubRouterI {
     this.router.post("/", (req, res) => this.controller.create(req, res));
     this.router.put("/:id", (req, res) => this.controller.update(req, res));
     this.router.delete("/:id", (req, res) => this.controller.delete(req, res));
-    return this;
-  }
 
-  get router() {
-    return this._router;
+    return this;
   }
 }

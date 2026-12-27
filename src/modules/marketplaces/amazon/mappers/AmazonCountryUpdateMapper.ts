@@ -1,5 +1,5 @@
 import { AmazonCountryUpdateDto } from "@/modules/marketplaces/amazon/dtos/AmazonCountryDtos";
-import { ToUpdateInputMapperI } from "@/shared/crud/interfaces/CRUDMapper";
+import { ToUpdateInputMapperI } from "@/shared/common/interfaces/ToUpdateInputMapperI";
 import { Prisma } from "@prisma/client";
 
 export class AmazonCountryUpdateMapper
@@ -14,7 +14,7 @@ export class AmazonCountryUpdateMapper
       tld: dto.tld,
       scraped: dto.scraped,
       active: dto.active,
-      updatedAt: new Date(Date.now()),
+      updatedAt: new Date(),
     };
   }
 }

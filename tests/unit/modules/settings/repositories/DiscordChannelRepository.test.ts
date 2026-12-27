@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { Prisma } from "@prisma/client";
 import { DiscordChannelRepository } from "@/modules/settings/repositories/DiscordChannelRepository";
-import { fakePrisma } from "../../../../support/fakes";
+import { fakePrisma } from "@tests/support/fakes";
 
 const setup = () => {
   const db = fakePrisma();
@@ -9,13 +9,11 @@ const setup = () => {
 };
 
 describe("DiscordChannelRepository", () => {
-  it("reads by id and all ordered by id", async () => {
+  it("reads all ordered by id", async () => {
     const { repository, delegate } = setup();
 
-    await repository.getById(1);
     await repository.getAll();
 
-    expect(delegate.findUnique).toHaveBeenCalledWith({ where: { id: 1 } });
     expect(delegate.findMany).toHaveBeenCalledWith({ orderBy: { id: "asc" } });
   });
 

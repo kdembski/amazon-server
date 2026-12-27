@@ -1,4 +1,4 @@
-import { AppModule } from "@/shared/types/app-module";
+import { AppModule } from "@/shared/system/types/app-module.types";
 import { SettingRouter } from "@/modules/settings/routes/SettingRouter";
 import { DiscordChannelRouter } from "@/modules/settings/routes/DiscordChannelRouter";
 

@@ -1,7 +1,7 @@
 import { Request, Response } from "express";
-import { CreatableServiceI } from "@/shared/crud/interfaces/CRUDService";
-import { CreatableControllerI } from "@/shared/crud/interfaces/CRUDController";
-import { respond } from "@/shared/http/respond";
+import { CreatableServiceI } from "@/shared/crud/interfaces/CreatableServiceI";
+import { CreatableControllerI } from "@/shared/crud/interfaces/CreatableControllerI";
+import { respond } from "@/shared/http/helpers/respond";
 import _ from "lodash";
 
 export class CreatableController<CreateDto, Model> implements CreatableControllerI<CreateDto> {

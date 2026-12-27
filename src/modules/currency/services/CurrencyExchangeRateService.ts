@@ -15,8 +15,8 @@ export class CurrencyExchangeRateService {
   deletable;
   creatable;
   updatable;
-  createMapper;
-  updateMapper;
+  private createMapper;
+  private updateMapper;
   private plnRateCache;
 
   constructor(

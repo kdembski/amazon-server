@@ -1,24 +1,22 @@
-import { DiscordFormatter } from "@/shared/discord/DiscordFormatter";
+import { DiscordFormatter } from "@/shared/common/utils/DiscordFormatter";
 import { describe, expect, it, vi } from "vitest";
 import { DailyStatsCronService } from "@/modules/monitoring/cron/DailyStatsCronService";
 import { DiscordLogService } from "@/modules/monitoring/services/DiscordLogService";
 import { AmazonAdDailyReportSection } from "@/modules/marketplaces/amazon/services/AmazonAdDailyReportSection";
 import { ExchangeRateDailyReportSection } from "@/modules/currency/services/ExchangeRateDailyReportSection";
+import { hoursAgo } from "@tests/support/dates";
 import {
   seedAd,
   seedCurrency,
   seedBusinessLog,
   seedPln,
   seedRate,
-} from "../../../../support/integration/seed";
-
-const hoursAgo = (h: number) => new Date(Date.now() - h * 3_600_000);
+} from "@tests/support/integration/seed";
 
 describe("DailyStatsCronService (MySQL)", () => {
   it("reports total/24h ad counts, PLN rates without PLN->PLN and the scraped count", async () => {
     const sendDaily = vi.fn();
-    // Default AmazonAdService: real repositories; Discord senders inside it
-    // hit the WebhookClient mock from setup.ts.
+    // Default AmazonAdService: real repositories
     const service = new DailyStatsCronService(
       [
         new AmazonAdDailyReportSection(),
@@ -45,9 +43,7 @@ describe("DailyStatsCronService (MySQL)", () => {
         },
         { name: "Exchange rates", value: "EUR -> PLN: **4.30**" },
       ],
-      4,
-      3,
-      3
+      { scraped: 4, comparable: 3, minPrices: 3 }
     );
   });
 });

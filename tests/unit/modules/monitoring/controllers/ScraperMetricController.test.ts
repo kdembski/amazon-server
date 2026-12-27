@@ -5,7 +5,8 @@ import {
   fakeRequest,
   fakeResponse,
   fakeScraperMetricService,
-} from "../../../../support/fakes";
+  fakeScraperStatsService,
+} from "@tests/support/fakes";
 
 const body = {
   site: "amazon",
@@ -16,19 +17,20 @@ const body = {
 
 const setup = () => {
   const fake = fakeScraperMetricService();
+  const { service: statsService, ...stats } = fakeScraperStatsService();
   const getStatuses = vi.fn().mockResolvedValue([]);
-  const statusService = { getStatuses } as unknown as ScraperStatusService;
-  const controller = new ScraperMetricController(fake.service, undefined, undefined, statusService);
-  return { ...fake, getStatuses, controller };
+  const statusService = { getAll: getStatuses } as unknown as ScraperStatusService;
+  const controller = new ScraperMetricController(fake.service, undefined, undefined, statsService, statusService);
+  return { ...fake, ...stats, getStatuses, controller };
 };
 
 describe("ScraperMetricController", () => {
-  it("addMetrics stores the metrics under the scraper name and returns the count", async () => {
+  it("add stores the metrics under the scraper name and returns the count", async () => {
     const { controller, add } = setup();
     add.mockResolvedValue(3);
     const { response, json } = fakeResponse();
 
-    await controller.addMetrics(
+    await controller.add(
       fakeRequest({ params: { name: "amazon-pdp" }, body }),
       response
     );
@@ -37,11 +39,11 @@ describe("ScraperMetricController", () => {
     expect(json).toHaveBeenCalledWith({ stored: 3 });
   });
 
-  it("addMetrics passes the Idempotency-Key header", async () => {
+  it("add passes the Idempotency-Key header", async () => {
     const { controller, add } = setup();
     const { response } = fakeResponse();
 
-    await controller.addMetrics(
+    await controller.add(
       fakeRequest({
         params: { name: "amazon-pdp" },
         body,
@@ -57,7 +59,7 @@ describe("ScraperMetricController", () => {
     const { controller, add } = setup();
     const { response, status, send, json } = fakeResponse();
 
-    await controller.addMetrics(
+    await controller.add(
       fakeRequest({ params: { name: "amazon-pdp" }, body: null }),
       response
     );
@@ -75,7 +77,7 @@ describe("ScraperMetricController", () => {
     const { controller, add } = setup();
     const { response, status, send } = fakeResponse();
 
-    await controller.addMetrics(
+    await controller.add(
       fakeRequest({ params: { name }, body }),
       response
     );
@@ -90,7 +92,7 @@ describe("ScraperMetricController", () => {
     add.mockRejectedValue(new Error("a"));
     const { response, status, send } = fakeResponse();
 
-    await controller.addMetrics(
+    await controller.add(
       fakeRequest({ params: { name: "amazon-pdp" }, body }),
       response
     );
@@ -109,7 +111,7 @@ describe("ScraperMetricController", () => {
 
     await controller.getSummaries(fakeRequest({ query }), response);
 
-    expect(getSummaries).toHaveBeenCalledWith(range.from, range.to);
+    expect(getSummaries).toHaveBeenCalledWith(range);
     expect(json).toHaveBeenCalledWith([{ scraper: "a" }]);
   });
 
@@ -142,7 +144,7 @@ describe("ScraperMetricController", () => {
 
     await controller.getBreakdown(fakeRequest({ query: { ...query, by: "country" } }), response);
 
-    expect(getBreakdown).toHaveBeenCalledWith(range.from, range.to, "country");
+    expect(getBreakdown).toHaveBeenCalledWith(range, "country");
     expect(json).toHaveBeenCalledWith([{ scraper: "a", group: "de" }]);
   });
 

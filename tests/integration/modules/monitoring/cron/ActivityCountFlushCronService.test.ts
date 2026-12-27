@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { ActivityCountFlushCronService } from "@/modules/monitoring/cron/ActivityCountFlushCronService";
 import { ActivityCountService } from "@/modules/monitoring/services/ActivityCountService";
-import { prisma } from "../../../../support/integration/db";
+import { prisma } from "@tests/support/integration/db";
 
 describe("ActivityCountFlushCronService (MySQL)", () => {
   it("stores the counted events once and they show up in the count", async () => {
@@ -17,7 +17,7 @@ describe("ActivityCountFlushCronService (MySQL)", () => {
     ]);
     // createdAt is rounded up to 10 ms, so "now" can be earlier than the stored row
     const to = new Date(Date.now() + 1000);
-    expect(await counts.getCount("ad_scraped", new Date(0), to)).toBe(2);
+    expect((await counts.getScrapedCounts(undefined, { from: new Date(0), to })).scraped).toBe(2);
     expect(await counts.getCountWithMinPrices("ad_scraped", 4, new Date(0), to)).toBe(1);
   });
 });

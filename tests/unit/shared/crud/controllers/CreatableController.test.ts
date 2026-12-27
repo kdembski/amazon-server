@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { CreatableController } from "@/shared/crud/controllers/CreatableController";
-import { fakeRequest, fakeResponse } from "../../../../support/fakes";
+import { fakeRequest, fakeResponse } from "@tests/support/fakes";
 
 const setup = () => {
   const service = {

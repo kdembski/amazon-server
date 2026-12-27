@@ -6,9 +6,9 @@ import { ScraperMetricRepository } from "@/modules/monitoring/repositories/Scrap
 const setup = () => {
   const repository = {
     getReportingScrapers: vi.fn().mockResolvedValue([]),
-    sumStatusMetrics: vi.fn().mockResolvedValue([]),
+    getStatusSums: vi.fn().mockResolvedValue([]),
   };
-  const configRepository = { findAll: vi.fn().mockResolvedValue([]) };
+  const configRepository = { getAll: vi.fn().mockResolvedValue([]) };
   const service = new ScraperStatusService(
     repository as unknown as ScraperMetricRepository,
     configRepository as unknown as ScraperConfigRepository
@@ -17,7 +17,7 @@ const setup = () => {
 };
 
 describe("ScraperStatusService", () => {
-  describe("getStatuses", () => {
+  describe("getAll", () => {
     const sum = (
       scraper: string,
       metric: string,
@@ -30,7 +30,7 @@ describe("ScraperStatusService", () => {
       const { service, repository, configRepository } = setup();
       vi.useFakeTimers({ now: new Date("2026-10-18T12:00:00Z") });
       repository.getReportingScrapers.mockResolvedValue(["unconfigured", "a"]);
-      repository.sumStatusMetrics.mockResolvedValue([
+      repository.getStatusSums.mockResolvedValue([
         sum("unconfigured", "cpu_percent", null, 3),
         sum("a", "cpu_percent", null, 600, 30),
         sum("a", "requests", "ok", 32_400, 30),
@@ -40,12 +40,12 @@ describe("ScraperStatusService", () => {
         sum("a", "pending", null, 1200, 30),
         sum("a", "open_connections", null, 750, 30),
       ]);
-      configRepository.findAll.mockResolvedValue([
+      configRepository.getAll.mockResolvedValue([
         { scraper: "stopped", rps: 5, concurrency: 10 },
         { scraper: "a", rps: 12, concurrency: 50 },
       ]);
 
-      expect(await service.getStatuses()).toEqual([
+      expect(await service.getAll()).toEqual([
         {
           scraper: "a",
           stopped: false,
@@ -69,7 +69,7 @@ describe("ScraperStatusService", () => {
       ]);
 
       expect(repository.getReportingScrapers).toHaveBeenCalledWith(new Date("2026-10-18T11:55:00Z"));
-      expect(repository.sumStatusMetrics).toHaveBeenCalledWith(new Date("2026-10-18T11:00:00Z"));
+      expect(repository.getStatusSums).toHaveBeenCalledWith(new Date("2026-10-18T11:00:00Z"));
       vi.useRealTimers();
     });
   });

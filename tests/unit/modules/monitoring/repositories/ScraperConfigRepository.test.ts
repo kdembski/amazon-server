@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { ScraperConfigRepository } from "@/modules/monitoring/repositories/ScraperConfigRepository";
-import { fakePrisma } from "../../../../support/fakes";
+import { fakePrisma } from "@tests/support/fakes";
 
 describe("ScraperConfigRepository", () => {
   it("get returns the config of the scraper", async () => {
@@ -33,13 +33,13 @@ describe("ScraperConfigRepository", () => {
     });
   });
 
-  it("findAll returns the rps and concurrency of every scraper", async () => {
+  it("getAll returns the rps and concurrency of every scraper", async () => {
     const db = fakePrisma();
     const configs = [{ scraper: "amazon-pdp-1", concurrency: 150, rps: 0 }];
     db.scraperConfig.findMany.mockResolvedValue(configs);
     const repository = new ScraperConfigRepository(db.prisma);
 
-    expect(await repository.findAll()).toEqual(configs);
+    expect(await repository.getAll()).toEqual(configs);
 
     expect(db.scraperConfig.findMany).toHaveBeenCalledWith({
       select: { scraper: true, concurrency: true, rps: true },

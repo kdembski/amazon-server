@@ -17,14 +17,8 @@ export class AmazonExclusionRuleService {
   constructor(
     repository = new AmazonExclusionRuleRepository(),
     deletable = new DeletableService(repository),
-    creatable = new CreatableService(
-      repository,
-      new AmazonExclusionRuleCreateMapper()
-    ),
-    updatable = new UpdatableService(
-      repository,
-      new AmazonExclusionRuleUpdateMapper()
-    ),
+    creatable = new CreatableService(repository, new AmazonExclusionRuleCreateMapper()),
+    updatable = new UpdatableService(repository, new AmazonExclusionRuleUpdateMapper()),
     batchMapper = new AmazonExclusionRuleBatchMapper()
   ) {
     this.repository = repository;

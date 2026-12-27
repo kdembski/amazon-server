@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { Prisma } from "@prisma/client";
 import { AmazonExclusionRuleRepository } from "@/modules/marketplaces/amazon/repositories/AmazonExclusionRuleRepository";
-import { fakePrisma } from "../../../../../support/fakes";
+import { fakePrisma } from "@tests/support/fakes";
 
 const setup = () => {
   const db = fakePrisma();
@@ -13,13 +13,11 @@ const setup = () => {
 };
 
 describe("AmazonExclusionRuleRepository", () => {
-  it("reads by id and all in id order", async () => {
+  it("reads all in id order", async () => {
     const { repository, delegate } = setup();
 
-    await repository.getById(1);
     await repository.getAll();
 
-    expect(delegate.findUniqueOrThrow).toHaveBeenCalledWith({ where: { id: 1 } });
     expect(delegate.findMany).toHaveBeenCalledWith({ orderBy: { id: "asc" } });
   });
 

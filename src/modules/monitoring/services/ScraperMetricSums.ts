@@ -1,7 +1,7 @@
 import _ from "lodash";
 import { ScraperMetrics } from "@/modules/monitoring/dtos/ScraperMetricDtos";
-import { ScraperMetricValue } from "@/modules/monitoring/types/scraper-metric-sums";
-import { TimeRange } from "@/modules/monitoring/types/time-range";
+import { ScraperMetricValue } from "@/modules/monitoring/types/scraper-metric-sums.types";
+import { TimeRange } from "@/modules/monitoring/types/time-range.types";
 
 // The scraper labels traffic with its route: proxy, direct4 or direct6
 const DIRECT_ROUTES = ["direct4", "direct6"];
@@ -14,59 +14,59 @@ export class ScraperMetricSums {
     this.sums = sums;
   }
 
-  total(metric: string, outcomes?: string[]) {
+  getTotal(metric: string, outcomes?: string[]) {
     return _.sumBy(this.sums, (sum) => {
       const matches = sum.metric === metric && (!outcomes || (sum.outcome !== null && outcomes.includes(sum.outcome)));
       return matches ? sum.value : 0;
     });
   }
 
-  wasted() {
+  getWasted() {
     return (
-      this.total("requests") -
-      this.total("requests", ["ok", "http_404"]) +
-      this.total("responses", ["captcha", "invalid", "empty", "parse_error"])
+      this.getTotal("requests") -
+      this.getTotal("requests", ["ok", "http_404"]) +
+      this.getTotal("responses", ["captcha", "invalid", "empty", "parse_error"])
     );
   }
 
-  proxyBytes() {
-    return this.bytes(["proxy"]);
+  getProxyBytes() {
+    return this.getBytes(["proxy"]);
   }
 
-  directBytes() {
-    return this.bytes(DIRECT_ROUTES);
+  getDirectBytes() {
+    return this.getBytes(DIRECT_ROUTES);
   }
 
-  itemsPerSecond({ from, to }: TimeRange) {
-    const given = this.total("items", ["given_up"]);
+  getItemsPerSecond({ from, to }: TimeRange) {
+    const givenUp = this.getTotal("items", ["given_up"]);
     const seconds = (to.getTime() - from.getTime()) / 1000;
-    return (this.total("items") - given) / seconds;
+    return (this.getTotal("items") - givenUp) / seconds;
   }
 
-  summarize(range: TimeRange): ScraperMetrics {
-    const requests = this.total("requests");
-    const items = this.total("items");
-    const dataItems = this.total("items", ["data"]);
-    const bytesIn = this.total("bytes_in");
-    const bytesOut = this.total("bytes_out");
+  getMetrics(range: TimeRange): ScraperMetrics {
+    const requests = this.getTotal("requests");
+    const items = this.getTotal("items");
+    const dataItems = this.getTotal("items", ["data"]);
+    const bytesIn = this.getTotal("bytes_in");
+    const bytesOut = this.getTotal("bytes_out");
     const bytes = bytesIn + bytesOut;
-    const connections = this.total("connections");
+    const connections = this.getTotal("connections");
 
     return {
-      itemsPerSecond: this.itemsPerSecond(range),
+      itemsPerSecond: this.getItemsPerSecond(range),
       requests,
-      wastedPercent: requests > 0 ? (this.wasted() / requests) * 100 : 0,
-      captchaPercent: requests > 0 ? (this.total("responses", ["captcha"]) / requests) * 100 : 0,
+      wastedPercent: requests > 0 ? (this.getWasted() / requests) * 100 : 0,
+      captchaPercent: requests > 0 ? (this.getTotal("responses", ["captcha"]) / requests) * 100 : 0,
       kbPerItem: dataItems > 0 ? bytes / 1024 / dataItems : null,
       reusePercent: requests > 0 ? Math.max(0, 1 - connections / requests) * 100 : 0,
-      attemptsPerItem: items > 0 ? this.total("item_attempts") / items : null,
+      attemptsPerItem: items > 0 ? this.getTotal("item_attempts") / items : null,
       bytesIn,
       bytesOut,
       connections,
     };
   }
 
-  private bytes(routes: string[]) {
-    return this.total("bytes_in", routes) + this.total("bytes_out", routes);
+  private getBytes(routes: string[]) {
+    return this.getTotal("bytes_in", routes) + this.getTotal("bytes_out", routes);
   }
 }

@@ -8,10 +8,6 @@ export class DiscordChannelRepository {
     this.delegate = prisma.discordChannel;
   }
 
-  getById(id: number) {
-    return this.delegate.findUnique({ where: { id } });
-  }
-
   getAll() {
     return this.delegate.findMany({ orderBy: { id: "asc" } });
   }

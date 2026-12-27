@@ -2,7 +2,7 @@ import { Request, Response } from "express";
 import { AmazonExclusionRuleBatchDto } from "@/modules/marketplaces/amazon/dtos/AmazonExclusionRuleDtos";
 import { CreatableController } from "@/shared/crud/controllers/CreatableController";
 import { DeletableController } from "@/shared/crud/controllers/DeletableController";
-import { respond } from "@/shared/http/respond";
+import { respond } from "@/shared/http/helpers/respond";
 import { UpdatableController } from "@/shared/crud/controllers/UpdatableController";
 import { AmazonExclusionRuleService } from "@/modules/marketplaces/amazon/services/AmazonExclusionRuleService";
 

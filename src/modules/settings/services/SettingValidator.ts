@@ -1,10 +1,11 @@
 import { HttpError } from "@/shared/http/HttpError";
+import { isRecord } from "@/shared/common/helpers/is-record";
 import {
   CountryOutlierRuleSetting,
   PriceDropRuleSetting,
   SettingKey,
   Settings,
-} from "@/modules/settings/types/settings";
+} from "@/modules/settings/types/settings.types";
 
 export const SETTING_KEYS: SettingKey[] = [
   "countryOutlier.minPrices",
@@ -27,7 +28,34 @@ const COUNTRY_OUTLIER_RULE_FIELDS = [
 
 const PRICE_DROP_RULE_FIELDS = ["channelId", "dropPercent", "dealCheck"];
 
+const MIN_PRICES = 2;
+
+type Validators = {
+  [K in SettingKey]: (path: string, value: unknown, channelIds: number[]) => Settings[K];
+};
+
 export class SettingValidator {
+  private validators: Validators = {
+    "countryOutlier.minPrices": (path, value) => this.validateInteger(path, value, MIN_PRICES),
+    "countryOutlier.dropSinceSentPercent": (path, value) => {
+      return this.validatePercent(path, value, true);
+    },
+    "countryOutlier.ruleGroups": (path, value, channelIds) => {
+      return this.validateRuleGroups(path, value, (rulePath, rule) => {
+        return this.validateCountryOutlierRule(rulePath, rule, channelIds);
+      });
+    },
+    "priceDrop.ruleGroups": (path, value, channelIds) => {
+      return this.validateRuleGroups(path, value, (rulePath, rule) => {
+        return this.validatePriceDropRule(rulePath, rule, channelIds);
+      });
+    },
+    "reports.channelId": (path, value, channelIds) => {
+      return this.validateChannel(path, value, channelIds);
+    },
+    "dealCheck.commissionPercent": (path, value) => this.validatePercent(path, value, true),
+  };
+
   validateKey(key: string): SettingKey {
     if (!SETTING_KEYS.includes(key as SettingKey)) {
       throw new HttpError(400, `Unknown setting "${key}"`);
@@ -36,25 +64,7 @@ export class SettingValidator {
   }
 
   validate<K extends SettingKey>(key: K, value: unknown, channelIds: number[]): Settings[K] {
-    const path = `Setting "${key}"`;
-
-    switch (key) {
-      case "countryOutlier.minPrices":
-        return this.validateInteger(path, value, 2) as Settings[K];
-      case "countryOutlier.dropSinceSentPercent":
-      case "dealCheck.commissionPercent":
-        return this.validatePercent(path, value, true) as Settings[K];
-      case "reports.channelId":
-        return this.validateChannel(path, value, channelIds) as Settings[K];
-      case "priceDrop.ruleGroups":
-        return this.validateRuleGroups(path, value, (rulePath, rule) => {
-          return this.validatePriceDropRule(rulePath, rule, channelIds);
-        }) as Settings[K];
-      default:
-        return this.validateRuleGroups(path, value, (rulePath, rule) => {
-          return this.validateCountryOutlierRule(rulePath, rule, channelIds);
-        }) as Settings[K];
-    }
+    return this.validators[key](`Setting "${key}"`, value, channelIds);
   }
 
   private validateRuleGroups<T>(
@@ -73,14 +83,13 @@ export class SettingValidator {
   }
 
   private getRuleFields(path: string, rule: unknown, allowed: string[]) {
-    if (typeof rule !== "object" || rule === null || Array.isArray(rule)) {
+    if (!isRecord(rule)) {
       throw new HttpError(400, `${path} must be an object`);
     }
 
-    const fields = rule as Record<string, unknown>;
-    const unknown = Object.keys(fields).find((field) => !allowed.includes(field));
+    const unknown = Object.keys(rule).find((field) => !allowed.includes(field));
     if (unknown) throw new HttpError(400, `${path} has an unknown field "${unknown}"`);
-    return fields;
+    return rule;
   }
 
   private validatePriceDropRule(path: string, rule: unknown, channelIds: number[]): PriceDropRuleSetting {
@@ -89,21 +98,10 @@ export class SettingValidator {
       channelId: this.validateChannel(`${path}.channelId`, fields.channelId, channelIds),
       dropPercent: this.validatePercent(`${path}.dropPercent`, fields.dropPercent, false),
     };
-    this.setBoolean(path, fields, result, "dealCheck");
-    return result;
-  }
-
-  private setBoolean<K extends string>(
-    path: string,
-    fields: Record<string, unknown>,
-    result: { [key in K]?: boolean },
-    key: K
-  ) {
-    if (fields[key] === undefined) return;
-    if (typeof fields[key] !== "boolean") {
-      throw new HttpError(400, `${path}.${key} must be a boolean`);
+    if (fields.dealCheck !== undefined) {
+      result.dealCheck = this.validateBoolean(`${path}.dealCheck`, fields.dealCheck);
     }
-    result[key] = fields[key];
+    return result;
   }
 
   private validateCountryOutlierRule(path: string, rule: unknown, channelIds: number[]) {
@@ -131,10 +129,17 @@ export class SettingValidator {
       result.dropPercent = this.validatePercent(`${path}.dropPercent`, fields.dropPercent, false);
     }
     if (fields.minPrices !== undefined) {
-      result.minPrices = this.validateInteger(`${path}.minPrices`, fields.minPrices, 2);
+      result.minPrices = this.validateInteger(`${path}.minPrices`, fields.minPrices, MIN_PRICES);
     }
-    this.setBoolean(path, fields, result, "dealCheck");
+    if (fields.dealCheck !== undefined) {
+      result.dealCheck = this.validateBoolean(`${path}.dealCheck`, fields.dealCheck);
+    }
     return result;
+  }
+
+  private validateBoolean(path: string, value: unknown) {
+    if (typeof value !== "boolean") throw new HttpError(400, `${path} must be a boolean`);
+    return value;
   }
 
   private validateInteger(path: string, value: unknown, min: number) {

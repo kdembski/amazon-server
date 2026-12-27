@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { CurrencyRepository } from "@/modules/currency/repositories/CurrencyRepository";
-import { prisma } from "../../../../support/integration/db";
-import { seedCurrency } from "../../../../support/integration/seed";
+import { prisma } from "@tests/support/integration/db";
+import { seedCurrency } from "@tests/support/integration/seed";
 
 const repository = new CurrencyRepository(prisma);
 
@@ -19,6 +19,6 @@ describe("CurrencyRepository (MySQL)", () => {
     expect((await repository.getAll()).map((c) => [c.id, c.symbol])).toEqual([[eur.id, "€"]]);
 
     await repository.delete(eur.id);
-    expect(await repository.getById(eur.id)).toBeNull();
+    expect(await prisma.currency.findUnique({ where: { id: eur.id } })).toBeNull();
   });
 });

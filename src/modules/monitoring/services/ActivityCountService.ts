@@ -3,7 +3,9 @@ import { floorHour } from "@/modules/monitoring/helpers/hours";
 import { BusinessLogCreateMapper } from "@/modules/monitoring/mappers/BusinessLogCreateMapper";
 import { BusinessLogRepository } from "@/modules/monitoring/repositories/BusinessLogRepository";
 import { ActivityCounter } from "@/modules/monitoring/services/ActivityCounter";
-import { ActivityCount } from "@/modules/monitoring/types/activity-count";
+import { ActivityCount } from "@/modules/monitoring/types/activity-count.types";
+import { ScrapedCounts } from "@/modules/monitoring/types/scraped-counts.types";
+import { TimeRange } from "@/modules/monitoring/types/time-range.types";
 import { BusinessLogType, Marketplace } from "@prisma/client";
 
 // Counts high-volume events in memory; flush stores one BusinessLog per type and marketplace with data.count
@@ -65,8 +67,13 @@ export class ActivityCountService {
     return _.sumBy([...this.counter.counts.values()], "count");
   }
 
-  getCount(type: BusinessLogType, from: Date, to: Date) {
-    return this.repository.getSum(type, from, to);
+  async getScrapedCounts(minPrices: number | undefined, { from, to }: TimeRange): Promise<ScrapedCounts> {
+    const [scraped, comparable] = await Promise.all([
+      this.repository.getSum("ad_scraped", from, to),
+      minPrices === undefined ? undefined : this.getCountWithMinPrices("ad_scraped", minPrices, from, to),
+    ]);
+
+    return { scraped, comparable, minPrices };
   }
 
   async getCountWithMinPrices(type: BusinessLogType, minPrices: number, from: Date, to: Date) {

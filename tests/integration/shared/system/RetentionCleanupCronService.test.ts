@@ -1,8 +1,8 @@
 import { describe, expect, it, vi } from "vitest";
 import { RetentionCleanupCronService } from "@/shared/system/RetentionCleanupCronService";
 import { BusinessLogService } from "@/modules/monitoring/services/BusinessLogService";
-import { prisma } from "../../../support/integration/db";
-import { seedBusinessLog } from "../../../support/integration/seed";
+import { prisma } from "@tests/support/integration/db";
+import { seedBusinessLog } from "@tests/support/integration/seed";
 
 const daysAgo = (d: number) => new Date(Date.now() - d * 24 * 60 * 60_000);
 

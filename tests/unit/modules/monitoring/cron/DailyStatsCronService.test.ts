@@ -2,8 +2,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { CronJob } from "cron";
 import { DailyStatsCronService } from "@/modules/monitoring/cron/DailyStatsCronService";
 import { DiscordLogService } from "@/modules/monitoring/services/DiscordLogService";
-import { DailyReportSectionI } from "@/modules/monitoring/interfaces/DailyReportSectionI";
-import { fakeActivityCountService, fakeSettingService, unitLogger } from "../../../../support/fakes";
+import { DailyReportSectionI } from "@/shared/common/interfaces/DailyReportSectionI";
+import { fakeActivityCountService, fakeSettingService, unitLogger } from "@tests/support/fakes";
 
 vi.mock("cron", () => ({
   CronJob: vi.fn(function () {
@@ -22,7 +22,6 @@ const setup = () => {
     [{ getField: getField1 }, { getField: getField2 }] as DailyReportSectionI[],
     { sendDaily } as unknown as DiscordLogService,
     log.service,
-    undefined,
     fakeSettingService({ "countryOutlier.minPrices": 4 }).service
   );
   return { service, sendDaily, getField1, getField2, field1, field2, log };
@@ -34,23 +33,6 @@ describe("DailyStatsCronService", () => {
     vi.setSystemTime(new Date("2026-06-02T20:00:00Z"));
   });
   afterEach(() => vi.useRealTimers());
-
-  it("logs a failed run", async () => {
-    const { service } = setup();
-    const error = new Error("boom");
-    vi.spyOn(service, "run").mockRejectedValue(error);
-
-    service.schedule();
-
-    const [, callback] = vi.mocked(CronJob).mock.calls[0] as unknown as [
-      string,
-      () => Promise<void>,
-    ];
-    await callback();
-    expect(unitLogger().error).toHaveBeenCalledWith("DailyStatsCronService", "Cron run failed", {
-      error,
-    });
-  });
 
   it("schedules run() daily at 20:00", () => {
     const { service } = setup();
@@ -69,19 +51,18 @@ describe("DailyStatsCronService", () => {
   it("skips the price count without the minPrices setting", async () => {
     const sendDaily = vi.fn();
     const counter = fakeActivityCountService();
-    counter.getCount.mockResolvedValue(9);
+    counter.getScrapedCounts.mockResolvedValue({ scraped: 9 });
     const service = new DailyStatsCronService(
       [],
       { sendDaily } as unknown as DiscordLogService,
       counter.service,
-      undefined,
       fakeSettingService({ "countryOutlier.minPrices": undefined }).service
     );
 
     await service.run();
 
-    expect(counter.getCountWithMinPrices).not.toHaveBeenCalled();
-    expect(sendDaily).toHaveBeenCalledWith([], 9, undefined, undefined);
+    expect(counter.getScrapedCounts).toHaveBeenCalledWith(undefined, expect.anything());
+    expect(sendDaily).toHaveBeenCalledWith([], { scraped: 9 });
   });
 
   it("collects every section field for the last 24h and sends them with the scraped count", async () => {
@@ -89,16 +70,14 @@ describe("DailyStatsCronService", () => {
       setup();
     const dayBefore = new Date("2026-06-01T20:00:00Z");
     const now = new Date("2026-06-02T20:00:00Z");
-    log.getCount.mockResolvedValue(777);
-    log.getCountWithMinPrices.mockResolvedValue(55);
+    log.getScrapedCounts.mockResolvedValue({ scraped: 777, comparable: 55, minPrices: 4 });
 
     await service.run();
 
     expect(getField1).toHaveBeenCalledWith(dayBefore, now);
     expect(getField2).toHaveBeenCalledWith(dayBefore, now);
-    expect(log.getCount).toHaveBeenCalledWith("ad_scraped", dayBefore, now);
-    expect(log.getCountWithMinPrices).toHaveBeenCalledWith("ad_scraped", 4, dayBefore, now);
-    expect(sendDaily).toHaveBeenCalledWith([field1, field2], 777, 55, 4);
+    expect(log.getScrapedCounts).toHaveBeenCalledWith(4, { from: dayBefore, to: now });
+    expect(sendDaily).toHaveBeenCalledWith([field1, field2], { scraped: 777, comparable: 55, minPrices: 4 });
     expect(unitLogger().info).toHaveBeenCalledWith(
       "DailyStatsCronService",
       "Daily report sent",

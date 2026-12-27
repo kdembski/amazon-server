@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { AmazonAdMessageBuilder } from "@/modules/marketplaces/amazon/services/AmazonAdMessageBuilder";
 import { AmazonCountryOutlierDiscordService } from "@/modules/marketplaces/amazon/services/AmazonCountryOutlierDiscordService";
-import { buildAd, buildListingPrice } from "../../../../../support/factories";
-import { fakeDiscordChannelService } from "../../../../../support/fakes";
+import { buildAd, buildListingPrice } from "@tests/support/factories";
+import { fakeDiscordChannelService } from "@tests/support/fakes";
 
 const country = (code: string) => ({ name: code, code, currencyCode: "PLN" });
 
@@ -38,7 +38,7 @@ describe("AmazonCountryOutlierDiscordService", () => {
     const ad = buildAd({ asin: "B0X" });
     const prices = [buildListingPrice({ value: 10 }), buildListingPrice({ value: 50 })];
 
-    await service.send(3, ad, prices, -20);
+    await service.send(ad, prices, 3, -20);
 
     const message = new AmazonAdMessageBuilder().build(ad, { countries: service.getCountries(prices, -20) });
     expect(discord.send).toHaveBeenCalledWith(3, message, { asin: "B0X" });

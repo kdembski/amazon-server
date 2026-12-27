@@ -1,16 +1,16 @@
 import { describe, expect, it } from "vitest";
 import { AmazonAdRepository } from "@/modules/marketplaces/amazon/repositories/AmazonAdRepository";
 import { AmazonAdCreateMapper } from "@/modules/marketplaces/amazon/mappers/AmazonAdCreateMapper";
-import { FIXED_DATE } from "../../../../../support/factories";
-import { prisma } from "../../../../../support/integration/db";
+import { day } from "@tests/support/dates";
+import { FIXED_DATE } from "@tests/support/factories";
+import { prisma } from "@tests/support/integration/db";
 import {
   seedAd,
   seedCategory,
   seedPrice,
-} from "../../../../../support/integration/seed";
+} from "@tests/support/integration/seed";
 
 const repository = new AmazonAdRepository(prisma);
-const day = (n: number) => new Date(FIXED_DATE.getTime() + n * 86_400_000);
 
 describe("AmazonAdRepository (MySQL)", () => {
   it("getById returns the ad with its category summary", async () => {

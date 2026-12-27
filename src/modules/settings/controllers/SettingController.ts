@@ -1,7 +1,7 @@
 import { Request, Response } from "express";
 import { SettingUpdateDto } from "@/modules/settings/dtos/SettingDtos";
 import { SettingService } from "@/modules/settings/services/SettingService";
-import { respond } from "@/shared/http/respond";
+import { respond } from "@/shared/http/helpers/respond";
 
 export class SettingController {
   private service;

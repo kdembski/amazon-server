@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { CountryRepository } from "@/modules/currency/repositories/CountryRepository";
-import { prisma } from "../../../../support/integration/db";
-import { seedCountry, seedCurrency } from "../../../../support/integration/seed";
+import { prisma } from "@tests/support/integration/db";
+import { seedCountry, seedCurrency } from "@tests/support/integration/seed";
 
 const repository = new CountryRepository(prisma);
 
@@ -18,7 +18,7 @@ describe("CountryRepository (MySQL)", () => {
 
     await repository.update(country.id, { currency: { connect: { id: eur.id } } });
 
-    expect((await repository.getById(country.id))?.currencyId).toBe(eur.id);
+    expect((await prisma.country.findUnique({ where: { id: country.id } }))?.currencyId).toBe(eur.id);
   });
 
   it("deleting the currency cascades to its countries", async () => {

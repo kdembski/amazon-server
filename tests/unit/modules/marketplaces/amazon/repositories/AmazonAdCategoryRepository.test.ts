@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { Prisma } from "@prisma/client";
 import { AmazonAdCategoryRepository } from "@/modules/marketplaces/amazon/repositories/AmazonAdCategoryRepository";
-import { fakePrisma } from "../../../../../support/fakes";
+import { fakePrisma } from "@tests/support/fakes";
 
 const setup = () => {
   const db = fakePrisma();
@@ -12,13 +12,11 @@ const setup = () => {
 };
 
 describe("AmazonAdCategoryRepository", () => {
-  it("reads by id and all", async () => {
+  it("reads all", async () => {
     const { repository, delegate } = setup();
 
-    await repository.getById(1);
     await repository.getAll();
 
-    expect(delegate.findUniqueOrThrow).toHaveBeenCalledWith({ where: { id: 1 } });
     expect(delegate.findMany).toHaveBeenCalledWith();
   });
 
@@ -61,9 +59,14 @@ describe("AmazonAdCategoryRepository", () => {
     const { repository, delegate } = setup();
     delegate.upsert.mockResolvedValue({ id: 4 });
 
-    expect(await repository.upsertByName("Books")).toEqual({ id: 4 });
-    expect(delegate.upsert).toHaveBeenCalledWith(
-      expect.objectContaining({ where: { name: "Books" }, update: {} })
-    );
+    const data = { name: "Books", createdAt: new Date(1), updatedAt: new Date(1) };
+
+    expect(await repository.upsertByName(data)).toEqual({ id: 4 });
+    expect(delegate.upsert).toHaveBeenCalledWith({
+      where: { name: "Books" },
+      create: data,
+      update: {},
+      select: { id: true },
+    });
   });
 });

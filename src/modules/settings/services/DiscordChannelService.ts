@@ -1,5 +1,5 @@
 import { HttpError } from "@/shared/http/HttpError";
-import { MessagePayload, WebhookMessageCreateOptions } from "discord.js";
+import { maskToken } from "@/modules/settings/helpers/mask-token";
 import { DiscordChannelSelectDto } from "@/modules/settings/dtos/DiscordChannelDtos";
 import { DiscordChannelRepository } from "@/modules/settings/repositories/DiscordChannelRepository";
 import { DiscordChannelCreateMapper } from "@/modules/settings/mappers/DiscordChannelCreateMapper";
@@ -8,9 +8,8 @@ import { DiscordChannelValidator } from "@/modules/settings/services/DiscordChan
 import { SettingCache } from "@/modules/settings/services/SettingCache";
 import { SettingService } from "@/modules/settings/services/SettingService";
 import { DiscordService } from "@/shared/discord/DiscordService";
+import { DiscordMessage } from "@/shared/discord/types/discord-message.types";
 import { SystemLogService } from "@/shared/logging/services/SystemLogService";
-
-export const maskToken = (token: string) => `…${token.slice(-4)}`;
 
 export class DiscordChannelService {
   private repository;
@@ -51,23 +50,14 @@ export class DiscordChannelService {
     const valid = this.validator.validateCreate(dto);
     const channel = await this.repository.create(this.createMapper.toCreateInput(valid));
 
-    this.settingService.invalidate();
-    this.logger.info("DiscordChannelService", `Discord channel ${channel.name} created`, {
-      channel: this.mask(channel),
-    });
-    return this.mask(channel);
+    return this.finishChange(channel, "created");
   }
 
   async update(id: number, dto: unknown) {
     const valid = this.validator.validateUpdate(dto);
     const channel = await this.repository.update(id, this.updateMapper.toUpdateInput(valid));
 
-    this.settingService.invalidate();
-    this.logger.info("DiscordChannelService", `Discord channel ${channel.name} updated`, {
-      channel: this.mask(channel),
-      tokenChanged: valid.token !== undefined,
-    });
-    return this.mask(channel);
+    return this.finishChange(channel, "updated", { tokenChanged: valid.token !== undefined });
   }
 
   async delete(id: number) {
@@ -77,18 +67,14 @@ export class DiscordChannelService {
     }
 
     const channel = await this.repository.delete(id);
-    this.settingService.invalidate();
-    this.logger.info("DiscordChannelService", `Discord channel ${channel.name} deleted`, {
-      channel: this.mask(channel),
-    });
-    return this.mask(channel);
+    return this.finishChange(channel, "deleted");
   }
 
   // Does not wait for Discord: DiscordService retries in the background.
   // Without a channel id (missing setting) nothing is sent; SettingService logs the missing setting.
   async send(
     channelId: number | undefined,
-    options: string | MessagePayload | WebhookMessageCreateOptions,
+    options: DiscordMessage,
     context: Record<string, unknown> = {}
   ) {
     if (channelId === undefined) return;
@@ -104,6 +90,21 @@ export class DiscordChannelService {
     }
 
     this.getClient(channel).send(options);
+  }
+
+  private finishChange(
+    channel: DiscordChannelSelectDto,
+    action: "created" | "updated" | "deleted",
+    context: Record<string, unknown> = {}
+  ) {
+    const masked = this.mask(channel);
+
+    this.settingService.invalidate();
+    this.logger.info("DiscordChannelService", `Discord channel ${channel.name} ${action}`, {
+      channel: masked,
+      ...context,
+    });
+    return masked;
   }
 
   private getClient(channel: DiscordChannelSelectDto) {

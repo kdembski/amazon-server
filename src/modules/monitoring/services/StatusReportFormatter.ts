@@ -1,39 +1,35 @@
 import { APIEmbedField } from "discord.js";
-import { HourlyReportCounts } from "@/modules/monitoring/types/hourly-report-counts";
-import { DiscordFormatter } from "@/shared/discord/DiscordFormatter";
-import { NumberFormatter } from "@/shared/utils/NumberFormatter";
+import { HourlyReportCounts } from "@/modules/monitoring/types/hourly-report-counts.types";
+import { ScrapedCounts } from "@/modules/monitoring/types/scraped-counts.types";
+import { DiscordFormatter } from "@/shared/common/utils/DiscordFormatter";
+import { NumberFormatter } from "@/shared/common/utils/NumberFormatter";
 
 // The Discord embeds of the hourly and the daily status report
 export class StatusReportFormatter {
   getHourlyEmbed(counts: HourlyReportCounts, server: { cpu: number; ram: number }) {
-    const fields: APIEmbedField[] = [];
-
-    fields.push({
-      name: "Channels",
-      value: [...counts.channels, ...counts.priceDropChannels]
-        .map(({ name, count }) => `${name}: **${count}**`)
-        .join(DiscordFormatter.spacing(4)),
-    });
-
-    fields.push({
-      name: "Server",
-      value: [`CPU: **${NumberFormatter.round(server.cpu, 1)}%**`, `RAM: **${server.ram}%**`].join(
-        DiscordFormatter.spacing(4)
-      ),
-    });
-
     return {
       title: "Hourly status",
-      description: this.getScrapedDescription(counts.scraped, counts.comparable, counts.minPrices),
-      fields,
+      description: this.getScrapedDescription(counts),
+      fields: [
+        {
+          name: "Channels",
+          value: [...counts.channels, ...counts.priceDropChannels]
+            .map(({ name, count }) => `${name}: **${count}**`)
+            .join(DiscordFormatter.spacing(4)),
+        },
+        {
+          name: "Server",
+          value: [`CPU: **${NumberFormatter.round(server.cpu, 1)}%**`, `RAM: **${server.ram}%**`].join(
+            DiscordFormatter.spacing(4)
+          ),
+        },
+      ],
     };
   }
 
   getDailyEmbed(
     sectionFields: APIEmbedField[],
-    scraped: number,
-    comparable: number | undefined,
-    minPrices: number | undefined,
+    counts: ScrapedCounts,
     disk: { used: string; total: string; percentage: string } | undefined
   ) {
     const fields: APIEmbedField[] = [...sectionFields];
@@ -47,12 +43,12 @@ export class StatusReportFormatter {
 
     return {
       title: "Daily status",
-      description: this.getScrapedDescription(scraped, comparable, minPrices),
+      description: this.getScrapedDescription(counts),
       fields,
     };
   }
 
-  private getScrapedDescription(scraped: number, comparable?: number, minPrices?: number) {
+  private getScrapedDescription({ scraped, comparable, minPrices }: ScrapedCounts) {
     const parts = [`Scraped: **${NumberFormatter.addSeparators(scraped)}**`];
     if (minPrices !== undefined) {
       parts.push(`${minPrices}+ prices: **${NumberFormatter.addSeparators(comparable ?? 0)}**`);

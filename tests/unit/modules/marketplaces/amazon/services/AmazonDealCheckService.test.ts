@@ -3,16 +3,16 @@ import { AmazonDealCheckCalculator } from "@/modules/marketplaces/amazon/service
 import { AmazonAdMessageBuilder } from "@/modules/marketplaces/amazon/services/AmazonAdMessageBuilder";
 import { AmazonDealCheckMessageBuilder } from "@/modules/marketplaces/amazon/services/AmazonDealCheckMessageBuilder";
 import { AmazonDealCheckService } from "@/modules/marketplaces/amazon/services/AmazonDealCheckService";
-import { SettingKey, Settings } from "@/modules/settings/types/settings";
-import { ConcurrencyQueue } from "@/shared/utils/ConcurrencyQueue";
-import { buildAd } from "../../../../../support/factories";
+import { SettingKey, Settings } from "@/modules/settings/types/settings.types";
+import { ConcurrencyQueue } from "@/shared/common/utils/ConcurrencyQueue";
+import { buildAd } from "@tests/support/factories";
 import {
   fakeBusinessLogService,
   fakeDiscordChannelService,
   fakeSettingService,
   fakeSystemLogService,
   resetSingleton,
-} from "../../../../../support/fakes";
+} from "@tests/support/fakes";
 
 const setup = (output: object | Error | undefined, settings: { [K in SettingKey]?: Settings[K] | undefined } = {}) => {
   const run =

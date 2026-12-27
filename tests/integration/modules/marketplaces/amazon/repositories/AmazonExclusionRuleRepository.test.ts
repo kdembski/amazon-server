@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { AmazonExclusionRuleRepository } from "@/modules/marketplaces/amazon/repositories/AmazonExclusionRuleRepository";
-import { prisma } from "../../../../../support/integration/db";
-import { seedAmazonExclusionRule, seedCategory } from "../../../../../support/integration/seed";
+import { prisma } from "@tests/support/integration/db";
+import { seedAmazonExclusionRule, seedCategory } from "@tests/support/integration/seed";
 
 const repository = new AmazonExclusionRuleRepository(prisma);
 

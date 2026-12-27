@@ -1,8 +1,8 @@
 import { HttpError } from "@/shared/http/HttpError";
 
-export const PDP_SOURCES = ["aod", "twister", "awd"];
-export const MIN_ROUTE_ATTEMPTS = 2;
-export const MAX_ROUTE_ATTEMPTS = 20;
+const PDP_SOURCES = ["aod", "twister", "awd"];
+const MIN_ROUTE_ATTEMPTS = 2;
+const MAX_ROUTE_ATTEMPTS = 20;
 const MAX_PROXY_TYPE_LENGTH = 15;
 
 export class AmazonCountryRouteValidator {

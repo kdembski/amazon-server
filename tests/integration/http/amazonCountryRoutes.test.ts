@@ -1,14 +1,10 @@
-import { beforeAll, describe, expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 import request from "supertest";
-import type { Express } from "express";
-import { createTestApp } from "../../support/integration/app";
-import { prisma } from "../../support/integration/db";
-import { seedAdMissing, seedAmazonCountry, seedAmazonCountryRoute } from "../../support/integration/seed";
+import { createTestApp } from "@tests/support/integration/app";
+import { prisma } from "@tests/support/integration/db";
+import { seedAdMissing, seedAmazonCountry, seedAmazonCountryRoute } from "@tests/support/integration/seed";
 
-let app: Express;
-beforeAll(() => {
-  app = createTestApp();
-});
+const app = createTestApp();
 
 const route = { priority: 3, proxyType: "direct", pdpSource: "aod", maxAttempts: 6 };
 

@@ -1,50 +1,42 @@
 import { describe, expect, it } from "vitest";
 import { BusinessLogRepository } from "@/modules/monitoring/repositories/BusinessLogRepository";
-import { FIXED_DATE } from "../../../../support/factories";
-import { prisma } from "../../../../support/integration/db";
-import { seedBusinessLog } from "../../../../support/integration/seed";
+import { BatchDeleter } from "@/shared/common/repositories/BatchDeleter";
+import { minute } from "@tests/support/dates";
+import { FIXED_DATE } from "@tests/support/factories";
+import { prisma } from "@tests/support/integration/db";
+import { seedBusinessLog } from "@tests/support/integration/seed";
 
 const repository = new BusinessLogRepository(prisma);
-const minute = (n: number) => new Date(FIXED_DATE.getTime() + n * 60_000);
-const countryOutlier = (channel: string | number) =>
+const countryOutlier = (channel: string | number, createdAt: Date) =>
   seedBusinessLog({
     type: "country_outlier_sent",
     data: { asin: "B000SEED00", channel, prices: [] },
+    createdAt,
   });
 
 describe("BusinessLogRepository (MySQL)", () => {
-  it("getCount filters by type and inclusive date bounds", async () => {
-    await seedBusinessLog({ type: "ad_scraped", createdAt: minute(0) });
-    await seedBusinessLog({ type: "ad_scraped", createdAt: minute(5) });
-    await seedBusinessLog({ type: "ad_scraped", createdAt: minute(10) });
-    await seedBusinessLog({ type: "price_drop_sent", createdAt: minute(5) });
+  it("getCount filters by type, inclusive date bounds and exactly the given string channel", async () => {
+    await countryOutlier("3", minute(0));
+    await countryOutlier("3", minute(5));
+    await countryOutlier("3", minute(10));
+    await countryOutlier("30", minute(5));
+    await countryOutlier(3, minute(5));
+    await seedBusinessLog({ type: "price_drop_sent", data: { channel: "3" }, createdAt: minute(5) });
 
-    expect(await repository.getCount("ad_scraped")).toBe(3);
-    expect(await repository.getCount("ad_scraped", minute(0), minute(5))).toBe(2);
-    expect(await repository.getCount("ad_scraped", minute(6))).toBe(1);
-    expect(await repository.getCount("country_outlier_sent")).toBe(0);
-  });
-
-  it("getCount counts country outliers of exactly the given string channel", async () => {
-    await countryOutlier("3");
-    await countryOutlier("3");
-    await countryOutlier("30");
-    await countryOutlier(3);
-
-    expect(
-      await repository.getCount("country_outlier_sent", undefined, undefined, "3")
-    ).toBe(2);
-    expect(await repository.getCount("country_outlier_sent")).toBe(4);
+    expect(await repository.getCount("country_outlier_sent", minute(0), minute(5), "3")).toBe(2);
+    expect(await repository.getCount("country_outlier_sent", minute(6), minute(10), "3")).toBe(1);
+    expect(await repository.getCount("ad_scraped", minute(0), minute(10), "3")).toBe(0);
   });
 
   it("deleteOlderThan removes rows strictly before the date across batches", async () => {
+    const batchedRepository = new BusinessLogRepository(prisma, new BatchDeleter(prisma, 2));
     await seedBusinessLog({ type: "ad_scraped", createdAt: minute(0) });
     await seedBusinessLog({ type: "ad_scraped", createdAt: minute(1) });
     await seedBusinessLog({ type: "price_drop_sent", createdAt: minute(2) });
     const boundary = await seedBusinessLog({ type: "ad_scraped", createdAt: minute(3) });
     const later = await seedBusinessLog({ type: "ad_scraped", createdAt: minute(4) });
 
-    expect(await repository.deleteOlderThan(minute(3), 2)).toBe(3);
+    expect(await batchedRepository.deleteOlderThan(minute(3))).toBe(3);
     expect((await prisma.businessLog.findMany()).map((e) => e.id)).toEqual([
       boundary.id,
       later.id,
@@ -71,10 +63,6 @@ describe("BusinessLogRepository (MySQL)", () => {
       marketplace: "amazon",
       data,
     });
-
-    await repository.delete(created.id);
-
-    expect(await prisma.businessLog.count()).toBe(0);
   });
 
   it("getSum adds data.count within inclusive bounds and counts a row without it as 1", async () => {

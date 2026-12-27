@@ -1,6 +1,9 @@
 import { Response } from "express";
 import { SystemLogService } from "@/shared/logging/services/SystemLogService";
-import { isDatabaseUnavailable } from "@/shared/http/isDatabaseUnavailable";
+import { isDatabaseUnavailable } from "@/shared/http/helpers/is-database-unavailable";
+import { PrismaErrorCode, PrismaLikeError } from "@/shared/common/types/prisma-error.types";
+
+type ResponseError = PrismaLikeError & { status?: unknown; message?: unknown };
 
 export class ResponseErrorService {
   private response: Response;
@@ -11,7 +14,7 @@ export class ResponseErrorService {
     this.logger = logger;
   }
 
-  send(error: any) {
+  send(error: unknown) {
     const status = this.getStatus(error);
     const message = this.getMessage(error);
 
@@ -39,29 +42,30 @@ export class ResponseErrorService {
     else this.logger.warn("ResponseErrorService", text, context);
   }
 
-  private getMessage(error: any) {
+  private getMessage(error: unknown) {
     if (isDatabaseUnavailable(error)) return "Can't reach database server";
 
-    switch (error?.code) {
-      case "P2002":
-        return `Unique constraint failed on the '${error?.meta?.driverAdapterError?.cause?.constraint?.index}'`;
+    const { code, message, meta } = (error ?? {}) as ResponseError;
+    switch (code) {
+      case PrismaErrorCode.UniqueConstraint:
+        return `Unique constraint failed on the '${meta?.driverAdapterError?.cause?.constraint?.index}'`;
       case undefined: {
-        const message =
-          typeof error?.message === "string" ? error.message : String(error);
-        return message.split(/\r?\n/).pop();
+        const text = typeof message === "string" ? message : String(error);
+        return text.split(/\r?\n/).pop();
       }
       default:
-        return error?.code + "::\n\n" + JSON.stringify(error?.meta, null, 2);
+        return code + "::\n\n" + JSON.stringify(meta, null, 2);
     }
   }
 
-  private getStatus(error: any): number {
-    if (typeof error?.status === "number") return error.status;
+  private getStatus(error: unknown): number {
+    const { code, status } = (error ?? {}) as ResponseError;
+    if (typeof status === "number") return status;
     if (isDatabaseUnavailable(error)) return 503;
 
-    switch (error?.code) {
-      case "P2002":
-      case "P2003":
+    switch (code) {
+      case PrismaErrorCode.UniqueConstraint:
+      case PrismaErrorCode.ForeignKeyConstraint:
         return 422;
       default:
         return 500;

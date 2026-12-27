@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { floorHour, previousRange, toHourIso } from "@/modules/monitoring/helpers/hours";
+import { floorHour, getPreviousRange, toHourIso, toHourPoints } from "@/modules/monitoring/helpers/hours";
 
-describe("previousRange", () => {
+describe("getPreviousRange", () => {
   it("is the same length right before the range", () => {
-    expect(previousRange({ from: new Date(10_000), to: new Date(13_600) })).toEqual({
+    expect(getPreviousRange({ from: new Date(10_000), to: new Date(13_600) })).toEqual({
       from: new Date(6_400),
       to: new Date(10_000),
     });
@@ -11,8 +11,17 @@ describe("previousRange", () => {
 });
 
 describe("toHourIso", () => {
-  it.each([1792350000n, 1792350000])("turns epoch seconds %s into an ISO string", (hour) => {
-    expect(toHourIso(hour)).toBe("2026-10-18T19:00:00.000Z");
+  it("turns epoch seconds into an ISO string", () => {
+    expect(toHourIso(1792350000)).toBe("2026-10-18T19:00:00.000Z");
+  });
+});
+
+describe("toHourPoints", () => {
+  it("turns hourly rows into points sorted by hour", () => {
+    expect(toHourPoints([{ hour: 7200, value: 2 }, { hour: 3600, value: 1 }])).toEqual([
+      { t: "1970-01-01T01:00:00.000Z", value: 1 },
+      { t: "1970-01-01T02:00:00.000Z", value: 2 },
+    ]);
   });
 });
 

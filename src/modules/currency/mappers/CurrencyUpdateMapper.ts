@@ -1,5 +1,5 @@
 import { CurrencyUpdateDto } from "@/modules/currency/dtos/CurrencyDtos";
-import { ToUpdateInputMapperI } from "@/shared/crud/interfaces/CRUDMapper";
+import { ToUpdateInputMapperI } from "@/shared/common/interfaces/ToUpdateInputMapperI";
 import { Prisma } from "@prisma/client";
 
 export class CurrencyUpdateMapper
@@ -11,7 +11,7 @@ export class CurrencyUpdateMapper
       name: dto.name,
       code: dto.code,
       symbol: dto.symbol,
-      updatedAt: new Date(Date.now()),
+      updatedAt: new Date(),
     };
   }
 }

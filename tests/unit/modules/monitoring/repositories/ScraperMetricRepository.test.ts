@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { ScraperMetricRepository } from "@/modules/monitoring/repositories/ScraperMetricRepository";
-import { fakePrisma } from "../../../../support/fakes";
+import { BatchDeleter } from "@/shared/common/repositories/BatchDeleter";
+import { fakePrisma } from "@tests/support/fakes";
 
 describe("ScraperMetricRepository", () => {
   it("createMany delegates to prisma and returns the count", async () => {
@@ -26,14 +27,14 @@ describe("ScraperMetricRepository", () => {
 
   it("deletes metrics older than a date in batches until a batch comes back short", async () => {
     const db = fakePrisma();
-    const repository = new ScraperMetricRepository(db.prisma);
+    const repository = new ScraperMetricRepository(db.prisma, new BatchDeleter(db.prisma, 2));
     db.$executeRaw
       .mockResolvedValueOnce(2)
       .mockResolvedValueOnce(2)
       .mockResolvedValueOnce(1);
     const date = new Date(5);
 
-    expect(await repository.deleteOlderThan(date, 2)).toBe(5);
+    expect(await repository.deleteOlderThan(date)).toBe(5);
 
     expect(db.$executeRaw).toHaveBeenCalledTimes(3);
     const [query] = db.$executeRaw.mock.calls[0];
@@ -49,9 +50,11 @@ describe("ScraperMetricRepository", () => {
     db.scraperMetricHourly.groupBy.mockResolvedValue([]);
     const repository = new ScraperMetricRepository(db.prisma);
 
-    await repository.sumByScraper(new Date(0), new Date(10), true);
-    await repository.sumByScraperAnd("type", new Date(0), new Date(10), true);
-    await repository.getSumByScraperAndHour(new Date(0), new Date(10), true);
+    const part = { from: new Date(0), to: new Date(10), hourly: true };
+
+    await repository.getSumByScraper(part);
+    await repository.getSumByScraperAnd("type", part);
+    await repository.getSumByHourAnd("scraper", part);
 
     expect(db.scraperMetricHourly.groupBy).toHaveBeenCalledTimes(2);
     expect(db.scraperMetric.groupBy).not.toHaveBeenCalled();
@@ -105,7 +108,7 @@ describe("ScraperMetricRepository", () => {
     expect(values.slice(0, 3)).toEqual([hour, hour, new Date(7_200_000)]);
   });
 
-  it("sumByScraper groups the KPI metrics in the window and maps null sums to 0", async () => {
+  it("getSumByScraper groups the KPI metrics in the window and maps null sums to 0", async () => {
     const db = fakePrisma();
     db.scraperMetric.groupBy.mockResolvedValue([
       { scraper: "amazon-pdp", metric: "requests", outcome: "ok", _sum: { value: 5 } },
@@ -115,7 +118,7 @@ describe("ScraperMetricRepository", () => {
     const from = new Date(0);
     const to = new Date(10);
 
-    expect(await repository.sumByScraper(from, to)).toEqual([
+    expect(await repository.getSumByScraper({ from, to, hourly: false })).toEqual([
       { scraper: "amazon-pdp", metric: "requests", outcome: "ok", value: 5 },
       { scraper: "amazon-pdp", metric: "connections", outcome: null, value: 0 },
     ]);
@@ -140,7 +143,7 @@ describe("ScraperMetricRepository", () => {
     });
   });
 
-  it("sumByScraperAnd groups the KPI metrics by the given column", async () => {
+  it("getSumByScraperAnd groups the KPI metrics by the given column", async () => {
     const db = fakePrisma();
     db.scraperMetric.groupBy.mockResolvedValue([
       { scraper: "amazon-pdp", country: "de", metric: "requests", outcome: "ok", _sum: { value: 5 } },
@@ -150,7 +153,7 @@ describe("ScraperMetricRepository", () => {
     const from = new Date(0);
     const to = new Date(10);
 
-    expect(await repository.sumByScraperAnd("country", from, to)).toEqual([
+    expect(await repository.getSumByScraperAnd("country", { from, to, hourly: false })).toEqual([
       { scraper: "amazon-pdp", group: "de", metric: "requests", outcome: "ok", value: 5 },
       { scraper: "amazon-pdp", group: null, metric: "connections", outcome: null, value: 0 },
     ]);
@@ -175,27 +178,15 @@ describe("ScraperMetricRepository", () => {
     });
   });
 
-  it("sumStatusMetrics converts the raw sums", async () => {
+  it("getStatusSums converts the raw sums", async () => {
     const db = fakePrisma();
     db.$queryRaw.mockResolvedValue([
       { scraper: "amazon-pdp", metric: "pending", outcome: null, value: "12", reports: 3n },
     ]);
     const repository = new ScraperMetricRepository(db.prisma);
 
-    expect(await repository.sumStatusMetrics(new Date(1))).toEqual([
+    expect(await repository.getStatusSums(new Date(1))).toEqual([
       { scraper: "amazon-pdp", metric: "pending", outcome: null, value: 12, reports: 3 },
-    ]);
-  });
-
-  it("getSumByScraperAndHour converts the raw numbers", async () => {
-    const db = fakePrisma();
-    db.$queryRaw.mockResolvedValue([
-      { scraper: "amazon-pdp", metric: "items", outcome: "data", hour: 3600n, value: 2.5 },
-    ]);
-    const repository = new ScraperMetricRepository(db.prisma);
-
-    expect(await repository.getSumByScraperAndHour(new Date(0), new Date(10))).toEqual([
-      { scraper: "amazon-pdp", metric: "items", outcome: "data", hour: 3600, value: 2.5 },
     ]);
   });
 
@@ -204,13 +195,13 @@ describe("ScraperMetricRepository", () => {
     db.$queryRaw.mockResolvedValue([{ group: "de", metric: "requests", outcome: "ok", hour: 3600n, value: 2 }]);
     const repository = new ScraperMetricRepository(db.prisma);
 
-    expect(await repository.getSumByHourAnd("country", new Date(0), new Date(10), true)).toEqual([
+    expect(await repository.getSumByHourAnd("country", { from: new Date(0), to: new Date(10), hourly: true })).toEqual([
       { group: "de", metric: "requests", outcome: "ok", hour: 3600, value: 2 },
     ]);
     const [strings] = db.$queryRaw.mock.calls[0];
     expect(strings.join("?")).toContain("IS NOT NULL");
 
-    await repository.getSumByHourAnd("scraper", new Date(0), new Date(10));
+    await repository.getSumByHourAnd("scraper", { from: new Date(0), to: new Date(10), hourly: false });
     expect(db.$queryRaw).toHaveBeenCalledTimes(2);
   });
 });

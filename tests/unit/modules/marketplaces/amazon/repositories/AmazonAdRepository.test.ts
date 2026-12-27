@@ -1,7 +1,7 @@
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 import { Prisma } from "@prisma/client";
 import { AmazonAdRepository } from "@/modules/marketplaces/amazon/repositories/AmazonAdRepository";
-import { fakePrisma } from "../../../../../support/fakes";
+import { fakePrisma } from "@tests/support/fakes";
 
 const setup = () => {
   const db = fakePrisma();
@@ -93,19 +93,14 @@ describe("AmazonAdRepository", () => {
     });
   });
 
-  it("create, update and delete delegate to prisma", async () => {
+  it("create and delete delegate to prisma", async () => {
     const { repository, delegate } = setup();
     const data = { asin: "A" } as Prisma.AmazonAdCreateInput;
 
     await repository.create(data);
-    await repository.update(3, { name: "x" });
     await repository.delete(4);
 
     expect(delegate.create).toHaveBeenCalledWith({ data });
-    expect(delegate.update).toHaveBeenCalledWith({
-      where: { id: 3 },
-      data: { name: "x" },
-    });
     expect(delegate.delete).toHaveBeenCalledWith({ where: { id: 4 } });
   });
 
@@ -141,6 +136,7 @@ describe("AmazonAdRepository", () => {
     expect(delegate.updateMany).toHaveBeenCalledTimes(1);
     expect(delegate.updateMany).toHaveBeenCalledWith({ where: { id: { in: [1, 2] } }, data: { excluded: true } });
   });
+
   it("createMany skips existing ASINs and deleteMany removes the ids, both returning the count", async () => {
     const { repository, delegate } = setup();
     delegate.createMany.mockResolvedValue({ count: 3 });

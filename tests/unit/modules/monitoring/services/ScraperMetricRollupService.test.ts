@@ -22,11 +22,11 @@ describe("ScraperMetricRollupService", () => {
     expect(await service.getRolledUpUntil()).toEqual(at("09:00:00"));
   });
 
-  it("sumParts reads every part and concatenates the rows", async () => {
+  it("getPartSums reads every part and concatenates the rows", async () => {
     const { service } = setup();
     const read = vi.fn(async (part: { hourly: boolean }) => [part.hourly]);
 
-    expect(await service.sumParts({ from: at("10:30:00"), to: at("12:15:00") }, at("12:00:00"), read)).toEqual([
+    expect(await service.getPartSums({ from: at("10:30:00"), to: at("12:15:00") }, at("12:00:00"), read)).toEqual([
       false,
       true,
       false,

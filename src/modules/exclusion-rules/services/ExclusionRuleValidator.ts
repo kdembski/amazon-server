@@ -1,7 +1,7 @@
 import { HttpError } from "@/shared/http/HttpError";
 import { ExclusionRuleParser } from "@/modules/exclusion-rules/services/ExclusionRuleParser";
 
-export const MAX_EXCLUSION_RULE_LENGTH = 512;
+const MAX_EXCLUSION_RULE_LENGTH = 512;
 
 export class ExclusionRuleValidator {
   private parser;

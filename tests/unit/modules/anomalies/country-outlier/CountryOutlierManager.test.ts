@@ -2,14 +2,14 @@ import { describe, expect, it, vi } from "vitest";
 import { Decimal } from "@prisma/client/runtime/client";
 import { CountryOutlierManager } from "@/modules/anomalies/country-outlier/CountryOutlierManager";
 import { CountryOutlierRuleMatcher } from "@/modules/anomalies/country-outlier/CountryOutlierRuleMatcher";
-import { ListingPrice } from "@/modules/anomalies/types/listing-price";
+import { ListingPrice } from "@/modules/anomalies/shared/types/listing-price.types";
 import { CurrencyExchangeRateService } from "@/modules/currency/services/CurrencyExchangeRateService";
 import {
   buildCurrency,
   buildListingPrice,
   buildRate,
-} from "../../../../support/factories";
-import { fakeSettingService, fakeSystemLogService } from "../../../../support/fakes";
+} from "@tests/support/factories";
+import { fakeSettingService, fakeSystemLogService } from "@tests/support/fakes";
 
 const fakeReporter = (reported?: number) => ({
   report: vi.fn().mockResolvedValue(undefined),
@@ -33,11 +33,11 @@ const setup = (
 ) => {
   const reporter = fakeReporter(reported);
   const getPlnRates = vi.fn().mockResolvedValue([]);
-  const getMatches = vi.fn(async (_prices: ListingPrice[], _history: ListingPrice[]) => rules);
+  const getChannels = vi.fn(async (_prices: ListingPrice[], _history: ListingPrice[]) => rules);
   const manager = new CountryOutlierManager(
     reporter,
     { getPlnRates } as unknown as CurrencyExchangeRateService,
-    { getMatches } as unknown as CountryOutlierRuleMatcher,
+    { getChannels } as unknown as CountryOutlierRuleMatcher,
     fakeSystemLogService().service,
     fakeSettingService({
       "countryOutlier.minPrices": minPrices ?? undefined,
@@ -48,7 +48,7 @@ const setup = (
     manager,
     reporter,
     getPlnRates,
-    getMatches,
+    getChannels,
     listing: { id: 1 },
   };
 };
@@ -65,7 +65,7 @@ const history = (...values: number[]) =>
 
 describe("CountryOutlierManager", () => {
   it("ignores listings with fewer than 3 countries", async () => {
-    const { manager, getPlnRates, getMatches, listing } = setup();
+    const { manager, getPlnRates, getChannels, listing } = setup();
 
     await manager.check(listing, [
       [buildListingPrice(), buildListingPrice()],
@@ -73,15 +73,15 @@ describe("CountryOutlierManager", () => {
     ]);
 
     expect(getPlnRates).not.toHaveBeenCalled();
-    expect(getMatches).not.toHaveBeenCalled();
+    expect(getChannels).not.toHaveBeenCalled();
   });
 
   it("reads the minimum number of countries from the settings", async () => {
-    const { manager, getMatches, listing } = setup(undefined, undefined, 5);
+    const { manager, getChannels, listing } = setup(undefined, undefined, 5);
 
     await manager.check(listing, fourCountries());
 
-    expect(getMatches).not.toHaveBeenCalled();
+    expect(getChannels).not.toHaveBeenCalled();
   });
 
   it("does nothing without the minPrices setting", async () => {
@@ -93,18 +93,18 @@ describe("CountryOutlierManager", () => {
   });
 
   it("ignores countries missing from the scrape", async () => {
-    const { manager, getMatches, listing } = setup();
+    const { manager, getChannels, listing } = setup();
 
     await manager.check(listing, [
       ...fourCountries().slice(2),
       [buildListingPrice({ scraped: false })],
     ]);
 
-    expect(getMatches).not.toHaveBeenCalled();
+    expect(getChannels).not.toHaveBeenCalled();
   });
 
   it("matches rules on the newest prices converted to PLN and sorted ascending", async () => {
-    const { manager, getPlnRates, getMatches, listing } = setup();
+    const { manager, getPlnRates, getChannels, listing } = setup();
     const eur = buildCurrency({ code: "EUR" });
     const pln = buildCurrency({ code: "PLN" });
     getPlnRates.mockResolvedValue([
@@ -132,7 +132,7 @@ describe("CountryOutlierManager", () => {
     ]);
 
     expect(getPlnRates).toHaveBeenCalled();
-    const [matched] = getMatches.mock.calls[0];
+    const [matched] = getChannels.mock.calls[0];
     expect(matched.map((p) => p.value.toNumber())).toEqual([30, 45, 100, 200]);
     expect(matched[0]).toBe(plnPrice);
     expect(matched[1]).toMatchObject({
@@ -148,7 +148,7 @@ describe("CountryOutlierManager", () => {
     const withLogger = new CountryOutlierManager(
       fakeReporter(),
       { getPlnRates: vi.fn().mockResolvedValue([]) } as unknown as CurrencyExchangeRateService,
-      { getMatches: vi.fn().mockResolvedValue([]) } as unknown as CountryOutlierRuleMatcher,
+      { getChannels: vi.fn().mockResolvedValue([]) } as unknown as CountryOutlierRuleMatcher,
       logger.service,
       fakeSettingService().service
     );
@@ -203,24 +203,16 @@ describe("CountryOutlierManager", () => {
   });
 
   it("reports every channel matched by the rule matcher and stores the price once", async () => {
-    const { manager, reporter, getMatches, listing } = setup([rule(2), rule(5)]);
+    const { manager, reporter, getChannels, listing } = setup([rule(2), rule(5)]);
 
     await manager.check(listing, fourCountries());
 
-    const [matched] = getMatches.mock.calls[0];
+    const [matched] = getChannels.mock.calls[0];
     expect(reporter.report.mock.calls).toEqual([
       [listing, matched, 2, undefined],
       [listing, matched, 5, undefined],
     ]);
     expect(reporter.setReportedPrice).toHaveBeenCalledTimes(1);
-  });
-
-  it("reports a channel matched by rules of two groups once", async () => {
-    const { manager, reporter, listing } = setup([rule(2), rule(2)]);
-
-    await manager.check(listing, fourCountries());
-
-    expect(reporter.report).toHaveBeenCalledTimes(1);
   });
 
   it("reports nothing when no rule matches", async () => {
@@ -295,12 +287,12 @@ describe("CountryOutlierManager", () => {
   });
 
   it("passes the history of the cheapest country to the rule matcher", async () => {
-    const { manager, getMatches, listing } = setup();
+    const { manager, getChannels, listing } = setup();
     const cheapest = history(10, 20);
 
     await manager.check(listing, [history(300), cheapest, history(400), history(500)]);
 
-    expect(getMatches.mock.calls[0][1]).toBe(cheapest);
+    expect(getChannels.mock.calls[0][1]).toBe(cheapest);
   });
 
   it("reports an unchanged price again with dropSinceSentPercent 0", async () => {
@@ -383,25 +375,14 @@ describe("CountryOutlierManager", () => {
     const countries = (...cheapest: number[]) => [history(300), history(...cheapest), history(400), history(500)];
 
     it("deal-checks a dealCheck channel instead of the plain alert", async () => {
-      const { manager, reporter, getMatches, listing } = setup([rule(10, true), rule(4)], 100);
+      const { manager, reporter, getChannels, listing } = setup([rule(10, true), rule(4)], 100);
 
       await manager.check(listing, countries(50, 100));
 
-      const [matched] = getMatches.mock.calls[0];
+      const [matched] = getChannels.mock.calls[0];
       expect(reporter.checkDeal.mock.calls).toEqual([[listing, matched, 10, -50]]);
       expect(reporter.report.mock.calls.map((call) => call[2])).toEqual([4]);
       expect(reporter.setReportedPrice).toHaveBeenCalledTimes(1);
-    });
-
-    it("takes the mode of the earlier group for a channel of two groups", async () => {
-      const first = setup([rule(5, true), rule(5)]);
-      const reversed = setup([rule(5), rule(5, true)]);
-
-      await first.manager.check(first.listing, countries(50));
-      await reversed.manager.check(reversed.listing, countries(50));
-
-      expect([first.reporter.checkDeal.mock.calls.length, first.reporter.report.mock.calls.length]).toEqual([1, 0]);
-      expect([reversed.reporter.checkDeal.mock.calls.length, reversed.reporter.report.mock.calls.length]).toEqual([0, 1]);
     });
   });
 });

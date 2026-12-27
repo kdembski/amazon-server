@@ -1,18 +1,21 @@
 import { describe, expect, it, vi } from "vitest";
 import { AmazonAdController } from "@/modules/marketplaces/amazon/controllers/AmazonAdController";
 import { AmazonAdService } from "@/modules/marketplaces/amazon/services/AmazonAdService";
+import { AmazonAdScrapeResultService } from "@/modules/marketplaces/amazon/services/AmazonAdScrapeResultService";
 import { AmazonAdScrapingService } from "@/modules/marketplaces/amazon/services/AmazonAdScrapingService";
 import { CreatableController } from "@/shared/crud/controllers/CreatableController";
 import { SelectableController } from "@/shared/crud/controllers/SelectableController";
 import { DeletableController } from "@/shared/crud/controllers/DeletableController";
-import { fakeRequest, fakeResponse } from "../../../../../support/fakes";
+import { fakeRequest, fakeResponse } from "@tests/support/fakes";
 
 const setup = () => {
+  const resultService = {
+    updatePrices: vi.fn().mockResolvedValue(undefined),
+    applyBatch: vi.fn().mockResolvedValue({ prices: 1, deleted: 2 }),
+  };
   const service = {
     getAll: vi.fn().mockResolvedValue([{ id: 1 }]),
     getForScraping: vi.fn().mockResolvedValue([{ id: 1, asin: "A" }]),
-    updatePrices: vi.fn().mockResolvedValue(undefined),
-    applyBatch: vi.fn().mockResolvedValue({ prices: 1, deleted: 2 }),
     createMany: vi.fn().mockResolvedValue({ count: 1 }),
     selectable: {},
     creatable: {},
@@ -20,12 +23,14 @@ const setup = () => {
   };
   return {
     service,
+    resultService,
     controller: new AmazonAdController(
       service as unknown as AmazonAdService,
       undefined,
       undefined,
       undefined,
-      service as unknown as AmazonAdScrapingService
+      service as unknown as AmazonAdScrapingService,
+      resultService as unknown as AmazonAdScrapeResultService
     ),
   };
 };
@@ -64,7 +69,7 @@ describe("AmazonAdController", () => {
   });
 
   it("update forwards id and prices", async () => {
-    const { service, controller } = setup();
+    const { resultService, controller } = setup();
     const { response, json } = fakeResponse();
     const prices = [{ value: 1, adId: 2, countryId: 3, shippedByAmazon: true }];
 
@@ -73,7 +78,7 @@ describe("AmazonAdController", () => {
       response
     );
 
-    expect(service.updatePrices).toHaveBeenCalledWith(2, prices);
+    expect(resultService.updatePrices).toHaveBeenCalledWith(2, prices);
     expect(json).toHaveBeenCalledWith(undefined);
   });
 
@@ -93,7 +98,7 @@ describe("AmazonAdController", () => {
   });
 
   it("applyBatch forwards the body and returns the result", async () => {
-    const { service, controller } = setup();
+    const { resultService, controller } = setup();
     const { response, json } = fakeResponse();
     const body = { prices: [{ id: 2, prices: [] }], deleted: [3, 4] };
 
@@ -103,7 +108,7 @@ describe("AmazonAdController", () => {
       response
     );
 
-    expect(service.applyBatch.mock.calls).toEqual([
+    expect(resultService.applyBatch.mock.calls).toEqual([
       [body, undefined],
       [body, "batch-1"],
     ]);
@@ -111,11 +116,11 @@ describe("AmazonAdController", () => {
   });
 
   it("sends error responses when the service throws", async () => {
-    const { service, controller } = setup();
+    const { service, resultService, controller } = setup();
     service.getAll.mockRejectedValue(new Error("a"));
     service.getForScraping.mockRejectedValue(new Error("b"));
-    service.updatePrices.mockRejectedValue(new Error("c"));
-    service.applyBatch.mockRejectedValue(new Error("d"));
+    resultService.updatePrices.mockRejectedValue(new Error("c"));
+    resultService.applyBatch.mockRejectedValue(new Error("d"));
     service.createMany.mockRejectedValue(new Error("e"));
     const { response, status, send, json } = fakeResponse();
 

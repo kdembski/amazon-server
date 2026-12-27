@@ -1,14 +1,10 @@
-import { beforeAll, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import request from "supertest";
-import type { Express } from "express";
-import { createTestApp } from "../../support/integration/app";
-import { prisma } from "../../support/integration/db";
-import { seedAd } from "../../support/integration/seed";
+import { createTestApp } from "@tests/support/integration/app";
+import { prisma } from "@tests/support/integration/db";
+import { seedAd } from "@tests/support/integration/seed";
 
-let app: Express;
-beforeAll(() => {
-  app = createTestApp();
-});
+const app = createTestApp();
 
 const logsOf = (source: string) => prisma.systemLog.findMany({ where: { source } });
 

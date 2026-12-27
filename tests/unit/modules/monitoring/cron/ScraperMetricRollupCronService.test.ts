@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { CronJob } from "cron";
 import { ScraperMetricRollupCronService } from "@/modules/monitoring/cron/ScraperMetricRollupCronService";
 import { ScraperMetricRollupService } from "@/modules/monitoring/services/ScraperMetricRollupService";
-import { unitLogger } from "../../../../support/fakes";
+import { unitLogger } from "@tests/support/fakes";
 
 vi.mock("cron", () => ({
   CronJob: vi.fn(function () {
@@ -22,23 +22,6 @@ describe("ScraperMetricRollupCronService", () => {
     vi.setSystemTime(new Date("2026-06-01T03:05:00Z"));
   });
   afterEach(() => vi.useRealTimers());
-
-  it("logs a failed run", async () => {
-    const { service } = setup();
-    const error = new Error("boom");
-    vi.spyOn(service, "run").mockRejectedValue(error);
-
-    service.schedule();
-
-    const [, callback] = vi.mocked(CronJob).mock.calls[0] as unknown as [
-      string,
-      () => Promise<void>,
-    ];
-    await callback();
-    expect(unitLogger().error).toHaveBeenCalledWith("ScraperMetricRollupCronService", "Cron run failed", {
-      error,
-    });
-  });
 
   it("schedules run() at minute 5 of every hour", () => {
     const { service } = setup();

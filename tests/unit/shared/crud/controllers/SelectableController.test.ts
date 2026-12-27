@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { SelectableController } from "@/shared/crud/controllers/SelectableController";
-import { fakeRequest, fakeResponse } from "../../../../support/fakes";
+import { fakeRequest, fakeResponse } from "@tests/support/fakes";
 
 describe("SelectableController", () => {
   it("parses the id and returns the item as json", async () => {

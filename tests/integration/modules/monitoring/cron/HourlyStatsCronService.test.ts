@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { HourlyStatsCronService } from "@/modules/monitoring/cron/HourlyStatsCronService";
 import { DiscordLogService } from "@/modules/monitoring/services/DiscordLogService";
-import { seedBusinessLog } from "../../../../support/integration/seed";
+import { seedBusinessLog } from "@tests/support/integration/seed";
 
 const minutesAgo = (m: number) => new Date(Date.now() - m * 60_000);
 const countryOutlier = (channel: string, createdAt: Date) =>
@@ -12,7 +12,7 @@ const countryOutlier = (channel: string, createdAt: Date) =>
   });
 
 describe("HourlyStatsCronService (MySQL)", () => {
-  it("counts each event type and conversion channel from the last hour only, in the embed order", async () => {
+  it("counts each event type and country outlier channel from the last hour only, in the embed order", async () => {
     const sendHourly = vi.fn();
     const service = new HourlyStatsCronService(
       { sendHourly } as unknown as DiscordLogService
@@ -46,5 +46,4 @@ describe("HourlyStatsCronService (MySQL)", () => {
       }
     );
   });
-
 });

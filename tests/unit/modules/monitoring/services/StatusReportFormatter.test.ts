@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { StatusReportFormatter } from "@/modules/monitoring/services/StatusReportFormatter";
-import { DiscordFormatter } from "@/shared/discord/DiscordFormatter";
+import { DiscordFormatter } from "@/shared/common/utils/DiscordFormatter";
 
 const SP4 = DiscordFormatter.spacing(4);
 const formatter = new StatusReportFormatter();
@@ -26,7 +26,7 @@ describe("StatusReportFormatter", () => {
     const section = { name: "Section", value: "x" };
 
     expect(
-      formatter.getDailyEmbed([section], 7, undefined, undefined, { used: "1", total: "2", percentage: "50" })
+      formatter.getDailyEmbed([section], { scraped: 7 }, { used: "1", total: "2", percentage: "50" })
     ).toEqual({
       title: "Daily status",
       description: "Scraped: **7**",

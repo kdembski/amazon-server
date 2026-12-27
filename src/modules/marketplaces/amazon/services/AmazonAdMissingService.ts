@@ -22,9 +22,9 @@ export class AmazonAdMissingService {
   }
 
   async store(ads: { id: number; routeIds: number[] }[]) {
-    const data = ads.flatMap(({ id, routeIds }) =>
-      routeIds.map((routeId) => this.mapper.toCreateManyInput(id, routeId))
-    );
+    const data = ads.flatMap(({ id, routeIds }) => {
+      return routeIds.map((routeId) => this.mapper.toCreateManyInput(id, routeId));
+    });
     if (!data.length) return 0;
 
     return this.repository.createMany(data);

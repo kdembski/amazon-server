@@ -1,27 +1,28 @@
 import { Site } from "@prisma/client";
 import {
-  ScraperBreakdownKey,
   ScraperMetricDto,
   ScraperMetricsDto,
 } from "@/modules/monitoring/dtos/ScraperMetricDtos";
+import { ScraperBreakdownKey } from "@/modules/monitoring/types/scraper-breakdown-key.types";
 import { HttpError } from "@/shared/http/HttpError";
 
 const MAX_METRICS = 1000;
+const MAX_NAME_LENGTH = 63;
+const MAX_TYPE_LENGTH = 15;
+const MAX_COUNTRY_LENGTH = 7;
+const MAX_OUTCOME_LENGTH = 31;
 const BREAKDOWN_KEYS: unknown[] = ["country", "type"];
-const MIN_PERIOD_START = Date.parse("1970-01-01T00:00:01.000Z");
-const MAX_PERIOD_START = Date.parse("2038-01-19T03:14:07.000Z");
+const MIN_PERIOD_START = "1970-01-01T00:00:01.000Z";
+const MAX_PERIOD_START = "2038-01-19T03:14:07.000Z";
 
 export class ScraperMetricValidator {
   validateName(name: string) {
-    if (name.length < 1 || name.length > 63) {
-      throw new HttpError(400, "scraper name must be a string of 1-63 characters");
-    }
-    return name;
+    return this.requireString(name, "scraper name", 1, MAX_NAME_LENGTH);
   }
 
   validateBreakdownKey(value: unknown): ScraperBreakdownKey {
     if (!BREAKDOWN_KEYS.includes(value)) {
-      throw new HttpError(400, "by must be one of: country, type");
+      throw new HttpError(400, `by must be one of: ${BREAKDOWN_KEYS.join(", ")}`);
     }
     return value as ScraperBreakdownKey;
   }
@@ -37,15 +38,16 @@ export class ScraperMetricValidator {
     if (!this.isValidPeriodStart(periodStart)) {
       throw new HttpError(
         400,
-        "periodStart must be an ISO 8601 UTC timestamp between 1970-01-01T00:00:01.000Z and 2038-01-19T03:14:07.000Z"
+        `periodStart must be an ISO 8601 UTC timestamp between ${MIN_PERIOD_START} and ${MAX_PERIOD_START}`
       );
     }
     if (!Array.isArray(metrics) || metrics.length > MAX_METRICS) {
       throw new HttpError(400, `metrics must be an array of at most ${MAX_METRICS} items`);
     }
+
     return {
       site,
-      type: this.requireString(type, "type", 1, 15),
+      type: this.requireString(type, "type", 1, MAX_TYPE_LENGTH),
       periodStart,
       metrics: metrics.map((item) => this.validateMetric(item)),
     };
@@ -59,9 +61,9 @@ export class ScraperMetricValidator {
       throw new HttpError(400, "value must be a finite number >= 0");
     }
     return {
-      metric: this.requireString(item.metric, "metric", 1, 63),
-      country: this.optionalString(item.country, "country", 7),
-      outcome: this.optionalString(item.outcome, "outcome", 31),
+      metric: this.requireString(item.metric, "metric", 1, MAX_NAME_LENGTH),
+      country: this.optionalString(item.country, "country", MAX_COUNTRY_LENGTH),
+      outcome: this.optionalString(item.outcome, "outcome", MAX_OUTCOME_LENGTH),
       value: item.value,
     };
   }
@@ -74,6 +76,7 @@ export class ScraperMetricValidator {
     if (typeof value !== "string" || value.length < min || value.length > max) {
       throw new HttpError(400, `${field} must be a string of ${min}-${max} characters`);
     }
+
     return value;
   }
 
@@ -91,8 +94,8 @@ export class ScraperMetricValidator {
     return (
       !Number.isNaN(time) &&
       new Date(time).toISOString() === value &&
-      time >= MIN_PERIOD_START &&
-      time <= MAX_PERIOD_START
+      time >= Date.parse(MIN_PERIOD_START) &&
+      time <= Date.parse(MAX_PERIOD_START)
     );
   }
 }

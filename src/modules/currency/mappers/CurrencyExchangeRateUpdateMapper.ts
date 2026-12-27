@@ -1,5 +1,5 @@
 import { CurrencyExchangeRateUpdateDto } from "@/modules/currency/dtos/CurrencyExchangeRateDtos";
-import { ToUpdateInputMapperI } from "@/shared/crud/interfaces/CRUDMapper";
+import { ToUpdateInputMapperI } from "@/shared/common/interfaces/ToUpdateInputMapperI";
 import { Prisma } from "@prisma/client";
 
 export class CurrencyExchangeRateUpdateMapper
@@ -12,7 +12,7 @@ export class CurrencyExchangeRateUpdateMapper
   toUpdateInput(dto: CurrencyExchangeRateUpdateDto) {
     return {
       value: dto.value,
-      updatedAt: new Date(Date.now()),
+      updatedAt: new Date(),
     };
   }
 }

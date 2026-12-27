@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { PlnExchangeRateCache } from "@/modules/currency/services/PlnExchangeRateCache";
-import { buildRate } from "../../../../support/factories";
-import { resetSingleton } from "../../../../support/fakes";
+import { buildRate } from "@tests/support/factories";
+import { resetSingleton } from "@tests/support/fakes";
 
 describe("PlnExchangeRateCache", () => {
   afterEach(() => resetSingleton(PlnExchangeRateCache));

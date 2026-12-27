@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { AmazonCountryRouteRepository } from "@/modules/marketplaces/amazon/repositories/AmazonCountryRouteRepository";
-import { prisma } from "../../../../../support/integration/db";
-import { seedAmazonCountry, seedAmazonCountryRoute } from "../../../../../support/integration/seed";
+import { prisma } from "@tests/support/integration/db";
+import { seedAmazonCountry, seedAmazonCountryRoute } from "@tests/support/integration/seed";
 
 const repository = new AmazonCountryRouteRepository(prisma);
 

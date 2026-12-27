@@ -1,16 +1,15 @@
 import { describe, expect, it, vi } from "vitest";
 import { PriceDropManager } from "@/modules/anomalies/price-drop/PriceDropManager";
-import { PriceDropEvaluator } from "@/modules/anomalies/price-drop/PriceDropEvaluator";
 import { PriceDropRuleMatcher } from "@/modules/anomalies/price-drop/PriceDropRuleMatcher";
-import { Settings } from "@/modules/settings/types/settings";
-import { buildListingPrice } from "../../../../support/factories";
-import { fakeSettingService } from "../../../../support/fakes";
+import { Settings } from "@/modules/settings/types/settings.types";
+import { buildListingPrice } from "@tests/support/factories";
+import { fakeSettingService } from "@tests/support/fakes";
 
 const setup = (ruleGroups?: Settings["priceDrop.ruleGroups"]) => {
   const reporter = { report: vi.fn().mockResolvedValue(undefined), checkDeal: vi.fn().mockResolvedValue(undefined) };
   const settings = fakeSettingService(ruleGroups ? { "priceDrop.ruleGroups": ruleGroups } : {});
   const matcher = new PriceDropRuleMatcher(settings.service);
-  const manager = new PriceDropManager(reporter, new PriceDropEvaluator(), matcher);
+  const manager = new PriceDropManager(reporter, matcher);
   return { manager, reporter, settings, listing: { id: 1 } };
 };
 

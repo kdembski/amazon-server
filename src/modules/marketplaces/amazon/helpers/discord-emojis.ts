@@ -28,6 +28,8 @@ const SITE_ICONS: Record<string, { name: string; id: string }> = {
   skąpiec: EMOJIS.skapiec,
 };
 
+const REGIONAL_INDICATOR_A = 0x1f1e6;
+
 export const formatEmoji = ({ name, id }: { name: string; id: string }) => `<:${name}:${id}>`;
 
 // Without a server flag, the two regional indicator letters Discord shows as the country's flag
@@ -35,7 +37,9 @@ export const getFlag = (code: string) => {
   const lower = code.toLowerCase();
   const id = FLAGS[lower];
   if (id) return formatEmoji({ name: `flag_${lower}`, id });
-  return String.fromCodePoint(...[...lower].map((letter) => 0x1f1e6 + letter.charCodeAt(0) - 97));
+
+  const offset = REGIONAL_INDICATOR_A - "a".charCodeAt(0);
+  return String.fromCodePoint(...[...lower].map((letter) => letter.charCodeAt(0) + offset));
 };
 
 export const getSiteIcon = (site: string) => {

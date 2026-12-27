@@ -2,11 +2,13 @@ import { AmazonAdRepository } from "@/modules/marketplaces/amazon/repositories/A
 import { AmazonAdMissingService } from "@/modules/marketplaces/amazon/services/AmazonAdMissingService";
 import { LogThrottle } from "@/shared/logging/services/LogThrottle";
 import { SystemLogService } from "@/shared/logging/services/SystemLogService";
-import { Mutex } from "@/shared/utils/Mutex";
+import { Mutex } from "@/modules/marketplaces/amazon/utils/Mutex";
+
+const EMPTY_BATCH_WARNING_INTERVAL_MS = 10 * 60_000;
 
 // Shared by all instances: two requests must not hand out the same ads
 const scrapingMutex = new Mutex();
-const emptyBatchThrottle = new LogThrottle(10 * 60_000);
+const sharedEmptyBatchThrottle = new LogThrottle(EMPTY_BATCH_WARNING_INTERVAL_MS);
 
 export class AmazonAdScrapingService {
   private repository;
@@ -19,13 +21,13 @@ export class AmazonAdScrapingService {
     repository = new AmazonAdRepository(),
     missingService = new AmazonAdMissingService(),
     mutex = scrapingMutex,
-    throttle = emptyBatchThrottle,
+    emptyBatchThrottle = sharedEmptyBatchThrottle,
     logger = SystemLogService.getInstance()
   ) {
     this.repository = repository;
     this.missingService = missingService;
     this.mutex = mutex;
-    this.emptyBatchThrottle = throttle;
+    this.emptyBatchThrottle = emptyBatchThrottle;
     this.logger = logger;
   }
 
@@ -33,6 +35,7 @@ export class AmazonAdScrapingService {
     return this.mutex.run(async () => {
       const ads = await this.repository.getForScraping(batchSize);
       if (batchSize > 0 && !ads.length) this.warnEmptyBatch(batchSize);
+
       const ids = ads.map((ad) => ad.id);
       await this.repository.updateScrapedAt(ids);
       const missing = await this.missingService.getRouteIdsByAd(ids);
@@ -43,6 +46,7 @@ export class AmazonAdScrapingService {
 
   private warnEmptyBatch(batchSize: number) {
     if (!this.emptyBatchThrottle.shouldLog()) return;
+
     this.logger.warn("AmazonAdScrapingService", "No ads to scrape, the scrapers got an empty batch", { batchSize });
   }
 }

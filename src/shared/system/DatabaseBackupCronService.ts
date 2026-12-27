@@ -1,3 +1,4 @@
+import _ from "lodash";
 import * as child_process from "node:child_process";
 import { createWriteStream } from "node:fs";
 import { mkdir, readdir, rename, rm, stat, statfs as fsStatfs } from "node:fs/promises";
@@ -11,6 +12,8 @@ const STDERR_TAIL = 2048;
 const TIMEOUT_MS = 6 * 60 * 60 * 1000;
 const BACKUP_FILE = /^amazon-.*\.sql\.gz$/;
 const PARTIAL_FILE = /^amazon-.*\.sql\.gz\.part$/;
+const FREE_SPACE_FACTOR = 2;
+const DEFAULT_MYSQL_PORT = "3306";
 
 // Writes a gzipped mysqldump of the database to `directory` and keeps the newest `keepCount` dumps
 export class DatabaseBackupCronService extends CronService {
@@ -63,6 +66,7 @@ export class DatabaseBackupCronService extends CronService {
     if (!this.databaseUrl) {
       throw new Error("DATABASE_URL is not set");
     }
+
     const url = new URL(this.databaseUrl);
     const startedAt = Date.now();
     const file = `amazon-${new Date().toISOString().replaceAll(":", "-")}.sql.gz`;
@@ -71,7 +75,7 @@ export class DatabaseBackupCronService extends CronService {
     this.file = file;
 
     await mkdir(this.directory, { recursive: true });
-    await this.removeFiles((name) => PARTIAL_FILE.test(name));
+    await this.removeFiles(await this.getFiles(PARTIAL_FILE));
     await this.ensureFreeSpace();
 
     try {
@@ -95,14 +99,15 @@ export class DatabaseBackupCronService extends CronService {
   // The backups share the disk with MySQL, so a dump must not fill it.
   // shortcut: twice the newest backup as the estimate, skipped before the first backup
   private async ensureFreeSpace() {
-    const newest = (await readdir(this.directory)).filter((name) => BACKUP_FILE.test(name)).sort().at(-1);
+    const newest = (await this.getFiles(BACKUP_FILE)).at(-1);
     if (!newest) {
       return;
     }
 
-    const needed = (await stat(join(this.directory, newest))).size * 2;
+    const needed = (await stat(join(this.directory, newest))).size * FREE_SPACE_FACTOR;
     const { bavail, bsize } = await this.statfs(this.directory);
     const free = bavail * bsize;
+
     if (free < needed) {
       throw new Error(`Not enough free space in ${this.directory}: ${free} bytes free, ${needed} needed`);
     }
@@ -110,14 +115,9 @@ export class DatabaseBackupCronService extends CronService {
 
   // Resolves with the stderr tail of a successful mysqldump
   private async dump(url: URL, partPath: string) {
-    const proc = this.spawn(
-      "nice",
-      [
-        "-n", "19", "ionice", "-c3", "mysqldump", "--single-transaction", "--quick", "--no-tablespaces",
-        "--default-character-set=utf8mb4", "-h", url.hostname, "-P", url.port || "3306", "-u", decodeURIComponent(url.username), url.pathname.slice(1),
-      ],
-      { env: { ...process.env, MYSQL_PWD: decodeURIComponent(url.password) } }
-    );
+    const proc = this.spawn("nice", this.getDumpArgs(url), {
+      env: { ...process.env, MYSQL_PWD: decodeURIComponent(url.password) },
+    });
 
     let stderr = "";
     proc.stderr.on("data", (chunk: Buffer) => {
@@ -128,6 +128,7 @@ export class DatabaseBackupCronService extends CronService {
       proc.on("close", (code, signal) => resolve([code, signal]));
       proc.on("error", reject);
     });
+
     const timeout = setTimeout(() => proc.kill(), TIMEOUT_MS);
     try {
       const [[code, signal]] = await Promise.all([
@@ -141,21 +142,35 @@ export class DatabaseBackupCronService extends CronService {
       if (code !== 0) {
         throw new Error(`mysqldump exited with code ${code}: ${stderr}`);
       }
+
       return stderr;
     } finally {
       clearTimeout(timeout);
     }
   }
 
+  private getDumpArgs(url: URL): string[] {
+    return [
+      "-n", "19", "ionice", "-c3", "mysqldump", "--single-transaction", "--quick", "--no-tablespaces",
+      "--default-character-set=utf8mb4",
+      "-h", url.hostname,
+      "-P", url.port || DEFAULT_MYSQL_PORT,
+      "-u", decodeURIComponent(url.username),
+      url.pathname.slice(1),
+    ];
+  }
+
   private async removeOldBackups() {
-    const backups = (await readdir(this.directory)).filter((name) => BACKUP_FILE.test(name)).sort();
-    const old = backups.slice(0, Math.max(0, backups.length - this.keepCount));
-    await this.removeFiles((name) => old.includes(name));
+    const old = _.dropRight(await this.getFiles(BACKUP_FILE), this.keepCount);
+    await this.removeFiles(old);
     return old.length;
   }
 
-  private async removeFiles(matches: (name: string) => boolean) {
-    const names = (await readdir(this.directory)).filter(matches);
+  private async getFiles(pattern: RegExp) {
+    return (await readdir(this.directory)).filter((name) => pattern.test(name)).sort();
+  }
+
+  private async removeFiles(names: string[]) {
     await Promise.all(names.map((name) => rm(join(this.directory, name), { force: true })));
   }
 }

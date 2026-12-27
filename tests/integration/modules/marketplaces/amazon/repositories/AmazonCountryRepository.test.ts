@@ -1,12 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { AmazonCountryRepository } from "@/modules/marketplaces/amazon/repositories/AmazonCountryRepository";
-import { prisma } from "../../../../../support/integration/db";
+import { prisma } from "@tests/support/integration/db";
 import {
   seedAmazonCountry,
   seedAmazonCountryRoute,
   seedCountry,
   seedPrice,
-} from "../../../../../support/integration/seed";
+} from "@tests/support/integration/seed";
 
 const repository = new AmazonCountryRepository(prisma);
 
@@ -16,7 +16,7 @@ describe("AmazonCountryRepository (MySQL)", () => {
 
     await repository.update(countryId, { tld: "com.be", active: true });
 
-    expect(await repository.getById(countryId)).toMatchObject({
+    expect(await prisma.amazonCountry.findUnique({ where: { countryId } })).toMatchObject({
       countryId,
       tld: "com.be",
       active: true,

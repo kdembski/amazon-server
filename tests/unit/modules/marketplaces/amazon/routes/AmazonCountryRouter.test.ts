@@ -3,7 +3,7 @@ import { AmazonCountryRouter } from "@/modules/marketplaces/amazon/routes/Amazon
 import { AmazonCountryController } from "@/modules/marketplaces/amazon/controllers/AmazonCountryController";
 import { CreatableRouter } from "@/shared/crud/routes/CreatableRouter";
 import { UpdatableRouter } from "@/shared/crud/routes/UpdatableRouter";
-import { fakeRouter, fakeSubRouter, routeTable } from "../../../../../support/fakes";
+import { fakeRouter, fakeSubRouter, routeTable } from "@tests/support/fakes";
 
 describe("AmazonCountryRouter", () => {
   it("is mounted at /amazon/countries, registers GET / and GET /scrap then CRUD routers", () => {

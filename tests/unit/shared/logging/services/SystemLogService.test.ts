@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { SystemLogService } from "@/shared/logging/services/SystemLogService";
 import { SystemLogRepository } from "@/shared/logging/repositories/SystemLogRepository";
 import { SystemLogCreateMapper } from "@/shared/logging/mappers/SystemLogCreateMapper";
-import { resetSingleton } from "../../../../support/fakes";
+import { resetSingleton } from "@tests/support/fakes";
 
 const setup = () => {
   const create = vi.fn().mockResolvedValue({ id: 1 });

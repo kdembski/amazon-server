@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { CountryOutlierRuleMatcher } from "@/modules/anomalies/country-outlier/CountryOutlierRuleMatcher";
-import { Settings } from "@/modules/settings/types/settings";
-import { buildListingPrice } from "../../../../support/factories";
-import { fakeSettingService } from "../../../../support/fakes";
+import { Settings } from "@/modules/settings/types/settings.types";
+import { buildListingPrice } from "@tests/support/factories";
+import { fakeSettingService } from "@tests/support/fakes";
 
 const prices = (...values: number[]) =>
   values.map((value) => buildListingPrice({ value }));
@@ -11,8 +11,20 @@ const matcher = (values: { [K in keyof Settings]?: Settings[K] | undefined } = {
   new CountryOutlierRuleMatcher(fakeSettingService(values).service);
 
 const matchedChannels = async (values: number[], settings: Partial<Settings> = {}) => {
-  const rules = await matcher(settings).getMatches(prices(...values), prices(...values).slice(0, 1));
-  return rules.map((rule) => rule.channelId);
+  const channels = await matcher(settings).getChannels(prices(...values), prices(...values).slice(0, 1));
+  return channels.map((channel) => channel.channelId);
+};
+
+// whether a single rule matches, with the global minPrices setting
+const isMatched = async (
+  rule: Settings["countryOutlier.ruleGroups"][number][number],
+  values: number[],
+  history = [10],
+  minPrices = 3
+) => {
+  const single = matcher({ "countryOutlier.ruleGroups": [[rule]], "countryOutlier.minPrices": minPrices });
+  const channels = await single.getChannels(prices(...values), prices(...history));
+  return channels.length > 0;
 };
 
 describe("CountryOutlierRuleMatcher", () => {
@@ -67,8 +79,8 @@ describe("CountryOutlierRuleMatcher", () => {
   ] as const)(
     "matches nothing without the %s setting",
     async (key) => {
-      const rules = await matcher({ [key]: undefined }).getMatches(prices(9, 100, 120), prices(9));
-      expect(rules).toEqual([]);
+      const channels = await matcher({ [key]: undefined }).getChannels(prices(9, 100, 120), prices(9));
+      expect(channels).toEqual([]);
     }
   );
 
@@ -82,7 +94,7 @@ describe("CountryOutlierRuleMatcher", () => {
       ...prices(100, 120),
     ];
 
-    expect(await matcher().getMatches(list, list.slice(0, 1))).toEqual([]);
+    expect(await matcher().getChannels(list, list.slice(0, 1))).toEqual([]);
   });
 
   it("matches nothing when the cheapest country is inactive", async () => {
@@ -91,7 +103,7 @@ describe("CountryOutlierRuleMatcher", () => {
       ...prices(100, 120),
     ];
 
-    expect(await matcher().getMatches(list, list.slice(0, 1))).toEqual([]);
+    expect(await matcher().getChannels(list, list.slice(0, 1))).toEqual([]);
   });
 
   it("falls through a dropPercent rule to the next rule of its group when the drop is too small", async () => {
@@ -103,13 +115,71 @@ describe("CountryOutlierRuleMatcher", () => {
         ],
       ],
     };
-    const getChannels = async (history: number[]) => {
-      const rules = await matcher(settings).getMatches(prices(25, 100, 120), prices(...history));
-      return rules.map((rule) => [rule.channelId, rule.dealCheck]);
+    const getChannels = (history: number[]) => matcher(settings).getChannels(prices(25, 100, 120), prices(...history));
+
+    expect(await getChannels([25, 50])).toEqual([{ channelId: 10, dealCheck: true }]);
+    expect(await getChannels([25, 40])).toEqual([{ channelId: 2, dealCheck: false }]);
+    expect(await getChannels([25])).toEqual([{ channelId: 2, dealCheck: false }]);
+  });
+
+  it("matches when the cheapest price is at least belowMedianPercent below the median", async () => {
+    const rule = { channelId: 1, belowMedianPercent: 50 };
+
+    expect(await isMatched(rule, [50, 100, 100])).toBe(true);
+    expect(await isMatched(rule, [51, 100, 100])).toBe(false);
+  });
+
+  it("also requires the cheapest price in the PLN range", async () => {
+    const rule = { channelId: 5, belowMedianPercent: 70, minPln: 50, maxPln: 200 };
+
+    expect(await isMatched(rule, [50, 1000, 1000])).toBe(true);
+    expect(await isMatched(rule, [200, 1000, 1000])).toBe(false);
+    expect(await isMatched(rule, [49, 1000, 1000])).toBe(false);
+    expect(await isMatched(rule, [150, 300, 300])).toBe(false);
+  });
+
+  it("requires the rule's minPrices countries", async () => {
+    const rule = { channelId: 1, belowMedianPercent: 50, minPrices: 4 };
+
+    expect(await isMatched(rule, [50, 100, 100])).toBe(false);
+    expect(await isMatched(rule, [50, 100, 100, 100])).toBe(true);
+  });
+
+  it("keeps the global minPrices as the floor", async () => {
+    const lower = { channelId: 1, belowMedianPercent: 50, minPrices: 2 };
+    const without = { channelId: 1, belowMedianPercent: 50 };
+
+    expect(await isMatched(lower, [50, 100])).toBe(false);
+    expect(await isMatched(lower, [50, 100, 100])).toBe(true);
+    expect(await isMatched(without, [50, 100, 100], [10], 4)).toBe(false);
+  });
+
+  describe("with dropPercent", () => {
+    const rule = { channelId: 10, belowMedianPercent: 70, dropPercent: 50 };
+    const matching = [25, 100, 100];
+
+    it("matches when the cheapest country's newest price is dropPercent below its lowest older price", async () => {
+      expect(await isMatched(rule, matching, [50, 100])).toBe(true);
+      expect(await isMatched(rule, matching, [51, 100])).toBe(false);
+    });
+
+    it("does not match without an older price", async () => {
+      expect(await isMatched(rule, matching, [50])).toBe(false);
+    });
+
+    it("still requires belowMedianPercent", async () => {
+      expect(await isMatched(rule, [31, 100, 100], [10, 100])).toBe(false);
+    });
+  });
+
+  it("returns a channel matched by rules of two groups once, in the mode of the earlier group", async () => {
+    const plain = { channelId: 5, belowMedianPercent: 50 };
+    const deal = { ...plain, dealCheck: true };
+    const getChannels = (groups: Settings["countryOutlier.ruleGroups"]) => {
+      return matcher({ "countryOutlier.ruleGroups": groups }).getChannels(prices(10, 100, 120), prices(10));
     };
 
-    expect(await getChannels([25, 50])).toEqual([[10, true]]);
-    expect(await getChannels([25, 40])).toEqual([[2, false]]);
-    expect(await getChannels([25])).toEqual([[2, false]]);
+    expect(await getChannels([[deal], [plain]])).toEqual([{ channelId: 5, dealCheck: true }]);
+    expect(await getChannels([[plain], [deal]])).toEqual([{ channelId: 5, dealCheck: false }]);
   });
 });

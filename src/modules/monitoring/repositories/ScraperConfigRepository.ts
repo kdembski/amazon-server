@@ -1,5 +1,7 @@
 import { PrismaClient } from "@@prisma/PrismaClient";
 
+const CONFIG_SELECT = { concurrency: true, rps: true, batchSize: true };
+
 export class ScraperConfigRepository {
   private delegate;
 
@@ -10,7 +12,7 @@ export class ScraperConfigRepository {
   get(scraper: string) {
     return this.delegate.findUnique({
       where: { scraper },
-      select: { concurrency: true, rps: true, batchSize: true },
+      select: CONFIG_SELECT,
     });
   }
 
@@ -19,11 +21,11 @@ export class ScraperConfigRepository {
       where: { scraper },
       create: { scraper },
       update: {},
-      select: { concurrency: true, rps: true, batchSize: true },
+      select: CONFIG_SELECT,
     });
   }
 
-  findAll() {
+  getAll() {
     return this.delegate.findMany({ select: { scraper: true, concurrency: true, rps: true } });
   }
 }

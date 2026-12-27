@@ -1,6 +1,7 @@
 import { ActivityCountService } from "@/modules/monitoring/services/ActivityCountService";
 import { DiscordLogService } from "@/modules/monitoring/services/DiscordLogService";
-import { DailyReportSectionI } from "@/modules/monitoring/interfaces/DailyReportSectionI";
+import { TimeRange } from "@/modules/monitoring/types/time-range.types";
+import { DailyReportSectionI } from "@/shared/common/interfaces/DailyReportSectionI";
 import { SystemLogService } from "@/shared/logging/services/SystemLogService";
 import { SettingService } from "@/modules/settings/services/SettingService";
 import { CronService } from "@/shared/system/CronService";
@@ -16,8 +17,8 @@ export class DailyStatsCronService extends CronService {
     sections: DailyReportSectionI[],
     discordService = new DiscordLogService(),
     activityCountService = new ActivityCountService(),
-    logger = SystemLogService.getInstance(),
-    settingService = new SettingService()
+    settingService = new SettingService(),
+    logger = SystemLogService.getInstance()
   ) {
     super(logger);
     this.sections = sections;
@@ -27,31 +28,24 @@ export class DailyStatsCronService extends CronService {
   }
 
   async run() {
-    const { now, dayBefore } = this.getTimeStamps();
-    const fields = await Promise.all(
-      this.sections.map((section) => section.getField(dayBefore, now))
-    );
+    const { from, to } = this.getLastDay();
+    const fields = await Promise.all(this.sections.map((section) => section.getField(from, to)));
     const minPrices = await this.settingService.get("countryOutlier.minPrices");
-    const [scraped, comparable] = await Promise.all([
-      this.activityCountService.getCount("ad_scraped", dayBefore, now),
-      minPrices === undefined
-        ? undefined
-        : this.activityCountService.getCountWithMinPrices("ad_scraped", minPrices, dayBefore, now),
-    ]);
+    const counts = await this.activityCountService.getScrapedCounts(minPrices, { from, to });
 
-    await this.discordService.sendDaily(fields, scraped, comparable, minPrices);
+    await this.discordService.sendDaily(fields, counts);
     this.logger.info("DailyStatsCronService", "Daily report sent", {
-      scraped,
-      comparable,
+      scraped: counts.scraped,
+      comparable: counts.comparable,
       sections: fields.map((field) => field.name),
     });
   }
 
-  private getTimeStamps() {
-    const now = new Date();
-    const dayBefore = new Date();
-    dayBefore.setHours(dayBefore.getHours() - 24);
+  private getLastDay(): TimeRange {
+    const to = new Date();
+    const from = new Date(to);
+    from.setHours(from.getHours() - 24);
 
-    return { now, dayBefore };
+    return { from, to };
   }
 }

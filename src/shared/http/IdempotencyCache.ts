@@ -1,7 +1,7 @@
 import { Request } from "express";
 import { SystemLogService } from "@/shared/logging/services/SystemLogService";
 
-const TTL = 10 * 60 * 1000;
+const TTL_MS = 10 * 60 * 1000;
 
 interface Entry {
   createdAt: number;
@@ -38,7 +38,7 @@ export class IdempotencyCache {
 
     const now = Date.now();
     const entry = this.entries.get(key);
-    if (entry && entry.createdAt + TTL > now) {
+    if (entry && !this.isExpired(entry, now)) {
       this.logger.info("IdempotencyCache", `Idempotency-Key ${key} was reused`, {
         key,
         ageMs: now - entry.createdAt,
@@ -47,6 +47,10 @@ export class IdempotencyCache {
       return entry.result as Promise<T>;
     }
 
+    return this.store(key, now, callback);
+  }
+
+  private store<T>(key: string, now: number, callback: () => Promise<T>): Promise<T> {
     this.dropExpired(now);
     const result = callback();
     const created: Entry = { createdAt: now, result, pending: true };
@@ -62,9 +66,13 @@ export class IdempotencyCache {
     return result;
   }
 
+  private isExpired(entry: Entry, now: number) {
+    return entry.createdAt + TTL_MS <= now;
+  }
+
   private dropExpired(now: number) {
     this.entries.forEach((entry, key) => {
-      if (entry.createdAt + TTL <= now) this.entries.delete(key);
+      if (this.isExpired(entry, now)) this.entries.delete(key);
     });
   }
 }

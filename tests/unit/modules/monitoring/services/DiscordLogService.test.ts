@@ -1,8 +1,8 @@
-import { DiscordFormatter } from "@/shared/discord/DiscordFormatter";
+import { DiscordFormatter } from "@/shared/common/utils/DiscordFormatter";
 import { describe, expect, it, vi } from "vitest";
 import { DiscordLogService } from "@/modules/monitoring/services/DiscordLogService";
-import { SystemService } from "@/shared/system/SystemService";
-import { fakeDiscordChannelService, fakeSettingService } from "../../../../support/fakes";
+import { SystemService } from "@/modules/monitoring/services/SystemService";
+import { fakeDiscordChannelService, fakeSettingService } from "@tests/support/fakes";
 
 const SP4 = DiscordFormatter.spacing(4);
 const setup = () => {
@@ -24,17 +24,9 @@ const setup = () => {
   return { service, discord, getDiskSpace, lastEmbed };
 };
 
-describe("DiscordLogService.send", () => {
-  it("forwards to the reports channel of the settings", async () => {
-    const { service, discord } = setup();
-    await service.send("text");
-    expect(discord.send).toHaveBeenCalledWith(9, "text");
-  });
-});
-
 describe("DiscordLogService.sendHourly", () => {
   it("renders channel counts and server stats", async () => {
-    const { service, lastEmbed } = setup();
+    const { service, discord, lastEmbed } = setup();
 
     await service.sendHourly(
       {
@@ -49,6 +41,7 @@ describe("DiscordLogService.sendHourly", () => {
       }
     );
 
+    expect(discord.send).toHaveBeenCalledWith(9, expect.anything());
     expect(lastEmbed()).toEqual({
       title: "Hourly status",
       description: ["Scraped: **1 234**", "4+ prices: **5 678**"].join(SP4),
@@ -68,10 +61,7 @@ describe("DiscordLogService without settings", () => {
   it("omits the price count and the price drop line", async () => {
     const { service, lastEmbed } = setup();
 
-    await service.sendHourly(
-      { scraped: 5, channels: [{ name: "50%", count: 1 }], priceDropChannels: [] }
-    );
-    await service.sendDaily([], 9);
+    await service.sendDaily([], { scraped: 9 });
 
     const daily = lastEmbed();
     expect(daily.description).toBe("Scraped: **9**");
@@ -89,7 +79,7 @@ describe("DiscordLogService without settings", () => {
   it("shows 0 for a missing comparable count", async () => {
     const { service, lastEmbed } = setup();
 
-    await service.sendDaily([], 9, undefined, 3);
+    await service.sendDaily([], { scraped: 9, minPrices: 3 });
 
     expect(lastEmbed().description).toBe(["Scraped: **9**", "3+ prices: **0**"].join(SP4));
   });
@@ -104,7 +94,7 @@ describe("DiscordLogService.sendDaily", () => {
   it("renders section fields in order followed by disk usage", async () => {
     const { service, lastEmbed } = setup();
 
-    await service.sendDaily(sectionFields, 890, 12, 3);
+    await service.sendDaily(sectionFields, { scraped: 890, comparable: 12, minPrices: 3 });
 
     expect(lastEmbed()).toEqual({
       title: "Daily status",
@@ -120,7 +110,7 @@ describe("DiscordLogService.sendDaily", () => {
     const { service, getDiskSpace, lastEmbed } = setup();
     getDiskSpace.mockResolvedValue(undefined);
 
-    await service.sendDaily(sectionFields, 0, 0, 3);
+    await service.sendDaily(sectionFields, { scraped: 0, comparable: 0, minPrices: 3 });
 
     expect(lastEmbed().fields).toEqual(sectionFields);
   });

@@ -1,5 +1,5 @@
-import { AppModule } from "@/shared/types/app-module";
-import { DailyReportSectionI } from "@/modules/monitoring/interfaces/DailyReportSectionI";
+import { AppModule } from "@/shared/system/types/app-module.types";
+import { DailyReportSectionI } from "@/shared/common/interfaces/DailyReportSectionI";
 import { CountryRouter } from "@/modules/currency/routes/CountryRouter";
 import { CurrencyRouter } from "@/modules/currency/routes/CurrencyRouter";
 import { CurrencyExchangeRateRouter } from "@/modules/currency/routes/CurrencyExchangeRateRouter";

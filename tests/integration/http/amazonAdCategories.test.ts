@@ -1,15 +1,11 @@
-import { beforeAll, describe, expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 import request from "supertest";
-import type { Express } from "express";
-import { FIXED_DATE } from "../../support/factories";
-import { createTestApp } from "../../support/integration/app";
-import { prisma } from "../../support/integration/db";
-import { seedAd, seedCategory } from "../../support/integration/seed";
+import { FIXED_DATE } from "@tests/support/factories";
+import { createTestApp } from "@tests/support/integration/app";
+import { prisma } from "@tests/support/integration/db";
+import { seedAd, seedCategory } from "@tests/support/integration/seed";
 
-let app: Express;
-beforeAll(() => {
-  app = createTestApp();
-});
+const app = createTestApp();
 
 describe("/amazon/ads/categories", () => {
   it("GET / lists categories and GET /scrap hands out the next one and stamps it", async () => {

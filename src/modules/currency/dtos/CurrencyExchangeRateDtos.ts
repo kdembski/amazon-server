@@ -10,6 +10,5 @@ export interface CurrencyExchangeRateUpdateDto {
   value: number;
 }
 
-export type CurrencyExchangeRateSelectDto = NonNullable<
-  Awaited<ReturnType<CurrencyExchangeRateRepository["getById"]>>
->;
+export type CurrencyExchangeRateSelectDto =
+  Awaited<ReturnType<CurrencyExchangeRateRepository["getByTargetCode"]>>[number];

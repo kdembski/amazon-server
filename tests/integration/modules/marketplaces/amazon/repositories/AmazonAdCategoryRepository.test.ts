@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { AmazonAdCategoryRepository } from "@/modules/marketplaces/amazon/repositories/AmazonAdCategoryRepository";
-import { FIXED_DATE } from "../../../../../support/factories";
-import { prisma } from "../../../../../support/integration/db";
-import { seedCategory } from "../../../../../support/integration/seed";
+import { day } from "@tests/support/dates";
+import { FIXED_DATE } from "@tests/support/factories";
+import { prisma } from "@tests/support/integration/db";
+import { seedCategory } from "@tests/support/integration/seed";
 
 const repository = new AmazonAdCategoryRepository(prisma);
-const day = (n: number) => new Date(FIXED_DATE.getTime() + n * 86_400_000);
 
 describe("AmazonAdCategoryRepository (MySQL)", () => {
   it("getForScraping prefers a never scraped category, then the oldest scrapedAt", async () => {
@@ -49,9 +49,7 @@ describe("AmazonAdCategoryRepository (MySQL)", () => {
     });
   });
 
-  it("getById throws P2025 for a missing id and delete cascades to ads", async () => {
-    await expect(repository.getById(999)).rejects.toMatchObject({ code: "P2025" });
-
+  it("delete cascades to ads", async () => {
     const category = await seedCategory();
     await prisma.amazonAd.create({
       data: {

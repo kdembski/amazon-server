@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import type { Request } from "express";
 import { ApiTokenMiddleware } from "@/shared/http/ApiTokenMiddleware";
-import { fakeResponse, unitLogger } from "../../../support/fakes";
+import { fakeResponse, unitLogger } from "@tests/support/fakes";
 
 const call = (token: string | undefined, authorization: string | undefined) => {
   const { response, status, send } = fakeResponse();
@@ -60,6 +60,5 @@ describe("ApiTokenMiddleware", () => {
     new ApiTokenMiddleware().handle(request, response, next);
 
     expect(next).toHaveBeenCalledOnce();
-    vi.unstubAllEnvs();
   });
 });

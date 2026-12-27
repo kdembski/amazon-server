@@ -2,7 +2,7 @@ import { Response } from "express";
 import { CreatableController } from "@/shared/crud/controllers/CreatableController";
 import { DeletableController } from "@/shared/crud/controllers/DeletableController";
 import { UpdatableController } from "@/shared/crud/controllers/UpdatableController";
-import { respond } from "@/shared/http/respond";
+import { respond } from "@/shared/http/helpers/respond";
 import { AmazonCountryRouteService } from "@/modules/marketplaces/amazon/services/AmazonCountryRouteService";
 
 export class AmazonCountryRouteController {

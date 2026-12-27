@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { PriceDropRuleMatcher } from "@/modules/anomalies/price-drop/PriceDropRuleMatcher";
-import { Settings } from "@/modules/settings/types/settings";
-import { buildListingPrice } from "../../../../support/factories";
-import { fakeSettingService } from "../../../../support/fakes";
+import { Settings } from "@/modules/settings/types/settings.types";
+import { buildListingPrice } from "@tests/support/factories";
+import { fakeSettingService } from "@tests/support/fakes";
 
 // newest price first, as the marketplace passes them in
 const history = (...values: number[]) =>
@@ -45,6 +45,27 @@ describe("PriceDropRuleMatcher", () => {
     expect(await matcher(groups).getMatches([weak, strong, history(90, 100), weaker])).toEqual({
       countryPrices: [weak, strong, weaker],
       channels: [plain(2), plain(1)],
+    });
+  });
+
+  it("matches only reportable countries of active marketplaces and reads no setting without one", async () => {
+    const settings = fakeSettingService();
+    const notReportable = [buildListingPrice({ value: 40, reportable: false }), ...history(100)];
+    const inactive = [buildListingPrice({ value: 40, country: { active: false } }), ...history(100)];
+    const result = await new PriceDropRuleMatcher(settings.service).getMatches([notReportable, inactive]);
+
+    expect(result).toEqual({ countryPrices: [], channels: [] });
+    expect(settings.get).not.toHaveBeenCalled();
+  });
+
+  it("leaves a matching non-reportable country out of countryPrices", async () => {
+    const groups = [[{ channelId: 1, dropPercent: 50 }]];
+    const notReportable = [buildListingPrice({ value: 40, reportable: false }), ...history(100)];
+    const reportable = history(40, 100);
+
+    expect(await matcher(groups).getMatches([notReportable, reportable])).toEqual({
+      countryPrices: [reportable],
+      channels: [plain(1)],
     });
   });
 

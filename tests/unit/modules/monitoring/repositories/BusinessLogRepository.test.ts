@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { BusinessLogRepository } from "@/modules/monitoring/repositories/BusinessLogRepository";
-import { fakePrisma } from "../../../../support/fakes";
+import { BatchDeleter } from "@/shared/common/repositories/BatchDeleter";
+import { fakePrisma } from "@tests/support/fakes";
 
 const setup = () => {
   const db = fakePrisma();
@@ -8,17 +9,6 @@ const setup = () => {
 };
 
 describe("BusinessLogRepository", () => {
-  it("filters by type and time window", async () => {
-    const { repository, delegate } = setup();
-    const from = new Date(1);
-    const to = new Date(2);
-
-    await repository.getCount("ad_scraped", from, to);
-
-    const where = { type: "ad_scraped", createdAt: { lte: to, gte: from } };
-    expect(delegate.count).toHaveBeenCalledWith({ where });
-  });
-
   it("getData returns the data and time of the rows of a type within inclusive bounds", async () => {
     const { repository, delegate } = setup();
     const from = new Date(1);
@@ -33,7 +23,7 @@ describe("BusinessLogRepository", () => {
     });
   });
 
-  it("also filters by the conversion channel stored in data", async () => {
+  it("counts by type, time window and the conversion channel stored in data", async () => {
     const { repository, delegate } = setup();
     const from = new Date(1);
     const to = new Date(2);
@@ -51,14 +41,14 @@ describe("BusinessLogRepository", () => {
 
   it("deletes events older than a date in batches until a batch comes back short", async () => {
     const db = fakePrisma();
-    const repository = new BusinessLogRepository(db.prisma);
+    const repository = new BusinessLogRepository(db.prisma, new BatchDeleter(db.prisma, 2));
     db.$executeRaw
       .mockResolvedValueOnce(2)
       .mockResolvedValueOnce(2)
       .mockResolvedValueOnce(1);
     const date = new Date(5);
 
-    expect(await repository.deleteOlderThan(date, 2)).toBe(5);
+    expect(await repository.deleteOlderThan(date)).toBe(5);
 
     expect(db.$executeRaw).toHaveBeenCalledTimes(3);
     const [query] = db.$executeRaw.mock.calls[0];
@@ -66,7 +56,7 @@ describe("BusinessLogRepository", () => {
     expect(query.values).toEqual([date, 2]);
   });
 
-  it("writes delegate to prisma", async () => {
+  it("create delegates to prisma", async () => {
     const { repository, delegate } = setup();
 
     const input = {
@@ -76,10 +66,8 @@ describe("BusinessLogRepository", () => {
       createdAt: new Date(0),
     };
     await repository.create(input);
-    await repository.delete(3);
 
     expect(delegate.create).toHaveBeenCalledWith({ data: input });
-    expect(delegate.delete).toHaveBeenCalledWith({ where: { id: 3 } });
   });
 
   it("createMany delegates to prisma and returns the count", async () => {

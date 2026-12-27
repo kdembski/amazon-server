@@ -1,12 +1,12 @@
-import { beforeAll, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { MessageFlags } from "discord.js";
 import request from "supertest";
-import type { Express } from "express";
-import { FIXED_DATE } from "../../support/factories";
-import { createTestApp } from "../../support/integration/app";
+import { buildPriceDto } from "@tests/support/factories";
+import { day, hoursAgo } from "@tests/support/dates";
+import { createTestApp } from "@tests/support/integration/app";
 import { ActivityCounter } from "@/modules/monitoring/services/ActivityCounter";
-import { prisma } from "../../support/integration/db";
-import { messagesSentToToken } from "../../support/integration/discordInbox";
+import { prisma } from "@tests/support/integration/db";
+import { messagesSentToToken } from "@tests/support/integration/discordInbox";
 import {
   discordChannelToken,
   seedAd,
@@ -15,14 +15,9 @@ import {
   seedAmazonCountry,
   seedAmazonCountryRoute,
   seedPrice,
-} from "../../support/integration/seed";
+} from "@tests/support/integration/seed";
 
-const day = (n: number) => new Date(FIXED_DATE.getTime() + n * 86_400_000);
-
-let app: Express;
-beforeAll(() => {
-  app = createTestApp();
-});
+const app = createTestApp();
 
 describe("GET /amazon/ads/scrap", () => {
   it("returns the next ads that are not excluded and stamps scrapedAt", async () => {
@@ -71,11 +66,11 @@ describe("PUT /amazon/ads/:id", () => {
   it("stores prices, counts ad_scraped and posts a price drop message to Discord", async () => {
     const ad = await seedAd();
     const { countryId } = await seedAmazonCountry();
-    await seedPrice({ adId: ad.id, countryId, value: 100, createdAt: new Date(Date.now() - 3_600_000) });
+    await seedPrice({ adId: ad.id, countryId, value: 100, createdAt: hoursAgo(1) });
 
     await request(app)
       .put(`/amazon/ads/${ad.id}`)
-      .send({ prices: [{ adId: ad.id, countryId, value: 40, shippedByAmazon: true }] })
+      .send({ prices: [buildPriceDto(ad.id, countryId, 40)] })
       .expect(200);
 
     expect(await prisma.amazonAdPrice.count({ where: { adId: ad.id } })).toBe(2);
@@ -102,7 +97,7 @@ describe("POST /amazon/ads/batch", () => {
         prices: [
           {
             id: scraped.id,
-            prices: [{ adId: scraped.id, countryId, value: 40, shippedByAmazon: true }],
+            prices: [buildPriceDto(scraped.id, countryId, 40)],
           },
         ],
         deleted: [gone.id],
@@ -134,7 +129,7 @@ describe("POST /amazon/ads/batch", () => {
       prices: [
         {
           id: scraped.id,
-          prices: [{ adId: scraped.id, countryId, value: 40, shippedByAmazon: true }],
+          prices: [buildPriceDto(scraped.id, countryId, 40)],
         },
       ],
       deleted: [],
@@ -158,12 +153,7 @@ describe("POST /amazon/ads/batch", () => {
     const ads = await Promise.all(Array.from({ length: 300 }, () => seedAd()));
     const prices = ads.map((ad) => ({
       id: ad.id,
-      prices: countries.map(({ countryId }) => ({
-        adId: ad.id,
-        countryId,
-        value: 40,
-        shippedByAmazon: true,
-      })),
+      prices: countries.map(({ countryId }) => buildPriceDto(ad.id, countryId, 40)),
     }));
     expect(JSON.stringify({ prices, deleted: [] }).length).toBeGreaterThan(100 * 1024);
 

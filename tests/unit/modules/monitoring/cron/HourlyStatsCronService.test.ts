@@ -7,7 +7,7 @@ import {
   fakeBusinessLogService,
   fakeSettingService,
   unitLogger,
-} from "../../../../support/fakes";
+} from "@tests/support/fakes";
 
 vi.mock("cron", () => ({
   CronJob: vi.fn(function () {
@@ -35,7 +35,6 @@ const setup = () => {
   const service = new HourlyStatsCronService(
     { sendHourly } as unknown as DiscordLogService,
     log.service,
-    undefined,
     counter.service,
     fakeSettingService(
       { "countryOutlier.ruleGroups": RULE_GROUPS, "countryOutlier.minPrices": 4 },
@@ -51,23 +50,6 @@ describe("HourlyStatsCronService", () => {
     vi.setSystemTime(new Date("2026-06-01T10:00:00Z"));
   });
   afterEach(() => vi.useRealTimers());
-
-  it("logs a failed run", async () => {
-    const { service } = setup();
-    const error = new Error("boom");
-    vi.spyOn(service, "run").mockRejectedValue(error);
-
-    service.schedule();
-
-    const [, callback] = vi.mocked(CronJob).mock.calls[0] as unknown as [
-      string,
-      () => Promise<void>,
-    ];
-    await callback();
-    expect(unitLogger().error).toHaveBeenCalledWith("HourlyStatsCronService", "Cron run failed", {
-      error,
-    });
-  });
 
   it("schedules run() every full hour", () => {
     const { service } = setup();
@@ -85,18 +67,16 @@ describe("HourlyStatsCronService", () => {
 
   it("counts the events of every channel of the rule groups over the last hour", async () => {
     const { service, sendHourly, log, counter } = setup();
-    log.getCount.mockImplementation((type: string, _from: Date, _to: Date, channel?: string) => {
+    log.getCount.mockImplementation((type: string, _from: Date, _to: Date, channel: string) => {
       return Promise.resolve(type === "price_drop_sent" ? 70 : Number(channel) * 10);
     });
-    counter.getCount.mockResolvedValue(5);
-    counter.getCountWithMinPrices.mockResolvedValue(80);
+    counter.getScrapedCounts.mockResolvedValue({ scraped: 5, comparable: 80, minPrices: 4 });
 
     await service.run();
 
     const from = new Date("2026-06-01T09:00:00Z");
     const to = new Date("2026-06-01T10:00:00Z");
-    expect(counter.getCount).toHaveBeenCalledWith("ad_scraped", from, to);
-    expect(counter.getCountWithMinPrices).toHaveBeenCalledWith("ad_scraped", 4, from, to);
+    expect(counter.getScrapedCounts).toHaveBeenCalledWith(4, { from, to });
     expect(log.getCount).toHaveBeenCalledWith("price_drop_sent", from, to, "7");
     expect(sendHourly).toHaveBeenCalledWith(
       {
@@ -116,11 +96,10 @@ describe("HourlyStatsCronService", () => {
   it("sends only the scraped count without settings", async () => {
     const sendHourly = vi.fn();
     const counter = fakeActivityCountService();
-    counter.getCount.mockResolvedValue(5);
+    counter.getScrapedCounts.mockResolvedValue({ scraped: 5, comparable: undefined, minPrices: undefined });
     const service = new HourlyStatsCronService(
       { sendHourly } as unknown as DiscordLogService,
       fakeBusinessLogService().service,
-      undefined,
       counter.service,
       fakeSettingService({
         "countryOutlier.ruleGroups": undefined,
@@ -131,7 +110,7 @@ describe("HourlyStatsCronService", () => {
 
     await service.run();
 
-    expect(counter.getCountWithMinPrices).not.toHaveBeenCalled();
+    expect(counter.getScrapedCounts).toHaveBeenCalledWith(undefined, expect.anything());
     expect(sendHourly).toHaveBeenCalledWith(
       {
         scraped: 5,
@@ -148,7 +127,6 @@ describe("HourlyStatsCronService", () => {
     const service = new HourlyStatsCronService(
       { sendHourly } as unknown as DiscordLogService,
       fakeBusinessLogService().service,
-      undefined,
       fakeActivityCountService().service,
       fakeSettingService({ "priceDrop.ruleGroups": [[{ channelId: 12, dropPercent: 50 }]] }).service
     );

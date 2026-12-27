@@ -4,7 +4,6 @@ import { UpdatableController } from "@/shared/crud/controllers/UpdatableControll
 import { CurrencyExchangeRateService } from "@/modules/currency/services/CurrencyExchangeRateService";
 
 export class CurrencyExchangeRateController {
-  private service;
   creatable;
   updatable;
   deletable;
@@ -15,7 +14,6 @@ export class CurrencyExchangeRateController {
     updatable = new UpdatableController(service.updatable),
     deletable = new DeletableController(service.deletable)
   ) {
-    this.service = service;
     this.creatable = creatable;
     this.updatable = updatable;
     this.deletable = deletable;

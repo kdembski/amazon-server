@@ -1,7 +1,7 @@
 import express, { ErrorRequestHandler } from "express";
 import cors from "cors";
 import { createModules } from "@/modules";
-import { AppModule } from "@/shared/types/app-module";
+import { AppModule } from "@/shared/system/types/app-module.types";
 import { RequestLogMiddleware } from "@/shared/http/RequestLogMiddleware";
 import { ResponseErrorService } from "@/shared/http/ResponseErrorService";
 import { ApiTokenMiddleware } from "@/shared/http/ApiTokenMiddleware";
@@ -16,20 +16,20 @@ const SCRAPER_ROUTES = [
 
 export const handleError: ErrorRequestHandler = (error, request, response, next) => {
   if (response.headersSent) return next(error);
+
   new ResponseErrorService(response).send(error);
 };
 
 export function createApp(modules: AppModule[] = createModules()) {
   const app = express();
+
   app.use(express.json({ limit: "5mb" }));
   app.use(cors());
   app.use(new RequestLogMiddleware(SCRAPER_ROUTES).handle);
   app.use(new ApiTokenMiddleware().handle);
-  modules.forEach((module) =>
-    module.routers?.forEach((router) =>
-      app.use(router.path, router.build().router)
-    )
-  );
+
+  modules.flatMap((module) => module.routers ?? []).forEach((router) => app.use(router.path, router.build().router));
   app.use(handleError);
+
   return app;
 }

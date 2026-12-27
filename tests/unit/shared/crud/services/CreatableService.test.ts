@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { CreatableService } from "@/shared/crud/services/CreatableService";
-import { deferred } from "../../../../support/fakes";
+import { deferred } from "@tests/support/fakes";
 
 type Dto = { name: string };
 type Input = { name: string; createdAt: string };

@@ -4,7 +4,7 @@ import { AmazonExclusionRuleController } from "@/modules/marketplaces/amazon/con
 import { CreatableRouter } from "@/shared/crud/routes/CreatableRouter";
 import { UpdatableRouter } from "@/shared/crud/routes/UpdatableRouter";
 import { DeletableRouter } from "@/shared/crud/routes/DeletableRouter";
-import { fakeRouter, fakeSubRouter, routeTable } from "../../../../../support/fakes";
+import { fakeRouter, fakeSubRouter, routeTable } from "@tests/support/fakes";
 
 const setup = () => {
   const controller = {

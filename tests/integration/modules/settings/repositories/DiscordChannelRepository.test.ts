@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { DiscordChannelRepository } from "@/modules/settings/repositories/DiscordChannelRepository";
-import { prisma } from "../../../../support/integration/db";
-import { FIXED_DATE } from "../../../../support/factories";
+import { prisma } from "@tests/support/integration/db";
+import { FIXED_DATE } from "@tests/support/factories";
 
 const repository = new DiscordChannelRepository(prisma);
 
@@ -16,10 +16,11 @@ describe("DiscordChannelRepository (MySQL)", () => {
 
     await repository.update(created.id, { name: "big-deals", updatedAt: FIXED_DATE });
 
-    expect((await repository.getById(created.id))?.name).toBe("big-deals");
+    const getCreated = () => prisma.discordChannel.findUnique({ where: { id: created.id } });
+    expect((await getCreated())?.name).toBe("big-deals");
     expect((await repository.getAll()).map((channel) => channel.id)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, created.id]);
 
     await repository.delete(created.id);
-    expect(await repository.getById(created.id)).toBeNull();
+    expect(await getCreated()).toBeNull();
   });
 });

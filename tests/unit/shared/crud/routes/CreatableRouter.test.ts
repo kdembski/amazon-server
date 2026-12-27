@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { CreatableRouter } from "@/shared/crud/routes/CreatableRouter";
-import { fakeRouter } from "../../../../support/fakes";
+import { fakeRouter } from "@tests/support/fakes";
 
 describe("CreatableRouter", () => {
   it("registers POST / delegating to controller.create", () => {

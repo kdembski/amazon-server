@@ -1,24 +1,20 @@
-import { CreatableControllerI } from "@/shared/crud/interfaces/CRUDController";
+import { CreatableControllerI } from "@/shared/crud/interfaces/CreatableControllerI";
 import { Router } from "express";
 
-export class CreatableRouter<CreateInput> {
+export class CreatableRouter<CreateDto> {
   private controller;
-  private _router;
+  readonly router;
 
   constructor(
-    controller: CreatableControllerI<CreateInput>,
+    controller: CreatableControllerI<CreateDto>,
     router = Router()
   ) {
     this.controller = controller;
-    this._router = router;
+    this.router = router;
   }
 
   build() {
     this.router.post("/", (req, res) => this.controller.create(req, res));
     return this;
-  }
-
-  get router() {
-    return this._router;
   }
 }

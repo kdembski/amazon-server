@@ -1,4 +1,4 @@
-import { BatchDeleter } from "@/shared/crud/repositories/BatchDeleter";
+import { BatchDeleter } from "@/shared/common/repositories/BatchDeleter";
 import { PrismaClient } from "@@prisma/PrismaClient";
 import { BusinessLogType, Prisma } from "@prisma/client";
 
@@ -13,7 +13,7 @@ export class BusinessLogRepository {
     this.delegate = prisma.businessLog;
   }
 
-  getCount(type: BusinessLogType, from?: Date, to?: Date, channel?: string) {
+  getCount(type: BusinessLogType, from: Date, to: Date, channel: string) {
     return this.delegate.count({
       where: {
         type,
@@ -21,13 +21,13 @@ export class BusinessLogRepository {
           lte: to,
           gte: from,
         },
-        ...(channel && { data: { path: "$.channel", equals: channel } }),
+        data: { path: "$.channel", equals: channel },
       },
     });
   }
 
-  deleteOlderThan(date: Date, batchSize = 10_000) {
-    return this.batchDeleter.deleteOlderThan("BusinessLog", "createdAt", date, batchSize);
+  deleteOlderThan(date: Date) {
+    return this.batchDeleter.deleteOlderThan("BusinessLog", "createdAt", date);
   }
 
   // A row without data.count (a single event) counts as 1
@@ -36,6 +36,7 @@ export class BusinessLogRepository {
       SELECT CAST(COALESCE(SUM(COALESCE(JSON_EXTRACT(data, '$.count'), 1)), 0) AS SIGNED) AS total
       FROM BusinessLog
       WHERE type = ${type} AND createdAt >= ${from} AND createdAt <= ${to}`;
+
     return Number(total);
   }
 
@@ -57,6 +58,7 @@ export class BusinessLogRepository {
       FROM BusinessLog
       WHERE createdAt >= ${from} AND createdAt < ${to}
       GROUP BY type, channel, hour`;
+
     return rows.map((row) => ({
       type: row.type,
       channel: row.channel,
@@ -71,10 +73,7 @@ export class BusinessLogRepository {
 
   async createMany(data: Prisma.BusinessLogCreateManyInput[]) {
     const { count } = await this.delegate.createMany({ data });
-    return count;
-  }
 
-  delete(id: number) {
-    return this.delegate.delete({ where: { id } });
+    return count;
   }
 }

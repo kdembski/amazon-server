@@ -8,10 +8,6 @@ export class AmazonAdCategoryRepository {
     this.delegate = prisma.amazonAdCategory;
   }
 
-  getById(id: number) {
-    return this.delegate.findUniqueOrThrow({ where: { id } });
-  }
-
   getAll() {
     return this.delegate.findMany();
   }
@@ -34,11 +30,10 @@ export class AmazonAdCategoryRepository {
     return this.delegate.create({ data });
   }
 
-  upsertByName(name: string) {
-    const now = new Date(Date.now());
+  upsertByName(data: Prisma.AmazonAdCategoryCreateInput) {
     return this.delegate.upsert({
-      where: { name },
-      create: { name, createdAt: now, updatedAt: now },
+      where: { name: data.name },
+      create: data,
       update: {},
       select: { id: true },
     });

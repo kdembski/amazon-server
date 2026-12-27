@@ -1,6 +1,7 @@
-import { ToCreateInputMapperI } from "@/shared/crud/interfaces/CRUDMapper";
-import { CreatableRepositoryI } from "@/shared/crud/interfaces/CRUDRepository";
-import { CreatableServiceI } from "@/shared/crud/interfaces/CRUDService";
+import { ToCreateInputMapperI } from "@/shared/common/interfaces/ToCreateInputMapperI";
+import { CreatableRepositoryI } from "@/shared/crud/interfaces/CreatableRepositoryI";
+import { CreatableServiceI } from "@/shared/crud/interfaces/CreatableServiceI";
+import { PrismaErrorCode, PrismaLikeError } from "@/shared/common/types/prisma-error.types";
 
 export class CreatableService<CreateDto, CreateInput, Model>
   implements CreatableServiceI<CreateDto, Model>
@@ -27,8 +28,8 @@ export class CreatableService<CreateDto, CreateInput, Model>
     for (const dto of dtos) {
       try {
         models.push(await this.create(dto));
-      } catch (error: any) {
-        if (error?.code !== "P2002") throw error;
+      } catch (error) {
+        if ((error as PrismaLikeError | undefined)?.code !== PrismaErrorCode.UniqueConstraint) throw error;
       }
     }
 

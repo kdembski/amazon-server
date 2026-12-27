@@ -79,13 +79,10 @@ export class AmazonAdRepository {
     return count;
   }
 
-  updateScrapedAt(ids: number[]): Promise<number> {
-    if (!ids.length) return Promise.resolve(0);
+  async updateScrapedAt(ids: number[]) {
+    if (!ids.length) return 0;
 
-    return this.prisma
-      .$executeRaw`UPDATE AmazonAd SET scrapedAt = NOW() WHERE id IN (${Prisma.join(
-      ids
-    )})`;
+    return this.prisma.$executeRaw`UPDATE AmazonAd SET scrapedAt = NOW() WHERE id IN (${Prisma.join(ids)})`;
   }
 
   getAll() {
@@ -112,10 +109,6 @@ export class AmazonAdRepository {
     return count;
   }
 
-  update(id: number, data: Prisma.AmazonAdUpdateInput) {
-    return this.delegate.update({ where: { id }, data });
-  }
-
   delete(id: number) {
     return this.delegate.delete({ where: { id } });
   }
@@ -124,5 +117,4 @@ export class AmazonAdRepository {
     const { count } = await this.delegate.deleteMany({ where: { id: { in: ids } } });
     return count;
   }
-
 }

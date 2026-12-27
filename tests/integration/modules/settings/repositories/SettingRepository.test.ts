@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { SettingRepository } from "@/modules/settings/repositories/SettingRepository";
 import { SettingUpsertMapper } from "@/modules/settings/mappers/SettingUpsertMapper";
-import { prisma } from "../../../../support/integration/db";
+import { prisma } from "@tests/support/integration/db";
 
 const repository = new SettingRepository(prisma);
 const mapper = new SettingUpsertMapper();

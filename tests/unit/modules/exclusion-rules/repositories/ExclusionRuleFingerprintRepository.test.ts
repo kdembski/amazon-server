@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { ExclusionRuleFingerprintRepository } from "@/modules/exclusion-rules/repositories/ExclusionRuleFingerprintRepository";
-import { fakePrisma } from "../../../../support/fakes";
+import { fakePrisma } from "@tests/support/fakes";
 
 describe("ExclusionRuleFingerprintRepository", () => {
   it("getByMarketplace returns the stored scopes as a map", async () => {

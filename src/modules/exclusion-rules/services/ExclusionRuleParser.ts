@@ -1,7 +1,7 @@
 import {
   ParsedExclusionRule,
   SearchPhrase,
-} from "@/modules/exclusion-rules/types/parsed-exclusion-rule";
+} from "@/modules/exclusion-rules/types/parsed-exclusion-rule.types";
 
 const WILDCARD = "*";
 
@@ -40,8 +40,10 @@ export class ExclusionRuleParser {
         `Exclusion rule "${value}" can have ! only before the first phrase of a + member`
       );
     }
+
     const wordStart = !text.startsWith(WILDCARD);
     if (!wordStart) text = text.slice(1);
+
     const wordEnd = !text.endsWith(WILDCARD);
     if (!wordEnd) text = text.slice(0, -1);
     text = text.trim();

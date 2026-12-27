@@ -4,12 +4,15 @@ import {
   APIEmbed,
   APITextDisplayComponent,
   ComponentType,
-  MessagePayload,
   WebhookClient,
   WebhookMessageCreateOptions,
 } from "discord.js";
+import { DiscordMessage } from "@/shared/discord/types/discord-message.types";
 import { SystemLogService } from "@/shared/logging/services/SystemLogService";
 
+const WEBHOOK_BASE_URL = "https://discord.com/api/webhooks/";
+const RETRY_DELAYS_MS = [5_000, 15_000, 45_000, 120_000, 300_000, 900_000];
+const SEND_TIMEOUT_MS = 60_000;
 const MAX_EMBED_TITLE_LENGTH = 256;
 
 const isTextDisplay = (component: APIComponentInContainer): component is APITextDisplayComponent => {
@@ -17,50 +20,45 @@ const isTextDisplay = (component: APIComponentInContainer): component is APIText
 };
 
 export class DiscordService {
-  private baseUrl = "https://discord.com/api/webhooks/";
-  private _client?: WebhookClient;
+  private client?: WebhookClient;
   private webhookName?: string;
   private retryDelays;
   private logger;
 
   constructor(
-    retryDelays = [5_000, 15_000, 45_000, 120_000, 300_000, 900_000],
+    retryDelays = RETRY_DELAYS_MS,
     logger = SystemLogService.getInstance()
   ) {
     this.retryDelays = retryDelays;
     this.logger = logger;
   }
 
-  send(options: string | MessagePayload | WebhookMessageCreateOptions) {
-    if (!this._client) throw Error("Client has not been initialized");
+  send(options: DiscordMessage) {
+    if (!this.client) throw new Error("Client has not been initialized");
 
-    return this.sendWithRetry(this._client, this.truncateTitles(options));
+    return this.sendWithRetry(this.client, this.truncateTitles(options));
   }
 
   // `name` identifies the webhook in logs instead of the token.
   setToken(token: string, name: string) {
     this.webhookName = name;
     // discord.js would silently resend after a timeout, ECONNRESET or 5xx, duplicating messages Discord already published.
-    this._client = new WebhookClient(
-      { url: this.baseUrl + token },
-      { rest: { retries: 0, timeout: 60_000 } }
+    this.client = new WebhookClient(
+      { url: WEBHOOK_BASE_URL + token },
+      { rest: { retries: 0, timeout: SEND_TIMEOUT_MS } }
     );
   }
 
-  private async sendWithRetry(
-    client: WebhookClient,
-    options: string | MessagePayload | WebhookMessageCreateOptions,
-    attempt = 0
-  ): Promise<void> {
+  private async sendWithRetry(client: WebhookClient, options: DiscordMessage, attempt = 0): Promise<void> {
     try {
       await client.send(options);
-    } catch (e) {
+    } catch (error) {
       const delay = this.retryDelays[attempt];
       const context = {
-        error: e,
+        error,
         webhook: this.webhookName,
         attempt: attempt + 1,
-        payload: this.summarize(options),
+        payload: this.getSummary(options),
       };
 
       if (delay === undefined) {
@@ -76,15 +74,14 @@ export class DiscordService {
         ...context,
         retryInMs: delay,
       });
+
       await new Promise((resolve) => setTimeout(resolve, delay));
       return this.sendWithRetry(client, options, attempt + 1);
     }
   }
 
   // Discord rejects the whole message when an embed title is longer than 256 characters.
-  private truncateTitles(
-    options: string | MessagePayload | WebhookMessageCreateOptions
-  ) {
+  private truncateTitles(options: DiscordMessage) {
     if (typeof options === "string") return options;
 
     const { embeds } = options as WebhookMessageCreateOptions;
@@ -100,12 +97,11 @@ export class DiscordService {
     } as WebhookMessageCreateOptions;
   }
 
-  private summarize(
-    options: string | MessagePayload | WebhookMessageCreateOptions
-  ) {
+  private getSummary(options: DiscordMessage) {
     if (typeof options === "string") return { content: options };
 
     const { content, embeds, components } = options as WebhookMessageCreateOptions;
+
     return {
       content,
       embedTitles: embeds?.map((embed) => (embed as APIEmbed).title),

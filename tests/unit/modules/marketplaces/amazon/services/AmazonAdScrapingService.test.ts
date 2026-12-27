@@ -2,9 +2,9 @@ import { describe, expect, it, vi } from "vitest";
 import { AmazonAdScrapingService } from "@/modules/marketplaces/amazon/services/AmazonAdScrapingService";
 import { AmazonAdRepository } from "@/modules/marketplaces/amazon/repositories/AmazonAdRepository";
 import { AmazonAdMissingService } from "@/modules/marketplaces/amazon/services/AmazonAdMissingService";
-import { Mutex } from "@/shared/utils/Mutex";
+import { Mutex } from "@/modules/marketplaces/amazon/utils/Mutex";
 import { LogThrottle } from "@/shared/logging/services/LogThrottle";
-import { deferred, unitLogger } from "../../../../../support/fakes";
+import { deferred, unitLogger } from "@tests/support/fakes";
 
 type ScrapAd = { id: number; asin: string; name: string };
 

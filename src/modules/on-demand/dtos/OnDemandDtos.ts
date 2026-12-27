@@ -4,6 +4,6 @@ export interface OnDemandRequestDto {
   timeoutMs: number;
 }
 
-export type OnDemandResult =
+export type OnDemandResultDto =
   | { id: string; status: "ok"; output: unknown }
   | { id: string; status: "failed"; error: string };

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { ResponseErrorService } from "@/shared/http/ResponseErrorService";
-import { fakeResponse, fakeSystemLogService } from "../../../support/fakes";
+import { fakeResponse, fakeSystemLogService } from "@tests/support/fakes";
 
 describe("ResponseErrorService", () => {
   it("maps P2002 to 422 with the constraint target", () => {
@@ -123,5 +123,14 @@ describe("ResponseErrorService", () => {
     expect(() => new ResponseErrorService(response).send("boom")).not.toThrow();
     expect(status).toHaveBeenCalledWith(500);
     expect(send).toHaveBeenCalledWith("boom");
+  });
+
+  it("answers a thrown null with 500 and its string form", () => {
+    const { response, status, send } = fakeResponse();
+
+    new ResponseErrorService(response).send(null);
+
+    expect(status).toHaveBeenCalledWith(500);
+    expect(send).toHaveBeenCalledWith("null");
   });
 });

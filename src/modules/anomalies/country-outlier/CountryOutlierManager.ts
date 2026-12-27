@@ -1,11 +1,11 @@
 import { Decimal } from "@prisma/client/runtime/client";
-import { AnomalyManagerI } from "@/modules/anomalies/interfaces/AnomalyManagerI";
-import { CountryOutlierReporterI } from "@/modules/anomalies/interfaces/CountryOutlierReporterI";
-import { ListingPrice } from "@/modules/anomalies/types/listing-price";
+import { AnomalyManagerI } from "@/modules/anomalies/shared/interfaces/AnomalyManagerI";
+import { CountryOutlierReporterI } from "@/modules/anomalies/country-outlier/interfaces/CountryOutlierReporterI";
+import { ListingPrice } from "@/modules/anomalies/shared/types/listing-price.types";
 import { CountryOutlierRuleMatcher } from "@/modules/anomalies/country-outlier/CountryOutlierRuleMatcher";
 import { CountryOutlierEvaluator } from "@/modules/anomalies/country-outlier/CountryOutlierEvaluator";
 import { CurrencyExchangeRateService } from "@/modules/currency/services/CurrencyExchangeRateService";
-import { CountryOutlierRuleI } from "@/modules/anomalies/interfaces/CountryOutlierRuleI";
+import { RuleChannel } from "@/modules/anomalies/shared/types/rule-channel.types";
 import { SettingService } from "@/modules/settings/services/SettingService";
 import { SystemLogService } from "@/shared/logging/services/SystemLogService";
 import { LogThrottle } from "@/shared/logging/services/LogThrottle";
@@ -44,7 +44,7 @@ export class CountryOutlierManager<T> implements AnomalyManagerI<T> {
 
     const prices = await this.getSortedPlnPrices(countryPrices);
     const history = countryPrices.find(([price]) => price.country === prices[0].country)!;
-    const channels = this.getChannels(await this.ruleMatcher.getMatches(prices, history));
+    const channels = await this.ruleMatcher.getChannels(prices, history);
     if (!channels.length || !this.evaluator.isAtLowest(history)) return;
 
     const [cheapest, lowest] = history;
@@ -60,36 +60,21 @@ export class CountryOutlierManager<T> implements AnomalyManagerI<T> {
     const countryPrices = allCountryPrices.filter(([price]) => price.scraped);
     const minPrices = await this.settingService.get("countryOutlier.minPrices");
     if (minPrices === undefined || countryPrices.length < minPrices) return undefined;
+
     return countryPrices;
   }
 
   // The newest price of every country in PLN, cheapest first
   private async getSortedPlnPrices(countryPrices: ListingPrice[][]) {
-    const prices = await this.toPln(countryPrices.map((prices) => prices[0]));
-    this.sortPrices(prices);
-    return prices;
+    const prices = await this.toPln(countryPrices.map(([newest]) => newest));
+    return prices.sort((a, b) => a.value.toNumber() - b.value.toNumber());
   }
 
-  private async report(
-    listing: T,
-    prices: ListingPrice[],
-    channels: { channelId: number; dealCheck: boolean }[],
-    difference?: number
-  ) {
+  private async report(listing: T, prices: ListingPrice[], channels: RuleChannel[], difference?: number) {
     for (const { channelId, dealCheck } of channels) {
       if (dealCheck) await this.reporter.checkDeal(listing, prices, channelId, difference);
       else await this.reporter.report(listing, prices, channelId, difference);
     }
-  }
-
-  // A channel matched by rules of several groups is reported once, in the mode (dealCheck or plain) of its rule
-  // in the earliest group.
-  private getChannels(rules: CountryOutlierRuleI[]) {
-    const channels = new Map<number, boolean>();
-    for (const { channelId, dealCheck } of rules) {
-      if (!channels.has(channelId)) channels.set(channelId, dealCheck);
-    }
-    return [...channels].map(([channelId, dealCheck]) => ({ channelId, dealCheck }));
   }
 
   // Without a reported price the drop since it is not checked. Compares raw prices of the cheapest country only:
@@ -108,7 +93,7 @@ export class CountryOutlierManager<T> implements AnomalyManagerI<T> {
     return Math.round(((value.toNumber() - previousValue) * 100) / previousValue);
   }
 
-  // Returns copies: the same price objects are passed to the other error managers.
+  // Returns copies: the same price objects are passed to the other anomaly managers.
   private async toPln(prices: ListingPrice[]) {
     const rates = await this.exchangeRateService.getPlnRates();
 
@@ -131,9 +116,5 @@ export class CountryOutlierManager<T> implements AnomalyManagerI<T> {
       `No PLN exchange rate for ${country.currencyCode}, compared without conversion`,
       { currencyId: country.currencyId, currencyCode: country.currencyCode, country: country.code }
     );
-  }
-
-  private sortPrices(prices: ListingPrice[]) {
-    prices.sort((a, b) => a.value.toNumber() - b.value.toNumber());
   }
 }

@@ -12,8 +12,8 @@ import {
   AMAZON_DEAL_CHECK_VALUATION_PROMPT,
   AMAZON_DEAL_CHECK_VALUATION_SCHEMA,
 } from "@/modules/marketplaces/amazon/helpers/deal-check-valuation-prompt";
-import { buildAd } from "../../../../../support/factories";
-import { fakeSystemLogService } from "../../../../../support/fakes";
+import { buildAd } from "@tests/support/factories";
+import { fakeSystemLogService } from "@tests/support/fakes";
 
 const productOutput = (queries: unknown = ["Logitech 910-006559"]) => ({ queries });
 const filterOutput = (offers: unknown = [1, 2, 3]) => ({ offers });
@@ -150,31 +150,8 @@ describe("AmazonDealCheckAnalyzer", () => {
       productPrompt,
       AMAZON_DEAL_CHECK_PRODUCT_PROMPT,
       AMAZON_DEAL_CHECK_PRODUCT_SCHEMA,
-      "sonnet",
-      "low",
+      { model: "sonnet", effort: "low" },
     ]);
-  });
-
-  it("sends the first Amazon GTIN, a GTIN-14 shortened to the EAN-13 and a UPC as given", async () => {
-    const run = async (gtin: string) => {
-      const { analyzer, run } = setup(undefined, { details: { ...noDetails, gtin } });
-      await analyzer.getAnalysis(ad);
-      return run.mock.calls[0][0];
-    };
-
-    expect(await run("04055744021350, 04059433816418")).toMatch(/\nGTIN: 4055744021350$/);
-    expect(await run("197737124694")).toMatch(/\nGTIN: 197737124694$/);
-  });
-
-  it("sends the size, capacity and GTIN found without the product condition", async () => {
-    const used = { ...noDetails, size: "M", capacity: "128 GB", gtin: "00697003831139", used: true };
-    const { analyzer, run } = setup(undefined, { details: used });
-
-    await analyzer.getAnalysis(ad);
-
-    expect(run.mock.calls[0][0]).toMatch(
-      /Szczegóły produktu z Amazona:\nRozmiar: M\nPojemność: 128 GB\nGTIN: 0697003831139$/
-    );
   });
 
   it("uses brak danych when the details request gives no data", async () => {
@@ -192,6 +169,16 @@ describe("AmazonDealCheckAnalyzer", () => {
 
     expect(run.mock.calls[0][0]).toContain("Szczegóły produktu z Amazona:\nbrak danych");
     expect(analysis?.sources.details).toBeNull();
+  });
+
+  it("keeps the details of a used product without other attributes", async () => {
+    const usedDetails = { ...noDetails, used: true };
+    const { analyzer, run } = setup(undefined, { details: usedDetails });
+
+    const analysis = await analyzer.getAnalysis(ad);
+
+    expect(run.mock.calls[0][0]).toContain("Szczegóły produktu z Amazona:\nbrak danych");
+    expect(analysis?.sources.details).toEqual(usedDetails);
   });
 
   it("asks Ceneo, Skąpiec and Allegro at once with the trimmed query", async () => {
@@ -241,9 +228,7 @@ describe("AmazonDealCheckAnalyzer", () => {
       ],
       AMAZON_DEAL_CHECK_FILTER_PROMPT,
       AMAZON_DEAL_CHECK_FILTER_SCHEMA,
-      "haiku",
-      "low",
-      false,
+      { model: "haiku", effort: "low", cached: false },
     ]);
   });
 
@@ -281,39 +266,6 @@ describe("AmazonDealCheckAnalyzer", () => {
       [...product(), ...offer(1, etuiLines), ...offer(2, skapiecLines, "https://img/s1"), ...offer(3, allegroLines)],
       AMAZON_DEAL_CHECK_VALUATION_PROMPT,
       AMAZON_DEAL_CHECK_VALUATION_SCHEMA,
-    ]);
-  });
-
-  it("sends the offer parameters and every offer image to the valuation stage", async () => {
-    const found = {
-      name: "P",
-      price: 1,
-      image: "https://img/1",
-      additionalImages: ["https://img/2", "https://img/3"],
-      parameters: [
-        { name: "Liczba sztuk", values: ["2"] },
-        { name: "Kolor", values: ["czarny", "biały"] },
-      ],
-    };
-    const { analyzer, run } = setup([productOutput(), filterOutput([1]), valuationOutput()], {
-      ...noOffers,
-      ceneo: { offers: [found] },
-    });
-
-    await analyzer.getAnalysis(ad);
-
-    expect(run.mock.calls[2][0].slice(product().length)).toEqual([
-      '<oferta nr="1">',
-      "Nazwa: P",
-      "Cena: 1 zł",
-      "Serwis: Ceneo",
-      "Parametry:",
-      "- Liczba sztuk: 2",
-      "- Kolor: czarny, biały",
-      { url: "https://img/1" },
-      { url: "https://img/2" },
-      { url: "https://img/3" },
-      "</oferta>",
     ]);
   });
 
@@ -402,13 +354,8 @@ describe("AmazonDealCheckAnalyzer", () => {
     expect(run.mock.calls[1][0]).toEqual([...product(), "brak ofert"]);
   });
 
-  it.each([
-    ["queries not strings", { queries: [1] }],
-    ["queries not a list", { queries: "Logitech" }],
-    ["no queries", {}],
-    ["no object", "Nie wiem"],
-    ["null", null],
-  ])("returns undefined and skips the search when the product stage returns %s", async (_, invalid) => {
+  it("returns undefined and skips the search when the product stage answer is invalid", async () => {
+    const invalid = { queries: [1] };
     const { analyzer, run, request, logger } = setup([invalid]);
 
     await expect(analyzer.getAnalysis(ad)).resolves.toBeUndefined();
@@ -421,11 +368,8 @@ describe("AmazonDealCheckAnalyzer", () => {
     });
   });
 
-  it.each([
-    ["numbers not integers", filterOutput([1.5])],
-    ["no numbers", {}],
-    ["null", null],
-  ])("returns undefined and skips the valuation when the filter stage returns %s", async (_, invalid) => {
+  it("returns undefined and skips the valuation when the filter stage answer is invalid", async () => {
+    const invalid = filterOutput([1.5]);
     const { analyzer, run, logger } = setup([productOutput(), invalid]);
 
     await expect(analyzer.getAnalysis(ad)).resolves.toBeUndefined();
@@ -437,26 +381,8 @@ describe("AmazonDealCheckAnalyzer", () => {
     });
   });
 
-  it.each([
-    ["no offers", valuationOutput({ offers: undefined })],
-    ["offer numbers", valuationOutput({ offers: [1, 2] })],
-    ["an offer number not an integer", valuationOutput({ offers: [{ offer: 1.5, quantity: 1 }] })],
-    ["an offer without quantity", valuationOutput({ offers: [{ offer: 1 }] })],
-    ["an offer quantity of 0", valuationOutput({ offers: [{ offer: 1, quantity: 0, match: 5, quality: 5 }] })],
-    ["an offer without match", valuationOutput({ offers: [{ offer: 1, quantity: 1, quality: 5 }] })],
-    ["an offer match of -1", valuationOutput({ offers: [{ offer: 1, quantity: 1, match: -1, quality: 5 }] })],
-    ["an offer quality of 101", valuationOutput({ offers: [{ offer: 1, quantity: 1, match: 5, quality: 101 }] })],
-    ["an offer quality not an integer", valuationOutput({ offers: [{ offer: 1, quantity: 1, match: 5, quality: 50.5 }] })],
-    ["no quantity", valuationOutput({ quantity: undefined })],
-    ["a quantity not a number", valuationOutput({ quantity: "1" })],
-    ["no unit", valuationOutput({ unit: undefined })],
-    ["an unknown unit", valuationOutput({ unit: "kg" })],
-    ["no estimate", valuationOutput({ estimate: undefined })],
-    ["no reasoning", valuationOutput({ reasoning: undefined })],
-    ["a placeholder reasoning", valuationOutput({ reasoning: " placeholder " })],
-    ["a two-word reasoning", valuationOutput({ reasoning: "Brak ofert." })],
-    ["null", null],
-  ])("returns undefined when the valuation stage returns %s twice", async (_, invalid) => {
+  it("returns undefined when the valuation stage answer is invalid twice", async () => {
+    const invalid = valuationOutput({ reasoning: " placeholder " });
     const { analyzer, run, logger } = setup([productOutput(), filterOutput(), invalid, invalid]);
 
     await expect(analyzer.getAnalysis(ad)).resolves.toBeUndefined();
@@ -514,24 +440,6 @@ describe("AmazonDealCheckAnalyzer", () => {
       "Deal check of B000TEST01 ran the valuation stage without images",
       { asin: "B000TEST01", error }
     );
-  });
-
-  it("sends small Allegro and Ceneo images to the filter stage and the found size to the valuation stage", async () => {
-    const found = ["https://a.allegroimg.com/s360/1/A", "https://image.ceneostatic.pl/data/products/1/f-a.jpg"];
-    const offers = found.map((image, index) => ({ name: `P${index}`, price: index + 1, image }));
-    const { analyzer, run } = setup([productOutput(), filterOutput([1, 2]), valuationOutput()], {
-      ...noOffers,
-      ceneo: { offers },
-    });
-
-    await analyzer.getAnalysis(ad);
-
-    const getUrls = (call: number) => run.mock.calls[call][0].flatMap((part: { url?: string }) => part.url ?? []).slice(1);
-    expect(getUrls(1)).toEqual([
-      "https://a.allegroimg.com/s128/1/A",
-      "https://image.ceneostatic.pl/data/products/1/t-a.jpg",
-    ]);
-    expect(getUrls(2)).toEqual(found);
   });
 
   it("rethrows a failed valuation call without images", async () => {

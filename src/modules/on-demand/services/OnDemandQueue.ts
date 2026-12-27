@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { Site } from "@prisma/client";
-import { OnDemandRequestDto, OnDemandResult } from "@/modules/on-demand/dtos/OnDemandDtos";
-import { OnDemandType } from "@/modules/on-demand/types/on-demand-type";
+import { OnDemandRequestDto, OnDemandResultDto } from "@/modules/on-demand/dtos/OnDemandDtos";
+import { OnDemandType } from "@/modules/on-demand/types/on-demand-type.types";
 import { SystemLogService } from "@/shared/logging/services/SystemLogService";
 
 export const ON_DEMAND_TIMEOUT_MS = 30_000;
@@ -63,7 +63,7 @@ export class OnDemandQueue {
       .map(({ id, input, expiresAt }) => ({ id, input, timeoutMs: expiresAt - Date.now() }));
   }
 
-  applyResults(site: Site, type: OnDemandType, results: OnDemandResult[]) {
+  applyResults(site: Site, type: OnDemandType, results: OnDemandResultDto[]) {
     let applied = 0;
     for (const result of results) {
       const waiting = this.waiting.get(result.id);

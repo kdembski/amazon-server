@@ -1,5 +1,5 @@
-import { CountryOutlierReporterI } from "@/modules/anomalies/interfaces/CountryOutlierReporterI";
-import { ListingPrice } from "@/modules/anomalies/types/listing-price";
+import { CountryOutlierReporterI } from "@/modules/anomalies/country-outlier/interfaces/CountryOutlierReporterI";
+import { ListingPrice } from "@/modules/anomalies/shared/types/listing-price.types";
 import { AmazonAdSelectDto } from "@/modules/marketplaces/amazon/dtos/AmazonAdDtos";
 import { AmazonCountryOutlierDiscordService } from "@/modules/marketplaces/amazon/services/AmazonCountryOutlierDiscordService";
 import { AmazonCountryOutlierReportRepository } from "@/modules/marketplaces/amazon/repositories/AmazonCountryOutlierReportRepository";
@@ -26,6 +26,19 @@ export class AmazonCountryOutlierReporter
     this.dealCheckService = dealCheckService;
   }
 
+  getReportedPrice(ad: AmazonAdSelectDto, price: ListingPrice) {
+    return this.reportRepository.getValue(ad.id, price.country.id);
+  }
+
+  setReportedPrice(ad: AmazonAdSelectDto, price: ListingPrice) {
+    return this.reportRepository.set(ad.id, price.country.id, price.value);
+  }
+
+  async report(ad: AmazonAdSelectDto, prices: ListingPrice[], channelId: number, difference?: number) {
+    await this.log(ad, prices, channelId);
+    await this.discordService.send(ad, prices, channelId, difference);
+  }
+
   // The prices are in PLN already.
   async checkDeal(ad: AmazonAdSelectDto, prices: ListingPrice[], channelId: number, difference?: number) {
     const dealPrices = prices.map((price) => ({
@@ -35,24 +48,6 @@ export class AmazonCountryOutlierReporter
     const countries = this.discordService.getCountries(prices, difference);
     await this.log(ad, prices, channelId);
     this.dealCheckService.check(ad, dealPrices, countries, channelId);
-  }
-
-  getReportedPrice(ad: AmazonAdSelectDto, price: ListingPrice) {
-    return this.reportRepository.getValue(ad.id, price.country.id);
-  }
-
-  setReportedPrice(ad: AmazonAdSelectDto, price: ListingPrice) {
-    return this.reportRepository.set(ad.id, price.country.id, price.value);
-  }
-
-  async report(
-    ad: AmazonAdSelectDto,
-    prices: ListingPrice[],
-    channelId: number,
-    difference?: number
-  ) {
-    await this.log(ad, prices, channelId);
-    await this.discordService.send(channelId, ad, prices, difference);
   }
 
   private async log(ad: AmazonAdSelectDto, prices: ListingPrice[], channelId: number) {

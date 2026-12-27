@@ -8,6 +8,5 @@ export interface AmazonAdCategoryUpdateDto {
   name: string;
 }
 
-export type AmazonAdCategorySelectDto = NonNullable<
-  Awaited<ReturnType<AmazonAdCategoryRepository["getById"]>>
->;
+export type AmazonAdCategorySelectDto =
+  Awaited<ReturnType<AmazonAdCategoryRepository["getForScraping"]>>;

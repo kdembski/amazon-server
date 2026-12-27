@@ -1,4 +1,4 @@
-import { AppModule } from "@/shared/types/app-module";
+import { AppModule } from "@/shared/system/types/app-module.types";
 import { ScraperRouter } from "@/modules/monitoring/routes/ScraperRouter";
 import { StatsRouter } from "@/modules/monitoring/routes/StatsRouter";
 import { HourlyStatsCronService } from "@/modules/monitoring/cron/HourlyStatsCronService";
@@ -6,12 +6,15 @@ import { DailyStatsCronService } from "@/modules/monitoring/cron/DailyStatsCronS
 import { ActivityCountFlushCronService } from "@/modules/monitoring/cron/ActivityCountFlushCronService";
 import { ScraperMetricRollupCronService } from "@/modules/monitoring/cron/ScraperMetricRollupCronService";
 import { ProcessMetricsCronService } from "@/modules/monitoring/cron/ProcessMetricsCronService";
-import { DailyReportSectionI } from "@/modules/monitoring/interfaces/DailyReportSectionI";
+import { DailyReportSectionI } from "@/shared/common/interfaces/DailyReportSectionI";
 import { BusinessLogService } from "@/modules/monitoring/services/BusinessLogService";
 import { ScraperMetricService } from "@/modules/monitoring/services/ScraperMetricService";
 import { SystemLogService } from "@/shared/logging/services/SystemLogService";
 import { RetentionCleanupCronService } from "@/shared/system/RetentionCleanupCronService";
 import { DatabaseBackupCronService } from "@/shared/system/DatabaseBackupCronService";
+
+const RETENTION_DAYS = 30;
+const BACKUP_KEEP_COUNT = 7;
 
 export function createMonitoringModule(
   sections: DailyReportSectionI[]
@@ -23,12 +26,12 @@ export function createMonitoringModule(
     workerCrons: [
       new HourlyStatsCronService(),
       new DailyStatsCronService(sections),
-      new RetentionCleanupCronService("00 30 03 * * *", "activity events", 30, new BusinessLogService()),
-      new RetentionCleanupCronService("00 45 03 * * *", "scraper metrics", 30, new ScraperMetricService()),
+      new RetentionCleanupCronService("00 30 03 * * *", "activity events", RETENTION_DAYS, new BusinessLogService()),
+      new RetentionCleanupCronService("00 45 03 * * *", "scraper metrics", RETENTION_DAYS, new ScraperMetricService()),
       new ScraperMetricRollupCronService(),
-      new RetentionCleanupCronService("00 15 04 * * *", "system logs", 30, SystemLogService.getInstance()),
+      new RetentionCleanupCronService("00 15 04 * * *", "system logs", RETENTION_DAYS, SystemLogService.getInstance()),
       new ProcessMetricsCronService("worker"),
-      new DatabaseBackupCronService("00 00 01 * * *", "/backups", 7),
+      new DatabaseBackupCronService("00 00 01 * * *", "/backups", BACKUP_KEEP_COUNT),
     ],
   };
 }

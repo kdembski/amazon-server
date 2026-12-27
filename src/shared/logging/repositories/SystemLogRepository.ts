@@ -1,4 +1,4 @@
-import { BatchDeleter } from "@/shared/crud/repositories/BatchDeleter";
+import { BatchDeleter } from "@/shared/common/repositories/BatchDeleter";
 import { PrismaClient } from "@@prisma/PrismaClient";
 import { Prisma } from "@prisma/client";
 
@@ -27,6 +27,7 @@ export class SystemLogRepository {
       FROM SystemLog
       WHERE level IN ('error', 'warn') AND createdAt >= ${from} AND createdAt < ${to}
       GROUP BY level, hour`;
+
     return rows.map((row) => ({
       level: row.level,
       hour: Number(row.hour),
@@ -40,6 +41,7 @@ export class SystemLogRepository {
       where: { level: { in: ["error", "warn"] }, createdAt: { gte: from, lt: to } },
       _count: { _all: true },
     });
+
     return groups.map((group) => ({
       source: group.source,
       level: group.level as "error" | "warn",
@@ -47,7 +49,7 @@ export class SystemLogRepository {
     }));
   }
 
-  deleteOlderThan(date: Date, batchSize = 10_000) {
-    return this.batchDeleter.deleteOlderThan("SystemLog", "createdAt", date, batchSize);
+  deleteOlderThan(date: Date) {
+    return this.batchDeleter.deleteOlderThan("SystemLog", "createdAt", date);
   }
 }

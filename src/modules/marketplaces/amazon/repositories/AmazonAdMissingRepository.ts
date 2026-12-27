@@ -1,16 +1,14 @@
-import { BatchDeleter } from "@/shared/crud/repositories/BatchDeleter";
+import { BatchDeleter } from "@/shared/common/repositories/BatchDeleter";
 import { PrismaClient } from "@@prisma/PrismaClient";
 import { Prisma } from "@prisma/client";
 
 export class AmazonAdMissingRepository {
   private batchDeleter;
   private delegate;
-  private prisma;
 
   constructor(prisma = PrismaClient.getInstance(), batchDeleter = new BatchDeleter(prisma)) {
     this.batchDeleter = batchDeleter;
     this.delegate = prisma.amazonAdMissing;
-    this.prisma = prisma;
   }
 
   getByAdIds(adIds: number[]) {
@@ -25,7 +23,7 @@ export class AmazonAdMissingRepository {
     return count;
   }
 
-  deleteOlderThan(date: Date, batchSize = 10_000) {
-    return this.batchDeleter.deleteOlderThan("AmazonAdMissing", "createdAt", date, batchSize);
+  deleteOlderThan(date: Date) {
+    return this.batchDeleter.deleteOlderThan("AmazonAdMissing", "createdAt", date);
   }
 }

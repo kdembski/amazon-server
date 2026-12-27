@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { ExclusionRuleFingerprintRepository } from "@/modules/exclusion-rules/repositories/ExclusionRuleFingerprintRepository";
-import { prisma } from "../../../../support/integration/db";
+import { prisma } from "@tests/support/integration/db";
 
 const repository = new ExclusionRuleFingerprintRepository(prisma);
 

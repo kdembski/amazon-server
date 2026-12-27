@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { AmazonAdPriceRouter } from "@/modules/marketplaces/amazon/routes/AmazonAdPriceRouter";
 import { AmazonAdPriceController } from "@/modules/marketplaces/amazon/controllers/AmazonAdPriceController";
 import { CreatableRouter } from "@/shared/crud/routes/CreatableRouter";
-import { fakeRouter, fakeSubRouter, routeTable } from "../../../../../support/fakes";
+import { fakeRouter, fakeSubRouter, routeTable } from "@tests/support/fakes";
 
 describe("AmazonAdPriceRouter", () => {
   it("is mounted at /amazon/ads/prices and uses the creatable router", () => {

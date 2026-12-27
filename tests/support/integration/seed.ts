@@ -1,6 +1,6 @@
 import { Prisma } from "@prisma/client";
-import { prisma } from "./db";
-import { FIXED_DATE, TEST_SETTINGS } from "../factories";
+import { prisma } from "@tests/support/integration/db";
+import { FIXED_DATE, TEST_SETTINGS } from "@tests/support/factories";
 
 let seq = 0;
 const next = () => ++seq;
@@ -221,15 +221,10 @@ export async function seedMarket(options: {
     tld: options.countryCode,
     active: options.active ?? true,
   });
-  const rate =
-    options.rateToPln === undefined
-      ? null
-      : await seedRate({
-          sourceId: currency.id,
-          targetId: pln.id,
-          value: options.rateToPln,
-        });
-  return { pln, currency, country, rate };
+  if (options.rateToPln !== undefined) {
+    await seedRate({ sourceId: currency.id, targetId: pln.id, value: options.rateToPln });
+  }
+  return country;
 }
 
 export async function seedAdMissing(

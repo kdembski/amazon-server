@@ -3,7 +3,7 @@ import { AmazonAdRouter } from "@/modules/marketplaces/amazon/routes/AmazonAdRou
 import { AmazonAdController } from "@/modules/marketplaces/amazon/controllers/AmazonAdController";
 import { SelectableRouter } from "@/shared/crud/routes/SelectableRouter";
 import { DeletableRouter } from "@/shared/crud/routes/DeletableRouter";
-import { fakeRouter, fakeSubRouter, routeTable } from "../../../../../support/fakes";
+import { fakeRouter, fakeSubRouter, routeTable } from "@tests/support/fakes";
 
 const setup = () => {
   const controller = {

@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { DiscordChannelRouter } from "@/modules/settings/routes/DiscordChannelRouter";
 import { DiscordChannelController } from "@/modules/settings/controllers/DiscordChannelController";
-import { fakeRouter, routeTable } from "../../../../support/fakes";
+import { fakeRouter, routeTable } from "@tests/support/fakes";
 
 describe("DiscordChannelRouter", () => {
   it("is mounted at /discord-channels and registers the CRUD routes", () => {

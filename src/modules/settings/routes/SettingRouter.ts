@@ -4,21 +4,18 @@ import { Router } from "express";
 
 export class SettingRouter implements SubRouterI {
   private controller;
-  private _router;
+  readonly router;
   readonly path = "/settings";
 
   constructor(controller = new SettingController(), router = Router()) {
     this.controller = controller;
-    this._router = router;
+    this.router = router;
   }
 
   build() {
     this.router.get("/", (req, res) => this.controller.getAll(res));
     this.router.put("/:key", (req, res) => this.controller.set(req, res));
-    return this;
-  }
 
-  get router() {
-    return this._router;
+    return this;
   }
 }

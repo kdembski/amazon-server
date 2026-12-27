@@ -1,4 +1,4 @@
-import { SettingKey, Settings } from "@/modules/settings/types/settings";
+import { SettingKey, Settings } from "@/modules/settings/types/settings.types";
 
 export interface SettingUpdateDto {
   value: unknown;

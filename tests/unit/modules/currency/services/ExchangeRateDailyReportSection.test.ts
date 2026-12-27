@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { ExchangeRateDailyReportSection } from "@/modules/currency/services/ExchangeRateDailyReportSection";
 import { CurrencyExchangeRateService } from "@/modules/currency/services/CurrencyExchangeRateService";
-import { buildCurrency, buildRate } from "../../../../support/factories";
+import { buildCurrency, buildRate } from "@tests/support/factories";
 
 describe("ExchangeRateDailyReportSection", () => {
   it("lists PLN-target rates except PLN -> PLN", async () => {

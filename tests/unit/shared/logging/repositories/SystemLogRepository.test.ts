@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { SystemLogRepository } from "@/shared/logging/repositories/SystemLogRepository";
-import { fakePrisma } from "../../../../support/fakes";
+import { BatchDeleter } from "@/shared/common/repositories/BatchDeleter";
+import { fakePrisma } from "@tests/support/fakes";
 
 describe("SystemLogRepository", () => {
   it("creates a row", async () => {
@@ -20,11 +21,11 @@ describe("SystemLogRepository", () => {
 
   it("deletes logs older than a date in batches until a batch comes back short", async () => {
     const db = fakePrisma();
-    const repository = new SystemLogRepository(db.prisma);
+    const repository = new SystemLogRepository(db.prisma, new BatchDeleter(db.prisma, 2));
     db.$executeRaw.mockResolvedValueOnce(2).mockResolvedValueOnce(1);
     const date = new Date(5);
 
-    expect(await repository.deleteOlderThan(date, 2)).toBe(3);
+    expect(await repository.deleteOlderThan(date)).toBe(3);
 
     expect(db.$executeRaw).toHaveBeenCalledTimes(2);
     const [query] = db.$executeRaw.mock.calls[0];

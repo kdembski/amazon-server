@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { StatsController } from "@/modules/monitoring/controllers/StatsController";
 import { ActivityStatsService } from "@/modules/monitoring/services/ActivityStatsService";
 import { LogStatsService } from "@/modules/monitoring/services/LogStatsService";
-import { fakeRequest, fakeResponse } from "../../../../support/fakes";
+import { fakeRequest, fakeResponse } from "@tests/support/fakes";
 
 const query = { from: "2026-10-26T00:00:00Z", to: "2026-10-26T12:00:00Z" };
 const range = { from: new Date(query.from), to: new Date(query.to) };

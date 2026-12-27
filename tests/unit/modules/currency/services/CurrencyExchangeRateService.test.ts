@@ -2,12 +2,11 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { CurrencyExchangeRateService } from "@/modules/currency/services/CurrencyExchangeRateService";
 import { CurrencyExchangeRateRepository } from "@/modules/currency/repositories/CurrencyExchangeRateRepository";
 import { PlnExchangeRateCache } from "@/modules/currency/services/PlnExchangeRateCache";
-import { buildRate } from "../../../../support/factories";
-import { resetSingleton } from "../../../../support/fakes";
+import { buildRate } from "@tests/support/factories";
+import { resetSingleton } from "@tests/support/fakes";
 
 const setup = () => {
   const repository = {
-    getById: vi.fn(),
     getByTargetCode: vi.fn().mockResolvedValue([]),
     create: vi.fn().mockResolvedValue({}),
     update: vi.fn().mockResolvedValue({}),

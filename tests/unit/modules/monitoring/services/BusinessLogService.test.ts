@@ -7,7 +7,6 @@ const setup = () => {
     getCount: vi.fn().mockResolvedValue(0),
     deleteOlderThan: vi.fn().mockResolvedValue(3),
     create: vi.fn().mockResolvedValue({}),
-    delete: vi.fn().mockResolvedValue({}),
   };
   const service = new BusinessLogService(repository as unknown as BusinessLogRepository);
   return { service, repository };
@@ -35,14 +34,13 @@ describe("BusinessLogService", () => {
     expect(repository.deleteOlderThan).toHaveBeenCalledWith(date);
   });
 
-  it("wires creatable and deletable to the repository", async () => {
+  it("wires creatable to the repository", async () => {
     const { service, repository } = setup();
     await service.creatable.create({
       type: "ad_scraped",
       marketplace: "amazon",
       data: { asin: "B0X" },
     });
-    await service.deletable.delete(1);
     expect(repository.create).toHaveBeenCalledWith(
       expect.objectContaining({
         type: "ad_scraped",
@@ -51,6 +49,5 @@ describe("BusinessLogService", () => {
         createdAt: expect.any(Date),
       })
     );
-    expect(repository.delete).toHaveBeenCalledWith(1);
   });
 });

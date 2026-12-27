@@ -4,7 +4,7 @@ import { CurrencyController } from "@/modules/currency/controllers/CurrencyContr
 import { CreatableRouter } from "@/shared/crud/routes/CreatableRouter";
 import { UpdatableRouter } from "@/shared/crud/routes/UpdatableRouter";
 import { DeletableRouter } from "@/shared/crud/routes/DeletableRouter";
-import { fakeRouter, fakeSubRouter, routeTable } from "../../../../support/fakes";
+import { fakeRouter, fakeSubRouter, routeTable } from "@tests/support/fakes";
 
 describe("CurrencyRouter", () => {
   it("is mounted at /currencies, registers GET / then CRUD routers", () => {

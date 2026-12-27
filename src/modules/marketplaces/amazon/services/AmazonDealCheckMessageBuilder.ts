@@ -8,7 +8,7 @@ import {
   DealCheckAnswer,
   DealCheckValuedOffer,
   DealCheckVerdict,
-} from "@/modules/marketplaces/amazon/types/deal-check";
+} from "@/modules/marketplaces/amazon/types/deal-check.types";
 
 // NIE is never posted.
 const VERDICT_ICONS: Record<DealCheckVerdict, string> = {
@@ -34,30 +34,45 @@ export class AmazonDealCheckMessageBuilder {
   // The best matched offers, then of the best quality, then the cheapest, go cheapest first for the product's quantity.
   // A Ceneo link alone takes about 700 characters, so the most expensive offers lose their links until the texts fit.
   build(ad: AmazonAdSelectDto, countries: string[], answer: DealCheckAnswer, analysis: DealCheckAnalysis) {
-    const scaled = (offer: DealCheckValuedOffer) => getScaledPrice(offer.price, offer.quantity, answer.quantity);
-    const best = _.orderBy(analysis.offers, ["match", "quality", scaled], ["desc", "desc", "asc"]).slice(0, MAX_OFFERS);
-    const offers = _.sortBy(best, scaled);
-    for (let links = offers.length; ; links--) {
-      const message = {
+    const offers = this.getBestOffers(analysis.offers, answer.quantity);
+    const getMessage = (links: number) => {
+      return {
         header: `${VERDICT_ICONS[answer.verdict]}\u2002**${answer.verdict}**`,
         details: this.getDetails(ad, answer, analysis),
         countries,
-        sections: [this.getValuation(answer), this.getOffers(offers, answer, links)].filter((section) => section !== null),
+        sections: _.compact([this.getValuation(answer), this.getOffers(offers, answer, links)]),
         query: answer.queries[0] ?? ad.name,
       };
-      if (!links || this.adBuilder.getTextLength(ad, message) <= MAX_TEXT_LENGTH) return this.adBuilder.build(ad, message);
-    }
+    };
+
+    let links = offers.length;
+    let message = getMessage(links);
+    while (links && this.adBuilder.getTextLength(ad, message) > MAX_TEXT_LENGTH) message = getMessage(--links);
+
+    return this.adBuilder.build(ad, message);
+  }
+
+  private getBestOffers(offers: DealCheckValuedOffer[], quantity: number) {
+    const scaled = (offer: DealCheckValuedOffer) => getScaledPrice(offer.price, offer.quantity, quantity);
+    const best = _.orderBy(offers, ["match", "quality", scaled], ["desc", "desc", "asc"]).slice(0, MAX_OFFERS);
+    return _.sortBy(best, scaled);
   }
 
   private getDetails(ad: AmazonAdSelectDto, { quantity, unit }: DealCheckAnswer, { sources }: DealCheckAnalysis) {
     const { brand, model } = sources.details ?? {};
-    return [ad.asin, brand, model, `${quantity} ${unit}`].filter((detail) => !!detail) as string[];
+    return _.compact([ad.asin, brand, model, `${quantity} ${unit}`]);
   }
 
-  private getValuation({ sale, estimate: [min, max] }: DealCheckAnswer) {
-    const estimate = max === undefined || max === min ? min !== undefined && money(min) : `${min.toFixed(2)} – ${money(max)}`;
-    const lines = [sale !== null && `Wycena: **${money(sale)}**`, estimate && `Szacunek AI: ${estimate}`].filter(Boolean);
+  private getValuation({ sale, estimate }: DealCheckAnswer) {
+    const range = this.getEstimate(estimate);
+    const lines = _.compact([sale !== null && `Wycena: **${money(sale)}**`, range && `Szacunek AI: ${range}`]);
     return lines.length ? lines.join("\n") : null;
+  }
+
+  private getEstimate([min, max]: number[]) {
+    if (min === undefined) return null;
+    if (max === undefined || max === min) return money(min);
+    return `${min.toFixed(2)} – ${money(max)}`;
   }
 
   // The first `links` offers keep their links.

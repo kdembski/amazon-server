@@ -5,15 +5,15 @@ export class SettingUpsertMapper {
     return {
       key,
       value: value as Prisma.InputJsonValue,
-      createdAt: new Date(Date.now()),
-      updatedAt: new Date(Date.now()),
+      createdAt: new Date(),
+      updatedAt: new Date(),
     };
   }
 
   toUpdateInput(value: unknown): Prisma.SettingUpdateInput {
     return {
       value: value as Prisma.InputJsonValue,
-      updatedAt: new Date(Date.now()),
+      updatedAt: new Date(),
     };
   }
 }

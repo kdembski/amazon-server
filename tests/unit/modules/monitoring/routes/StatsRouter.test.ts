@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { StatsRouter } from "@/modules/monitoring/routes/StatsRouter";
 import { StatsController } from "@/modules/monitoring/controllers/StatsController";
-import { fakeRouter, routeTable } from "../../../../support/fakes";
+import { fakeRouter, routeTable } from "@tests/support/fakes";
 
 describe("StatsRouter", () => {
   it("is mounted at /stats and registers the activity and logs routes", () => {

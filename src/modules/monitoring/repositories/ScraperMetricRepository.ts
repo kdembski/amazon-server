@@ -1,9 +1,11 @@
-import { BatchDeleter } from "@/shared/crud/repositories/BatchDeleter";
+import { BatchDeleter } from "@/shared/common/repositories/BatchDeleter";
 import { PrismaClient } from "@@prisma/PrismaClient";
 import { Prisma } from "@prisma/client";
-import { ScraperBreakdownKey, ScraperCountKey } from "@/modules/monitoring/dtos/ScraperMetricDtos";
-import { ScraperGroupHourSum, ScraperMetricGroupSum, ScraperMetricSum, ScraperStatusSum } from "@/modules/monitoring/types/scraper-metric-sums";
+import { ScraperCountKey } from "@/modules/monitoring/dtos/ScraperMetricDtos";
+import { ScraperBreakdownKey } from "@/modules/monitoring/types/scraper-breakdown-key.types";
+import { ScraperGroupHourSum, ScraperMetricValue } from "@/modules/monitoring/types/scraper-metric-sums.types";
 import { HOUR_MS } from "@/modules/monitoring/helpers/hours";
+import { RangePart, TimeRange } from "@/modules/monitoring/types/time-range.types";
 
 const SUMMARY_METRICS = [
   "requests",
@@ -15,6 +17,18 @@ const SUMMARY_METRICS = [
   "bytes_out",
 ];
 const STATUS_METRICS = ["cpu_percent", "requests", "items", "pending", "open_connections"];
+
+interface ScraperMetricSum extends ScraperMetricValue {
+  scraper: string;
+}
+
+interface ScraperMetricGroupSum extends ScraperMetricSum {
+  group: string | null;
+}
+
+interface ScraperStatusSum extends ScraperMetricSum {
+  reports: number;
+}
 
 export class ScraperMetricRepository {
   private batchDeleter;
@@ -29,16 +43,14 @@ export class ScraperMetricRepository {
 
   async createMany(data: Prisma.ScraperMetricCreateManyInput[]) {
     const { count } = await this.delegate.createMany({ data });
+
     return count;
   }
 
-  async sumByScraper(from: Date, to: Date, hourly = false): Promise<ScraperMetricSum[]> {
+  async getSumByScraper({ from, to, hourly }: RangePart): Promise<ScraperMetricSum[]> {
     const groups = await this.getDelegate(hourly).groupBy({
       by: ["scraper", "metric", "outcome"],
-      where: {
-        periodStart: { gte: from, lt: to },
-        metric: { in: SUMMARY_METRICS },
-      },
+      where: this.getSummaryWhere({ from, to }),
       _sum: { value: true },
     });
 
@@ -50,18 +62,13 @@ export class ScraperMetricRepository {
     }));
   }
 
-  async sumByScraperAnd(
+  async getSumByScraperAnd(
     by: ScraperBreakdownKey,
-    from: Date,
-    to: Date,
-    hourly = false
+    { from, to, hourly }: RangePart
   ): Promise<ScraperMetricGroupSum[]> {
     const groups = await this.getDelegate(hourly).groupBy({
       by: ["scraper", by, "metric", "outcome"],
-      where: {
-        periodStart: { gte: from, lt: to },
-        metric: { in: SUMMARY_METRICS },
-      },
+      where: this.getSummaryWhere({ from, to }),
       _sum: { value: true },
     });
 
@@ -85,41 +92,31 @@ export class ScraperMetricRepository {
   }
 
   // reports = reports with the metric, which gauges are averaged over
-  async sumStatusMetrics(from: Date): Promise<ScraperStatusSum[]> {
+  async getStatusSums(from: Date): Promise<ScraperStatusSum[]> {
     const rows = await this.prisma.$queryRaw<(ScraperMetricSum & { reports: bigint })[]>`
       SELECT scraper, metric, outcome, SUM(value) AS value,
         COUNT(DISTINCT periodStart) AS reports
       FROM ScraperMetric
       WHERE periodStart >= ${from} AND metric IN (${Prisma.join(STATUS_METRICS)})
       GROUP BY scraper, metric, outcome`;
+
     return rows.map((row) => ({ ...row, value: Number(row.value), reports: Number(row.reports) }));
   }
 
   // hour = epoch seconds of the UTC hour start, independent of the session time zone
-  async getSumByScraperAndHour(from: Date, to: Date, hourly = false) {
-    const rows = await this.prisma.$queryRaw<(ScraperMetricSum & { hour: bigint })[]>`
-      SELECT scraper, metric, outcome,
-        CAST(FLOOR(UNIX_TIMESTAMP(periodStart) / 3600) * 3600 AS SIGNED) AS hour,
-        SUM(value) AS value
-      FROM ${Prisma.raw(hourly ? "ScraperMetricHourly" : "ScraperMetric")}
-      WHERE periodStart >= ${from} AND periodStart < ${to}
-        AND metric IN (${Prisma.join(SUMMARY_METRICS)})
-      GROUP BY scraper, metric, outcome, hour`;
-    return rows.map((row) => ({ ...row, hour: Number(row.hour), value: Number(row.value) }));
-  }
-
   // Per country, rows without one (connections and bytes of older scrapers) are left out
-  async getSumByHourAnd(by: ScraperCountKey, from: Date, to: Date, hourly = false) {
+  async getSumByHourAnd(by: ScraperCountKey, { from, to, hourly }: RangePart) {
     const column = Prisma.raw(by);
     const rows = await this.prisma.$queryRaw<(Omit<ScraperGroupHourSum, "hour"> & { hour: bigint })[]>`
       SELECT ${column} AS \`group\`, metric, outcome,
         CAST(FLOOR(UNIX_TIMESTAMP(periodStart) / 3600) * 3600 AS SIGNED) AS hour,
         SUM(value) AS value
-      FROM ${Prisma.raw(hourly ? "ScraperMetricHourly" : "ScraperMetric")}
+      FROM ${this.getTable(hourly)}
       WHERE periodStart >= ${from} AND periodStart < ${to}
         AND metric IN (${Prisma.join(SUMMARY_METRICS)})
         AND ${column} IS NOT NULL
       GROUP BY ${column}, metric, outcome, hour`;
+
     return rows.map((row) => ({ ...row, hour: Number(row.hour), value: Number(row.value) }));
   }
 
@@ -127,6 +124,7 @@ export class ScraperMetricRepository {
     const countries = await this.prisma.amazonCountry.findMany({
       select: { tld: true, country: { select: { code: true } } },
     });
+
     return Object.fromEntries(countries.map(({ tld, country }) => [tld, country.code]));
   }
 
@@ -135,11 +133,13 @@ export class ScraperMetricRepository {
     const { _max } = await this.prisma.scraperMetricHourly.aggregate({
       _max: { periodStart: true },
     });
+
     return _max.periodStart && new Date(_max.periodStart.getTime() + HOUR_MS);
   }
 
   async getOldestPeriodStart() {
     const { _min } = await this.delegate.aggregate({ _min: { periodStart: true } });
+
     return _min.periodStart;
   }
 
@@ -156,19 +156,27 @@ export class ScraperMetricRepository {
           AND metric IN (${Prisma.join(SUMMARY_METRICS)})
         GROUP BY scraper, site, type, metric, country, outcome`,
     ], { isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted });
+
     return inserted;
+  }
+
+  async deleteOlderThan(date: Date) {
+    const total = await this.batchDeleter.deleteOlderThan("ScraperMetric", "periodStart", date);
+    await this.prisma.scraperMetricHourly.deleteMany({ where: { periodStart: { lt: date } } });
+
+    return total;
   }
 
   // The hourly table has every column the sums read, under the same names
   private getDelegate(hourly: boolean) {
-    return hourly
-      ? (this.prisma.scraperMetricHourly as unknown as typeof this.delegate)
-      : this.delegate;
+    return hourly ? (this.prisma.scraperMetricHourly as unknown as typeof this.delegate) : this.delegate;
   }
 
-  async deleteOlderThan(date: Date, batchSize = 10_000) {
-    const total = await this.batchDeleter.deleteOlderThan("ScraperMetric", "periodStart", date, batchSize);
-    await this.prisma.scraperMetricHourly.deleteMany({ where: { periodStart: { lt: date } } });
-    return total;
+  private getTable(hourly: boolean) {
+    return Prisma.raw(hourly ? "ScraperMetricHourly" : "ScraperMetric");
+  }
+
+  private getSummaryWhere({ from, to }: TimeRange) {
+    return { periodStart: { gte: from, lt: to }, metric: { in: SUMMARY_METRICS } };
   }
 }

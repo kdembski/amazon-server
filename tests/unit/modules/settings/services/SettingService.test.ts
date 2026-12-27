@@ -4,8 +4,8 @@ import { SettingCache } from "@/modules/settings/services/SettingCache";
 import { SETTING_KEYS } from "@/modules/settings/services/SettingValidator";
 import { SettingRepository } from "@/modules/settings/repositories/SettingRepository";
 import { DiscordChannelRepository } from "@/modules/settings/repositories/DiscordChannelRepository";
-import { FIXED_DATE, TEST_SETTINGS } from "../../../../support/factories";
-import { fakeSystemLogService, resetSingleton } from "../../../../support/fakes";
+import { FIXED_DATE, TEST_SETTINGS } from "@tests/support/factories";
+import { fakeSystemLogService, resetSingleton } from "@tests/support/fakes";
 
 const channel = (id: number) => ({
   id,
@@ -207,13 +207,6 @@ describe("SettingService channels", () => {
     const { service } = setup([{ key: "reports.channelId", value: 3 }]);
 
     expect(await service.getKeysReferencingChannel(3)).toEqual(["reports.channelId"]);
-  });
-
-  it("getChannelName names a missing channel by its id", async () => {
-    const { service } = setup([], [channel(1)]);
-
-    expect(await service.getChannelName(1)).toBe("channel-1");
-    expect(await service.getChannelName(5)).toBe("#5");
   });
 
   it("getCountryOutlierChannels lists the channels of the rules once, in rule order", async () => {

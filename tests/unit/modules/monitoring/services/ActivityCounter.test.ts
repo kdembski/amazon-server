@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { ActivityCounter } from "@/modules/monitoring/services/ActivityCounter";
-import { resetSingleton } from "../../../../support/fakes";
+import { resetSingleton } from "@tests/support/fakes";
 
 describe("ActivityCounter", () => {
   afterEach(() => resetSingleton(ActivityCounter));

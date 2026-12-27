@@ -4,7 +4,7 @@ import {
   fakeRequest,
   fakeResponse,
   fakeScraperConfigService,
-} from "../../../../support/fakes";
+} from "@tests/support/fakes";
 
 const setup = () => {
   const fake = fakeScraperConfigService();
@@ -12,12 +12,12 @@ const setup = () => {
 };
 
 describe("ScraperConfigController", () => {
-  it("getConfig returns the config of the scraper", async () => {
+  it("get returns the config of the scraper", async () => {
     const { controller, get } = setup();
     get.mockResolvedValue({ concurrency: 150, rps: 150, batchSize: 5000 });
     const { response, json } = fakeResponse();
 
-    await controller.getConfig(
+    await controller.get(
       fakeRequest({ params: { name: "amazon-pdp-1" } }),
       response
     );
@@ -33,7 +33,7 @@ describe("ScraperConfigController", () => {
     const { controller, get } = setup();
     const { response, status, send } = fakeResponse();
 
-    await controller.getConfig(fakeRequest({ params: { name } }), response);
+    await controller.get(fakeRequest({ params: { name } }), response);
 
     expect(status).toHaveBeenCalledWith(400);
     expect(send).toHaveBeenCalledWith(expect.stringContaining("1-63"));
@@ -45,7 +45,7 @@ describe("ScraperConfigController", () => {
     get.mockRejectedValue(new Error("a"));
     const { response, status, send } = fakeResponse();
 
-    await controller.getConfig(
+    await controller.get(
       fakeRequest({ params: { name: "amazon-pdp-1" } }),
       response
     );

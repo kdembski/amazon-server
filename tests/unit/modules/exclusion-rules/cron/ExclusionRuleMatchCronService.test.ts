@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { CronJob } from "cron";
 import { ExclusionRuleMatchCronService } from "@/modules/exclusion-rules/cron/ExclusionRuleMatchCronService";
 import { ExclusionRuleMatchService } from "@/modules/exclusion-rules/services/ExclusionRuleMatchService";
-import { unitLogger } from "../../../../support/fakes";
+import { unitLogger } from "@tests/support/fakes";
 
 vi.mock("cron", () => ({
   CronJob: vi.fn(function () {
