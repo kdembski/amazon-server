@@ -44,6 +44,7 @@ export class ScraperMetricValidator {
     if (!Array.isArray(metrics) || metrics.length > MAX_METRICS) {
       throw new HttpError(400, `metrics must be an array of at most ${MAX_METRICS} items`);
     }
+
     return {
       site,
       type: this.requireString(type, "type", 1, MAX_TYPE_LENGTH),
