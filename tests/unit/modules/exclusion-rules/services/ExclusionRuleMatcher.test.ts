@@ -5,10 +5,10 @@ import { ExclusionRuleMatcher } from "@/modules/exclusion-rules/services/Exclusi
 const parser = new ExclusionRuleParser();
 const matcher = (...values: string[]) => {
   const instance = new ExclusionRuleMatcher(values.map((value) => parser.parse(value)));
-  return (name: string) => instance.excludes(name);
+  return (name: string) => instance.matches(name);
 };
 
-describe("ExclusionRuleMatcher.excludes", () => {
+describe("ExclusionRuleMatcher.matches", () => {
   it("matches whole words only by default", () => {
     const matches = matcher("hape", "tor");
 

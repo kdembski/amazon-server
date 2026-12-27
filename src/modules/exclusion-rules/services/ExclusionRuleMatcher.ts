@@ -20,7 +20,7 @@ export class ExclusionRuleMatcher {
     });
   }
 
-  excludes(name: string) {
+  matches(name: string) {
     const normalized = normalizeSearchText(name);
     return this.rules.some((rule) => rule(normalized));
   }

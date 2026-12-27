@@ -59,7 +59,7 @@ const excludesAll = (name) => scopedMatcher.excludes(name, category);
 const ruleMatches = parsed.map((rule) => {
   if (!rule) return () => false;
   const matcher = new ExclusionRuleMatcher([rule]);
-  return (name) => matcher.excludes(name);
+  return (name) => matcher.matches(name);
 });
 const ruleExcludes = ruleMatches.map((matches, i) => (rules[i].inverted ? () => false : matches));
 const invertedIndexes = rules.flatMap((rule, i) => (rule.inverted ? [i] : []));

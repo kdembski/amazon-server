@@ -1,7 +1,6 @@
 import { ExclusionRuleTargetI } from "@/modules/exclusion-rules/interfaces/ExclusionRuleTargetI";
 import { ExclusionRuleFingerprintRepository } from "@/modules/exclusion-rules/repositories/ExclusionRuleFingerprintRepository";
 import {
-  ExclusionRuleMatchFilter,
   ExclusionRuleMatchResult,
   ExclusionRuleRow,
   IsExcluded,
@@ -9,6 +8,7 @@ import {
 import { ScopedExclusionRule } from "@/modules/exclusion-rules/types/scoped-exclusion-rule.types";
 import { ExclusionRuleParser } from "@/modules/exclusion-rules/services/ExclusionRuleParser";
 import { ScopedExclusionRuleMatcher } from "@/modules/exclusion-rules/services/ScopedExclusionRuleMatcher";
+import { ExclusionRuleFingerprintCalculator } from "@/modules/exclusion-rules/services/ExclusionRuleFingerprintCalculator";
 import { SystemLogService } from "@/shared/logging/services/SystemLogService";
 
 export class ExclusionRuleMatchService {
@@ -16,6 +16,7 @@ export class ExclusionRuleMatchService {
   private parser;
   private logger;
   private fingerprintRepository;
+  private fingerprintCalculator;
   private fingerprints = new Map<ExclusionRuleTargetI, Map<string, string>>();
   // V8 drops the compiled regexes of discarded matchers, recompiling them blocks the event loop for seconds
   private matchers = new Map<ExclusionRuleTargetI, IsExcluded>();
@@ -25,17 +26,18 @@ export class ExclusionRuleMatchService {
     targets: ExclusionRuleTargetI[],
     parser = new ExclusionRuleParser(),
     logger = SystemLogService.getInstance(),
-    fingerprintRepository = new ExclusionRuleFingerprintRepository()
+    fingerprintRepository = new ExclusionRuleFingerprintRepository(),
+    fingerprintCalculator = new ExclusionRuleFingerprintCalculator()
   ) {
     this.targets = targets;
     this.parser = parser;
     this.logger = logger;
     this.fingerprintRepository = fingerprintRepository;
+    this.fingerprintCalculator = fingerprintCalculator;
   }
 
-  // Rematches the ads of the scopes whose rules or active flag differ from the
-  // last successful run, kept across restarts (every ad when a rule without a
-  // scope changed), otherwise only the ads that were never checked.
+  // Rematches the scopes whose rules or active flag differ from the last successful run (kept across restarts),
+  // every ad when a rule without a scope changed, otherwise only the ads that were never checked.
   async sync() {
     if (this.isRunning) return;
     this.isRunning = true;
@@ -58,12 +60,13 @@ export class ExclusionRuleMatchService {
   private async syncTarget(target: ExclusionRuleTargetI) {
     const exclusionRules = await target.getExclusionRules();
     const activeScopes = await target.getActiveScopes();
-    const fingerprint = this.getFingerprint(exclusionRules, activeScopes);
-    const only = this.getChangedScopes(await this.getPreviousFingerprint(target), fingerprint);
+    const fingerprint = this.fingerprintCalculator.calculate(exclusionRules, activeScopes);
+    const previous = await this.getPreviousFingerprint(target);
+    const only = this.fingerprintCalculator.getChangedScopes(previous, fingerprint);
     const startedAt = Date.now();
 
     const cached = only === "new" ? this.matchers.get(target) : undefined;
-    const isExcluded = cached ?? this.getIsExcluded(exclusionRules, activeScopes);
+    const isExcluded = cached ?? this.createIsExcluded(exclusionRules, activeScopes);
 
     const result = await target.matchExclusionRules(isExcluded, only);
     this.fingerprints.set(target, fingerprint);
@@ -71,7 +74,13 @@ export class ExclusionRuleMatchService {
 
     if (only !== "new") {
       await this.storeFingerprint(target, fingerprint);
-      this.logRematch(target, exclusionRules.length, activeScopes, only, result, Date.now() - startedAt);
+      this.logRematch(target, {
+        rules: exclusionRules.length,
+        activeScopes,
+        scopes: only ?? null,
+        ...result,
+        durationMs: Date.now() - startedAt,
+      });
     }
   }
 
@@ -81,7 +90,7 @@ export class ExclusionRuleMatchService {
   }
 
   // An ad of an inactive scope is excluded without matching its name
-  private getIsExcluded(rules: ExclusionRuleRow[], activeScopes: number[]): IsExcluded {
+  private createIsExcluded(rules: ExclusionRuleRow[], activeScopes: number[]): IsExcluded {
     const active = new Set(activeScopes);
     const matcher = new ScopedExclusionRuleMatcher(this.parseExclusionRules(rules));
     return (name, scope) => {
@@ -91,25 +100,18 @@ export class ExclusionRuleMatchService {
 
   private logRematch(
     target: ExclusionRuleTargetI,
-    rules: number,
-    activeScopes: number[],
-    scopes: number[] | undefined,
-    { excluded, included, scanned }: ExclusionRuleMatchResult,
-    durationMs: number
+    context: ExclusionRuleMatchResult & {
+      rules: number;
+      activeScopes: number[];
+      scopes: number[] | null;
+      durationMs: number;
+    }
   ) {
+    const { rules, excluded, included } = context;
     this.logger.info(
       "ExclusionRuleMatchService",
       `${rules} exclusion rules excluded ${excluded} and included ${included} ads`,
-      {
-        target: target.constructor.name,
-        rules,
-        activeScopes,
-        scopes: scopes ?? null,
-        excluded,
-        included,
-        scanned,
-        durationMs,
-      }
+      { target: target.constructor.name, ...context }
     );
   }
 
@@ -142,40 +144,15 @@ export class ExclusionRuleMatchService {
     }
   }
 
-  // One fingerprint per scope; the key "" holds the rules without a scope
-  private getFingerprint(rules: ExclusionRuleRow[], activeScopes: number[]) {
-    const lines = new Map<string, string[]>();
-    const add = (key: string, line: string) => {
-      lines.set(key, [...(lines.get(key) ?? []), line]);
-    };
-    rules.forEach((rule) => add(String(rule.scope ?? ""), `${rule.inverted}\t${rule.value}`));
-    activeScopes.forEach((scope) => add(String(scope), "active"));
-    return new Map([...lines].map(([key, values]) => [key, values.sort().join("\n")]));
-  }
-
-  private getChangedScopes(
-    previous: Map<string, string> | undefined,
-    current: Map<string, string>
-  ): ExclusionRuleMatchFilter | undefined {
-    if (!previous || previous.get("") !== current.get("")) return undefined;
-
-    const keys = new Set([...previous.keys(), ...current.keys()]);
-    const changed = [...keys]
-      .filter((key) => previous.get(key) !== current.get(key))
-      .map(Number)
-      .sort((a, b) => a - b);
-    return changed.length ? changed : "new";
-  }
-
   private parseExclusionRules(rules: ExclusionRuleRow[]): ScopedExclusionRule[] {
     return rules.flatMap(({ value, scope, inverted }) => {
       try {
         return [{ rule: this.parser.parse(value), scope, inverted }];
-      } catch (e) {
+      } catch (error) {
         this.logger.warn(
           "ExclusionRuleMatchService",
           `Skipped exclusion rule ${value}`,
-          { value, scope, error: e }
+          { value, scope, error }
         );
         return [];
       }

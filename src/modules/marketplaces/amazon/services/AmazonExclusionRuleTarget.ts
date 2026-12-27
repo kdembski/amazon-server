@@ -7,6 +7,7 @@ import { AmazonAdRepository } from "@/modules/marketplaces/amazon/repositories/A
 import { AmazonExclusionRuleRepository } from "@/modules/marketplaces/amazon/repositories/AmazonExclusionRuleRepository";
 
 const MATCH_YIELD_EVERY = 100;
+const MATCH_BATCH_SIZE = 5_000;
 
 // Amazon ads matched against their category's exclusion rules; the scope of an ad is its category
 export class AmazonExclusionRuleTarget implements ExclusionRuleTargetI {
@@ -20,7 +21,7 @@ export class AmazonExclusionRuleTarget implements ExclusionRuleTargetI {
     adRepository = new AmazonAdRepository(),
     ruleRepository = new AmazonExclusionRuleRepository(),
     categoryRepository = new AmazonAdCategoryRepository(),
-    matchBatchSize = 5_000
+    matchBatchSize = MATCH_BATCH_SIZE
   ) {
     this.adRepository = adRepository;
     this.ruleRepository = ruleRepository;
@@ -40,7 +41,7 @@ export class AmazonExclusionRuleTarget implements ExclusionRuleTargetI {
   // only = "new": ads never checked (excluded = null). Walks id ranges so each UPDATE
   // stays under the MySQL placeholder limit and locks rows only briefly.
   async matchExclusionRules(isExcluded: IsExcluded, only?: ExclusionRuleMatchFilter) {
-    const where = only === "new" ? { excluded: null } : only ? { categoryId: { in: only } } : {};
+    const where = this.getWhere(only);
     const { min, max } = await this.adRepository.getIdRange(where);
     const total = { excluded: 0, included: 0, scanned: 0 };
 
@@ -55,6 +56,13 @@ export class AmazonExclusionRuleTarget implements ExclusionRuleTargetI {
     }
 
     return total;
+  }
+
+  private getWhere(only?: ExclusionRuleMatchFilter): Prisma.AmazonAdWhereInput {
+    if (!only) return {};
+    if (only === "new") return { excluded: null };
+
+    return { categoryId: { in: only } };
   }
 
   // Includes ads before excluding the rest, so the scraping queue never runs

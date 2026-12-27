@@ -6,11 +6,11 @@ import { ExclusionRuleMatcher } from "@/modules/exclusion-rules/services/Exclusi
 import { prisma } from "../../../../../support/integration/db";
 import { seedAd, seedCategory } from "../../../../../support/integration/seed";
 
-const repository = new AmazonExclusionRuleTarget(new AmazonAdRepository(prisma));
+const target = new AmazonExclusionRuleTarget(new AmazonAdRepository(prisma));
 const parser = new ExclusionRuleParser();
 const rules = (...values: string[]) => {
   const matcher = new ExclusionRuleMatcher(values.map((value) => parser.parse(value)));
-  return (name: string) => matcher.excludes(name);
+  return (name: string) => matcher.matches(name);
 };
 
 describe("AmazonExclusionRuleTarget (MySQL)", () => {
@@ -26,7 +26,7 @@ describe("AmazonExclusionRuleTarget (MySQL)", () => {
       await seedAd({ name: "JBL Tune 760" });
       const excludes = rules("SONY", "bose");
 
-      const result = await repository.matchExclusionRules(excludes);
+      const result = await target.matchExclusionRules(excludes);
 
       expect(result).toEqual({ excluded: 2, included: 1, scanned: 3 });
       expect(await flags()).toEqual([
@@ -45,7 +45,7 @@ describe("AmazonExclusionRuleTarget (MySQL)", () => {
       await seedAd({ name: "Sony headphones open-box" });
       const excludes = rules("rtx+4090|4080+!laptop", "sony+open box");
 
-      await repository.matchExclusionRules(excludes);
+      await target.matchExclusionRules(excludes);
 
       expect(await flags()).toEqual([
         ["RTX 4090 Founders Edition", true],
@@ -62,7 +62,7 @@ describe("AmazonExclusionRuleTarget (MySQL)", () => {
       await seedAd({ name: "Etui iPhone 16 Pro" });
       const excludes = rules("etui + !iphone 16");
 
-      await repository.matchExclusionRules(excludes);
+      await target.matchExclusionRules(excludes);
 
       expect(await flags()).toEqual([
         ["Etui Samsung S24", true],
@@ -75,7 +75,7 @@ describe("AmazonExclusionRuleTarget (MySQL)", () => {
       await seedAd({ name: "Bose QC45", excluded: null });
       const excludes = rules();
 
-      expect(await repository.matchExclusionRules(excludes)).toEqual({ excluded: 0, included: 2, scanned: 2 });
+      expect(await target.matchExclusionRules(excludes)).toEqual({ excluded: 0, included: 2, scanned: 2 });
       expect(await flags()).toEqual([
         ["Sony WH-1000XM5", false],
         ["Bose QC45", false],
@@ -89,7 +89,7 @@ describe("AmazonExclusionRuleTarget (MySQL)", () => {
       await seedAd({ name: "Zdalnie sterowana łódź" });
       const excludes = rules("hape+drewn*", "*sterowan*+lodz");
 
-      await repository.matchExclusionRules(excludes);
+      await target.matchExclusionRules(excludes);
 
       expect(await flags()).toEqual([
         ["Hape drewniana kuchnia", true],
@@ -106,7 +106,7 @@ describe("AmazonExclusionRuleTarget (MySQL)", () => {
       await seedAd({ name: "cable-usb" });
       const excludes = rules("50%", "cable_usb");
 
-      await repository.matchExclusionRules(excludes);
+      await target.matchExclusionRules(excludes);
 
       expect(await flags()).toEqual([
         ["Save 50% today", true],
@@ -121,7 +121,7 @@ describe("AmazonExclusionRuleTarget (MySQL)", () => {
       await seedAd({ name: "Bose QC45", excluded: false });
       const excludes = rules("bose");
 
-      expect(await repository.matchExclusionRules(excludes)).toEqual({ excluded: 1, included: 1, scanned: 2 });
+      expect(await target.matchExclusionRules(excludes)).toEqual({ excluded: 1, included: 1, scanned: 2 });
       expect(await flags()).toEqual([
         ["Sony WH-1000XM5", false],
         ["Bose QC45", true],
@@ -177,7 +177,7 @@ describe("AmazonExclusionRuleTarget (MySQL)", () => {
       await seedAd({ name: "Sony new", excluded: null });
       const excludes = rules("bose");
 
-      expect(await repository.matchExclusionRules(excludes, "new")).toEqual({ excluded: 1, included: 1, scanned: 2 });
+      expect(await target.matchExclusionRules(excludes, "new")).toEqual({ excluded: 1, included: 1, scanned: 2 });
       expect(await flags()).toEqual([
         ["Sony stale true", true],
         ["Bose stale false", false],

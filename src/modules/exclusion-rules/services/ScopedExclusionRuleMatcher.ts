@@ -18,7 +18,7 @@ export class ScopedExclusionRuleMatcher {
   // A scope with inverted rules keeps only names matching one of them.
   excludes(name: string, scope: number | null) {
     const { excluding, inverted } = this.getMatchers(scope);
-    return excluding.excludes(name) || (inverted !== null && !inverted.excludes(name));
+    return excluding.matches(name) || (inverted !== null && !inverted.matches(name));
   }
 
   private getMatchers(scope: number | null) {
