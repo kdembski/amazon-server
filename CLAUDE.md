@@ -20,10 +20,10 @@ npm run test:integration  # tests/integration, needs Docker running
 
 - Coverage: 100% lines/functions/statements, max 4 uncovered branches, for `src/` except `index.ts`, `dtos`,
   `interfaces`, `types`, `declarations.d.ts`.
-- One test file per source file, same relative path; mappers share `tests/unit/mappers/mappers.test.ts`.
-- Inject dependencies through defaulted constructor params. `vi.mock` only for external modules, private-constructor
+- Mappers share one test file: `tests/unit/mappers/mappers.test.ts`.
+- `vi.mock` only for external modules, private-constructor
   singletons (`resetSingleton()`) and composition roots.
-- Fakes, factories and integration seed: `tests/support`.
+- Integration seed: `tests/support`.
 - Integration tests mirror `src/`; `http/` has one file per router (supertest on `createApp()`). Set env in
   `tests/integration/env.ts` with plain `process.env`.
 
@@ -31,13 +31,9 @@ npm run test:integration  # tests/integration, needs Docker running
 
 - Commit messages: short English sentence starting with a capitalised past-tense verb (`Added ...`). No attribution in
   commits or PR descriptions.
-- An arrow function whose body does not fit on one line gets a block body.
-- Comments only for logic the code does not show.
 - In CLAUDE.md write only what to do, never why.
 - `.claude/rules/`: short, one fact per step, no repetition.
 - Keep path aliases `@/*` and `@@prisma/*` in sync in `tsconfig.json` and `vite.config.ts`.
-- Error messages in English.
-- Methods that read and return data start with `get`.
 - Prisma models in `prisma/schema/<module>.prisma`; `generator`, `datasource`, shared enums in `main.prisma`.
 - Set `createdAt`/`updatedAt` in mappers (`AmazonAdPrice` has only `createdAt`). No Prisma migrations or column defaults.
 - Env vars only from the runtime environment, never `.env` files.
@@ -49,16 +45,8 @@ npm run test:integration  # tests/integration, needs Docker running
 - Module layers: `routes/` → `controllers/` → `services/` → `repositories/`, plus `mappers/`, `dtos/`, `interfaces/`,
   `types/`, `cron/`. Generic CRUD from `src/shared/crud`. Specific routes before generic ones.
 - Prefer interfaces and classes; `type` only for unions, function types and types derived from others.
-- `interfaces/`: only interfaces that classes implement, named with the suffix `I`.
-- `dtos/`: only data transfer objects (request and response bodies, create/update/select inputs) and the shapes
-  nested in them. A DTO name ends with `Dto`; nested shapes and unions do not.
-- `types/`: other plain types.
-- File names: classes in PascalCase, `helpers/` in kebab case (`compare-scrapers.ts`), `types/` in kebab case with the
-  suffix `.types.ts` (`listing-price.types.ts`).
-- Utility classes go to `utils/`.
-- Logic as classes with dependencies as defaulted constructor params; `helpers/` only small stateless functions.
 - Each module exports `create<Name>Module()` from its `index.ts`, registered in `src/modules.ts`.
-- Dependencies: `marketplaces/*` → other modules → `shared`; `src/shared` imports nothing from modules; other modules
+- Dependencies: `marketplaces/*` → other modules → `shared`; other modules
   import nothing from `marketplaces`, which get passed in from `src/modules.ts`. Any module may import `settings`.
 - A marketplace maps its prices to `ListingPrice` and implements the anomaly reporters, `ExclusionRuleTargetI` and
   `DailyReportSectionI`.
