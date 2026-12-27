@@ -4,6 +4,7 @@ import type { PrismaClient } from "@prisma/client";
 import type { BusinessLogService } from "@/modules/monitoring/services/BusinessLogService";
 import type { ActivityCountService } from "@/modules/monitoring/services/ActivityCountService";
 import type { ScraperMetricService } from "@/modules/monitoring/services/ScraperMetricService";
+import type { ScraperStatsService } from "@/modules/monitoring/services/ScraperStatsService";
 import type { ScraperConfigService } from "@/modules/monitoring/services/ScraperConfigService";
 import type { DiscordService } from "@/shared/discord/DiscordService";
 import { SystemLogService } from "@/shared/logging/services/SystemLogService";
@@ -79,27 +80,22 @@ export function unitLogger() {
 export function fakeScraperMetricService() {
   const add = vi.fn().mockResolvedValue(0);
   const deleteOlderThan = vi.fn().mockResolvedValue(0);
+  const service = { add, deleteOlderThan } as unknown as ScraperMetricService;
+  return { service, add, deleteOlderThan };
+}
+
+export function fakeScraperStatsService() {
   const getSummaries = vi.fn().mockResolvedValue([]);
   const getSeries = vi.fn().mockResolvedValue([]);
   const getCountSeries = vi.fn().mockResolvedValue([]);
   const getBreakdown = vi.fn().mockResolvedValue([]);
   const service = {
-    add,
-    deleteOlderThan,
     getSummaries,
     getSeries,
     getCountSeries,
     getBreakdown,
-  } as unknown as ScraperMetricService;
-  return {
-    service,
-    add,
-    deleteOlderThan,
-    getSummaries,
-    getSeries,
-    getCountSeries,
-    getBreakdown,
-  };
+  } as unknown as ScraperStatsService;
+  return { service, getSummaries, getSeries, getCountSeries, getBreakdown };
 }
 
 export function fakeScraperConfigService() {

@@ -5,6 +5,7 @@ import {
   fakeRequest,
   fakeResponse,
   fakeScraperMetricService,
+  fakeScraperStatsService,
 } from "../../../../support/fakes";
 
 const body = {
@@ -16,10 +17,11 @@ const body = {
 
 const setup = () => {
   const fake = fakeScraperMetricService();
+  const { service: statsService, ...stats } = fakeScraperStatsService();
   const getStatuses = vi.fn().mockResolvedValue([]);
   const statusService = { getStatuses } as unknown as ScraperStatusService;
-  const controller = new ScraperMetricController(fake.service, undefined, undefined, statusService);
-  return { ...fake, getStatuses, controller };
+  const controller = new ScraperMetricController(fake.service, undefined, undefined, statsService, statusService);
+  return { ...fake, ...stats, getStatuses, controller };
 };
 
 describe("ScraperMetricController", () => {
