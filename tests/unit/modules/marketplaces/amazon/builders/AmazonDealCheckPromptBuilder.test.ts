@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { AmazonDealCheckPromptBuilder } from "@/modules/marketplaces/amazon/services/AmazonDealCheckPromptBuilder";
+import { AmazonDealCheckPromptBuilder } from "@/modules/marketplaces/amazon/builders/AmazonDealCheckPromptBuilder";
 import { AmazonDetailsOutput } from "@/modules/on-demand/types/on-demand-output.types";
 import { buildAd } from "@tests/support/factories";
 

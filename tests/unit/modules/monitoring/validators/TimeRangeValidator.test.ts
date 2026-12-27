@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { TimeRangeValidator } from "@/modules/monitoring/services/TimeRangeValidator";
+import { TimeRangeValidator } from "@/modules/monitoring/validators/TimeRangeValidator";
 
 const validator = new TimeRangeValidator();
 

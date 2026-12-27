@@ -1,5 +1,5 @@
 import { ScraperConfigService } from "@/modules/monitoring/services/ScraperConfigService";
-import { ScraperMetricValidator } from "@/modules/monitoring/services/ScraperMetricValidator";
+import { ScraperMetricValidator } from "@/modules/monitoring/validators/ScraperMetricValidator";
 import { respond } from "@/shared/http/helpers/respond";
 import { Request, Response } from "express";
 

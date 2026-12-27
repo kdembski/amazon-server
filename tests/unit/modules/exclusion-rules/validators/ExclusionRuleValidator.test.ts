@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ExclusionRuleValidator } from "@/modules/exclusion-rules/services/ExclusionRuleValidator";
+import { ExclusionRuleValidator } from "@/modules/exclusion-rules/validators/ExclusionRuleValidator";
 
 const validator = new ExclusionRuleValidator();
 const validateExclusionRule = (value: unknown) => validator.validate(value);

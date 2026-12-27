@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { SETTING_KEYS, SettingValidator } from "@/modules/settings/services/SettingValidator";
+import { SETTING_KEYS, SettingValidator } from "@/modules/settings/validators/SettingValidator";
 import { TEST_SETTINGS } from "@tests/support/factories";
 
 const validator = new SettingValidator();

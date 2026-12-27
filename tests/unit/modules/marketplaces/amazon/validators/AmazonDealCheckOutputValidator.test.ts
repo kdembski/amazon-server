@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { AmazonDealCheckOutputValidator } from "@/modules/marketplaces/amazon/services/AmazonDealCheckOutputValidator";
+import { AmazonDealCheckOutputValidator } from "@/modules/marketplaces/amazon/validators/AmazonDealCheckOutputValidator";
 
 const validator = new AmazonDealCheckOutputValidator();
 const valuation = (overrides: object = {}) => ({

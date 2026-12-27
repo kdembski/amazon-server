@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ScraperMetricValidator } from "@/modules/monitoring/services/ScraperMetricValidator";
+import { ScraperMetricValidator } from "@/modules/monitoring/validators/ScraperMetricValidator";
 import { HttpError } from "@/shared/http/HttpError";
 
 const validator = new ScraperMetricValidator();

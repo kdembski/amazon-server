@@ -1,5 +1,5 @@
 import { AmazonCountryRouteUpdateDto } from "@/modules/marketplaces/amazon/dtos/AmazonCountryRouteDtos";
-import { AmazonCountryRouteValidator } from "@/modules/marketplaces/amazon/services/AmazonCountryRouteValidator";
+import { AmazonCountryRouteValidator } from "@/modules/marketplaces/amazon/validators/AmazonCountryRouteValidator";
 import { ToUpdateInputMapperI } from "@/shared/common/interfaces/ToUpdateInputMapperI";
 import { Prisma } from "@prisma/client";
 

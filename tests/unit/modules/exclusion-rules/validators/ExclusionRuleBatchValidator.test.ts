@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ExclusionRuleBatchValidator } from "@/modules/exclusion-rules/services/ExclusionRuleBatchValidator";
+import { ExclusionRuleBatchValidator } from "@/modules/exclusion-rules/validators/ExclusionRuleBatchValidator";
 
 const validator = new ExclusionRuleBatchValidator();
 const rejects = (validate: () => unknown) =>

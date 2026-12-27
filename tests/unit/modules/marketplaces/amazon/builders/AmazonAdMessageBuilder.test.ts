@@ -1,7 +1,7 @@
 import { ComponentType, MessageFlags } from "discord.js";
 import { describe, expect, it } from "vitest";
 import { EMOJIS } from "@/modules/marketplaces/amazon/helpers/discord-emojis";
-import { AmazonAdMessageBuilder } from "@/modules/marketplaces/amazon/services/AmazonAdMessageBuilder";
+import { AmazonAdMessageBuilder } from "@/modules/marketplaces/amazon/builders/AmazonAdMessageBuilder";
 import { gallery, linkButton, text } from "@/modules/marketplaces/amazon/helpers/message-components";
 import { buildAd } from "@tests/support/factories";
 

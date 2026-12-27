@@ -5,7 +5,7 @@ import { DiscordFormatter } from "@/shared/common/utils/DiscordFormatter";
 import { NumberFormatter } from "@/shared/common/utils/NumberFormatter";
 
 // The Discord embeds of the hourly and the daily status report
-export class StatusReportFormatter {
+export class StatusReportBuilder {
   getHourlyEmbed(counts: HourlyReportCounts, server: { cpu: number; ram: number }) {
     return {
       title: "Hourly status",

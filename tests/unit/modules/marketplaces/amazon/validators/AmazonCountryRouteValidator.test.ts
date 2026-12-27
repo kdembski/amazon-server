@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { AmazonCountryRouteValidator } from "@/modules/marketplaces/amazon/services/AmazonCountryRouteValidator";
+import { AmazonCountryRouteValidator } from "@/modules/marketplaces/amazon/validators/AmazonCountryRouteValidator";
 
 const validator = new AmazonCountryRouteValidator();
 const rejects = (fn: () => unknown) => expect(fn).toThrow(expect.objectContaining({ status: 400 }));

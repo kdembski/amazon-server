@@ -1,13 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { StatusReportFormatter } from "@/modules/monitoring/services/StatusReportFormatter";
+import { StatusReportBuilder } from "@/modules/monitoring/builders/StatusReportBuilder";
 import { DiscordFormatter } from "@/shared/common/utils/DiscordFormatter";
 
 const SP4 = DiscordFormatter.spacing(4);
-const formatter = new StatusReportFormatter();
+const builder = new StatusReportBuilder();
 
-describe("StatusReportFormatter", () => {
+describe("StatusReportBuilder", () => {
   it("getHourlyEmbed lists the channels, the server and the scraped counts", () => {
-    const embed = formatter.getHourlyEmbed(
+    const embed = builder.getHourlyEmbed(
       { scraped: 1234, comparable: 56, minPrices: 3, channels: [{ name: "a", count: 2 }], priceDropChannels: [] },
       { cpu: 12.34, ram: 56 }
     );
@@ -26,7 +26,7 @@ describe("StatusReportFormatter", () => {
     const section = { name: "Section", value: "x" };
 
     expect(
-      formatter.getDailyEmbed([section], { scraped: 7 }, { used: "1", total: "2", percentage: "50" })
+      builder.getDailyEmbed([section], { scraped: 7 }, { used: "1", total: "2", percentage: "50" })
     ).toEqual({
       title: "Daily status",
       description: "Scraped: **7**",

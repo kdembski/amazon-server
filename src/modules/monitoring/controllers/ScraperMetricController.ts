@@ -1,8 +1,8 @@
 import { ScraperMetricService } from "@/modules/monitoring/services/ScraperMetricService";
 import { ScraperStatsService } from "@/modules/monitoring/services/ScraperStatsService";
 import { ScraperStatusService } from "@/modules/monitoring/services/ScraperStatusService";
-import { ScraperMetricValidator } from "@/modules/monitoring/services/ScraperMetricValidator";
-import { TimeRangeValidator } from "@/modules/monitoring/services/TimeRangeValidator";
+import { ScraperMetricValidator } from "@/modules/monitoring/validators/ScraperMetricValidator";
+import { TimeRangeValidator } from "@/modules/monitoring/validators/TimeRangeValidator";
 import { IdempotencyCache } from "@/shared/http/IdempotencyCache";
 import { respond } from "@/shared/http/helpers/respond";
 import { Request, Response } from "express";

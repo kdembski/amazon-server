@@ -1,6 +1,6 @@
 import { ActivityStatsService } from "@/modules/monitoring/services/ActivityStatsService";
 import { LogStatsService } from "@/modules/monitoring/services/LogStatsService";
-import { TimeRangeValidator } from "@/modules/monitoring/services/TimeRangeValidator";
+import { TimeRangeValidator } from "@/modules/monitoring/validators/TimeRangeValidator";
 import { respond } from "@/shared/http/helpers/respond";
 import { Request, Response } from "express";
 

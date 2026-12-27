@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { OnDemandResultValidator } from "@/modules/on-demand/services/OnDemandResultValidator";
+import { OnDemandResultValidator } from "@/modules/on-demand/validators/OnDemandResultValidator";
 
 const validator = new OnDemandResultValidator();
 const offer = { name: "Transcend SDXC 128GB", price: 313.22 };

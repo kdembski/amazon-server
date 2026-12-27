@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { DiscordChannelValidator } from "@/modules/settings/services/DiscordChannelValidator";
+import { DiscordChannelValidator } from "@/modules/settings/validators/DiscordChannelValidator";
 
 const validator = new DiscordChannelValidator();
 

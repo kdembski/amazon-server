@@ -11,7 +11,7 @@ valuation, with `quantity`, `match`, `quality` 0-5) and `sources`:
 | `$.sources.filtered` | 1-based numbers in `sources.offers` the filter kept; `null` = filter did not run |
 | `$.sources.candidates` | 1-based numbers in `sources.offers` the valuation got; "oferta N" in `reasoning` = `candidates[N-1]` |
 
-Code: `src/modules/marketplaces/amazon/services/AmazonDealCheck*.ts`, prompts in `helpers/deal-check-*.ts`.
+Code: `src/modules/marketplaces/amazon/{builders,services,validators}/AmazonDealCheck*.ts`, prompts in `helpers/deal-check-*.ts`.
 
 ## Funnel
 

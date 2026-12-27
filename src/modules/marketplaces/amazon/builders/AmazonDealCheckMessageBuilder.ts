@@ -2,7 +2,7 @@ import _ from "lodash";
 import { getScaledPrice } from "@/modules/marketplaces/amazon/helpers/deal-check-scaled-price";
 import { EMOJIS, ICON_GAP, formatEmoji, getSiteIcon } from "@/modules/marketplaces/amazon/helpers/discord-emojis";
 import { AmazonAdSelectDto } from "@/modules/marketplaces/amazon/dtos/AmazonAdDtos";
-import { AmazonAdMessageBuilder } from "@/modules/marketplaces/amazon/services/AmazonAdMessageBuilder";
+import { AmazonAdMessageBuilder } from "@/modules/marketplaces/amazon/builders/AmazonAdMessageBuilder";
 import {
   DealCheckAnalysis,
   DealCheckAnswer,
