@@ -270,7 +270,7 @@ describe("ScraperStatsService", () => {
       expect(series.points[0].itemsPerSecond).toBe(1);
     });
 
-    it("summarize returns zeros for an hour without requests", async () => {
+    it("returns zeros for an hour without requests", async () => {
       const { service, repository } = setup();
       repository.getSumByHourAnd.mockResolvedValue([row(h(0), "items", "data", 36)]);
 

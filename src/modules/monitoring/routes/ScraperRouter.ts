@@ -25,8 +25,8 @@ export class ScraperRouter implements SubRouterI {
     this.router.get("/count-series", (req, res) => this.metricController.getCountSeries(req, res));
     this.router.get("/breakdown", (req, res) => this.metricController.getBreakdown(req, res));
     this.router.get("/statuses", (req, res) => this.metricController.getStatuses(res));
-    this.router.post("/:name/metrics", (req, res) => this.metricController.addMetrics(req, res));
-    this.router.get("/:name/config", (req, res) => this.configController.getConfig(req, res));
+    this.router.post("/:name/metrics", (req, res) => this.metricController.add(req, res));
+    this.router.get("/:name/config", (req, res) => this.configController.get(req, res));
 
     return this;
   }

@@ -28,7 +28,7 @@ export class ScraperMetricController {
     this.statusService = statusService;
   }
 
-  addMetrics(request: Request<{ name: string }, {}, unknown>, response: Response) {
+  add(request: Request<{ name: string }, {}, unknown>, response: Response) {
     return respond(response, async () => {
       const name = this.validator.validateName(request.params.name);
       const dto = this.validator.validateMetrics(request.body);
@@ -58,6 +58,6 @@ export class ScraperMetricController {
   }
 
   getStatuses(response: Response) {
-    return respond(response, () => this.statusService.getStatuses());
+    return respond(response, () => this.statusService.getAll());
   }
 }

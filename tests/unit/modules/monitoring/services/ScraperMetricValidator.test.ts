@@ -34,6 +34,12 @@ describe("parseScraperMetrics", () => {
     }
   );
 
+  it("names the periodStart limits", () => {
+    expect(() => parseScraperMetrics({ ...valid(), periodStart: "yesterday" })).toThrow(
+      "periodStart must be an ISO 8601 UTC timestamp between 1970-01-01T00:00:01.000Z and 2038-01-19T03:14:07.000Z"
+    );
+  });
+
   it("accepts site ceneo and skapiec", () => {
     expect(parseScraperMetrics({ ...valid(), site: "ceneo", type: "search" })).toMatchObject({ site: "ceneo", type: "search" });
     expect(parseScraperMetrics({ ...valid(), site: "skapiec" }).site).toBe("skapiec");

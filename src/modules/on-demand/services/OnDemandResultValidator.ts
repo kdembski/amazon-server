@@ -1,19 +1,20 @@
-import { OnDemandResult } from "@/modules/on-demand/dtos/OnDemandDtos";
+import { OnDemandResultDto } from "@/modules/on-demand/dtos/OnDemandDtos";
 import { OnDemandType } from "@/modules/on-demand/types/on-demand-type.types";
 import { isRecord } from "@/shared/common/helpers/is-record";
 import { HttpError } from "@/shared/http/HttpError";
 
 export class OnDemandResultValidator {
   // A bad output fails only its item, so the other results of the batch still reach their deal checks.
-  validateBatch(type: OnDemandType, body: unknown): OnDemandResult[] {
+  validateBatch(type: OnDemandType, body: unknown): OnDemandResultDto[] {
     const results = isRecord(body) ? body.results : undefined;
     if (!Array.isArray(results)) {
       throw new HttpError(400, "results must be an array");
     }
+
     return results.map((item) => this.validateResult(type, item));
   }
 
-  private validateResult(type: OnDemandType, item: unknown): OnDemandResult {
+  private validateResult(type: OnDemandType, item: unknown): OnDemandResultDto {
     if (!isRecord(item) || typeof item.id !== "string") {
       throw this.itemError();
     }
@@ -24,13 +25,16 @@ export class OnDemandResultValidator {
     if (status !== "ok") {
       throw this.itemError();
     }
+
     const isValid = type === "details" ? this.isDetails(item.output) : this.isSearch(item.output);
+
     return isValid ? { id, status, output: item.output } : { id, status: "failed", error: "parse_error" };
   }
 
   private isDetails(output: unknown) {
     if (!isRecord(output)) return false;
     const { quantity, used, other, ...texts } = output;
+
     return (
       (quantity === null || typeof quantity === "number") &&
       typeof used === "boolean" &&
@@ -48,24 +52,30 @@ export class OnDemandResultValidator {
       isRecord(offer) &&
       typeof offer.name === "string" &&
       typeof offer.price === "number" &&
-      (offer.url === undefined || typeof offer.url === "string") &&
-      (offer.image === undefined || typeof offer.image === "string") &&
-      (offer.additionalImages === undefined || this.isStrings(offer.additionalImages)) &&
-      (offer.rating === undefined ||
-        (isRecord(offer.rating) &&
-          typeof offer.rating.average === "number" &&
-          typeof offer.rating.count === "number")) &&
-      (offer.recentlyBought === undefined || typeof offer.recentlyBought === "number") &&
-      (offer.offerCount === undefined || typeof offer.offerCount === "number") &&
+      this.isOptional(offer.url, "string") &&
+      this.isOptional(offer.image, "string") &&
+      (offer.additionalImages === undefined || this.isStringArray(offer.additionalImages)) &&
+      (offer.rating === undefined || this.isRating(offer.rating)) &&
+      this.isOptional(offer.recentlyBought, "number") &&
+      this.isOptional(offer.offerCount, "number") &&
       (offer.parameters === undefined ||
-        (Array.isArray(offer.parameters) &&
-          offer.parameters.every((item) => {
-            return isRecord(item) && typeof item.name === "string" && this.isStrings(item.values);
-          })))
+        (Array.isArray(offer.parameters) && offer.parameters.every((item) => this.isParameter(item))))
     );
   }
 
-  private isStrings(value: unknown) {
+  private isOptional(value: unknown, type: "string" | "number") {
+    return value === undefined || typeof value === type;
+  }
+
+  private isRating(value: unknown) {
+    return isRecord(value) && typeof value.average === "number" && typeof value.count === "number";
+  }
+
+  private isParameter(value: unknown) {
+    return isRecord(value) && typeof value.name === "string" && this.isStringArray(value.values);
+  }
+
+  private isStringArray(value: unknown) {
     return Array.isArray(value) && value.every((item) => typeof item === "string");
   }
 

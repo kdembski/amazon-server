@@ -23,6 +23,7 @@ export class ScraperMetricService {
     if (rows.length === 0) {
       return 0;
     }
+
     return this.idempotencyCache.run(key, () => this.repository.createMany(rows));
   }
 

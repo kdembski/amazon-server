@@ -16,8 +16,6 @@ export interface ScraperMetricsDto {
 
 export type ScraperCountKey = "scraper" | "country";
 
-export type ScraperBreakdownKey = "country" | "type";
-
 export interface ScraperMetrics {
   itemsPerSecond: number;
   requests: number;

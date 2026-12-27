@@ -17,7 +17,7 @@ const setup = () => {
 };
 
 describe("ScraperStatusService", () => {
-  describe("getStatuses", () => {
+  describe("getAll", () => {
     const sum = (
       scraper: string,
       metric: string,
@@ -45,7 +45,7 @@ describe("ScraperStatusService", () => {
         { scraper: "a", rps: 12, concurrency: 50 },
       ]);
 
-      expect(await service.getStatuses()).toEqual([
+      expect(await service.getAll()).toEqual([
         {
           scraper: "a",
           stopped: false,

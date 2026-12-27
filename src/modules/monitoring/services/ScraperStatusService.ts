@@ -17,7 +17,7 @@ export class ScraperStatusService {
     this.configRepository = configRepository;
   }
 
-  async getStatuses(): Promise<ScraperStatusDto[]> {
+  async getAll(): Promise<ScraperStatusDto[]> {
     const to = new Date();
     const from = new Date(to.getTime() - HOUR_MS);
     const [reporting, rows, configs] = await Promise.all([
@@ -34,13 +34,13 @@ export class ScraperStatusService {
         const scraperRows = rowsByScraper[scraper] ?? [];
         const sums = new ScraperMetricSums(scraperRows);
         const reports = scraperRows.find((row) => row.metric === "cpu_percent")?.reports ?? 0;
-        const average = (metric: string) => (reports > 0 ? sums.total(metric) / reports : 0);
+        const average = (metric: string) => (reports > 0 ? sums.getTotal(metric) / reports : 0);
 
         return {
           scraper,
           stopped: !reporting.includes(scraper),
-          itemsPerSecond: sums.itemsPerSecond({ from, to }),
-          requestsPerSecond: sums.total("requests") / (HOUR_MS / 1000),
+          itemsPerSecond: sums.getItemsPerSecond({ from, to }),
+          requestsPerSecond: sums.getTotal("requests") / (HOUR_MS / 1000),
           rps,
           pending: average("pending"),
           concurrency,

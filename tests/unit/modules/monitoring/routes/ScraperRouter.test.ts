@@ -7,14 +7,14 @@ import { fakeRouter, routeTable } from "../../../../support/fakes";
 describe("ScraperRouter", () => {
   it("is mounted at /scrapers and registers the summaries, series, metrics and config routes", () => {
     const metricController = {
-      addMetrics: vi.fn(),
+      add: vi.fn(),
       getSummaries: vi.fn(),
       getSeries: vi.fn(),
       getCountSeries: vi.fn(),
       getBreakdown: vi.fn(),
       getStatuses: vi.fn(),
     };
-    const configController = { getConfig: vi.fn() };
+    const configController = { get: vi.fn() };
     const { router, calls } = fakeRouter();
     const scraperRouter = new ScraperRouter(
       metricController as unknown as ScraperMetricController,
@@ -45,8 +45,8 @@ describe("ScraperRouter", () => {
     (calls[4].handler as Function)("req", "res");
     expect(metricController.getStatuses).toHaveBeenCalledWith("res");
     (calls[5].handler as Function)("req", "res");
-    expect(metricController.addMetrics).toHaveBeenCalledWith("req", "res");
+    expect(metricController.add).toHaveBeenCalledWith("req", "res");
     (calls[6].handler as Function)("req", "res");
-    expect(configController.getConfig).toHaveBeenCalledWith("req", "res");
+    expect(configController.get).toHaveBeenCalledWith("req", "res");
   });
 });

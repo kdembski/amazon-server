@@ -12,7 +12,7 @@ export class ScraperConfigController {
     this.validator = validator;
   }
 
-  getConfig(request: Request<{ name: string }>, response: Response) {
+  get(request: Request<{ name: string }>, response: Response) {
     return respond(response, () => this.service.get(this.validator.validateName(request.params.name)));
   }
 }

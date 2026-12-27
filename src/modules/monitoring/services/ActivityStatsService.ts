@@ -1,7 +1,7 @@
 import _ from "lodash";
 import { BusinessLogType } from "@prisma/client";
 import { ActivityStatsDto } from "@/modules/monitoring/dtos/StatsDtos";
-import { previousRange, toHourIso } from "@/modules/monitoring/helpers/hours";
+import { getPreviousRange, toHourIso } from "@/modules/monitoring/helpers/hours";
 import { TimeRange } from "@/modules/monitoring/types/time-range.types";
 import { BusinessLogRepository } from "@/modules/monitoring/repositories/BusinessLogRepository";
 import { ActivityCountService } from "@/modules/monitoring/services/ActivityCountService";
@@ -25,7 +25,7 @@ export class ActivityStatsService {
   }
 
   async get(range: TimeRange): Promise<ActivityStatsDto> {
-    const previous = previousRange(range);
+    const previous = getPreviousRange(range);
     const [current, before, comparable, countryOutlierChannels, priceDropChannels] = await Promise.all([
       this.repository.getSumByTypeChannelAndHour(range.from, range.to),
       this.repository.getSumByTypeChannelAndHour(previous.from, previous.to),
@@ -49,8 +49,8 @@ export class ActivityStatsService {
 
     return {
       series,
-      totals: this.totals(current),
-      previousTotals: this.totals(before),
+      totals: this.getTotals(current),
+      previousTotals: this.getTotals(before),
       comparable,
       countryOutlierChannels: toDto(countryOutlierChannels),
       priceDropChannels: toDto(priceDropChannels),
@@ -68,7 +68,7 @@ export class ActivityStatsService {
     return { minPrices, total: _.sumBy(points, "value"), previousTotal, points };
   }
 
-  private totals(rows: Row[]) {
+  private getTotals(rows: Row[]) {
     const totals = Object.fromEntries(
       Object.values(BusinessLogType).map((type) => [type, 0])
     ) as Record<BusinessLogType, number>;

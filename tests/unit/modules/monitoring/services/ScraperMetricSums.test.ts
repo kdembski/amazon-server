@@ -22,26 +22,26 @@ describe("ScraperMetricSums", () => {
   ]);
 
   it("totals a metric, optionally of some outcomes only", () => {
-    expect(sums.total("requests")).toBe(100);
-    expect(sums.total("requests", ["ok", "timeout"])).toBe(95);
-    expect(sums.total("bytes_in", ["proxy"])).toBe(1024);
+    expect(sums.getTotal("requests")).toBe(100);
+    expect(sums.getTotal("requests", ["ok", "timeout"])).toBe(95);
+    expect(sums.getTotal("bytes_in", ["proxy"])).toBe(1024);
   });
 
   it("counts failed requests and bad responses as wasted", () => {
-    expect(sums.wasted()).toBe(25);
+    expect(sums.getWasted()).toBe(25);
   });
 
   it("sums the bytes of the proxy and the direct routes", () => {
-    expect(sums.proxyBytes()).toBe(2048);
-    expect(sums.directBytes()).toBe(500);
+    expect(sums.getProxyBytes()).toBe(2048);
+    expect(sums.getDirectBytes()).toBe(500);
   });
 
   it("counts items without the given up ones per second of the range", () => {
-    expect(sums.itemsPerSecond(range)).toBe(4);
+    expect(sums.getItemsPerSecond(range)).toBe(4);
   });
 
   it("summarizes the KPIs", () => {
-    expect(sums.summarize(range)).toEqual({
+    expect(sums.getMetrics(range)).toEqual({
       itemsPerSecond: 4,
       requests: 100,
       wastedPercent: 25,
@@ -56,7 +56,7 @@ describe("ScraperMetricSums", () => {
   });
 
   it("zeroes the ratios and nulls the per-item values without requests and items", () => {
-    expect(new ScraperMetricSums([]).summarize(range)).toEqual({
+    expect(new ScraperMetricSums([]).getMetrics(range)).toEqual({
       itemsPerSecond: 0,
       requests: 0,
       wastedPercent: 0,

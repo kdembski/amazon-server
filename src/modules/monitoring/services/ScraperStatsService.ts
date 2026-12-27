@@ -1,15 +1,15 @@
 import _ from "lodash";
 import {
   ScraperBreakdownDto,
-  ScraperBreakdownKey,
   ScraperCountSeries,
   ScraperCountSeriesDto,
   ScraperMetricSummaryDto,
   ScraperSeriesDto,
 } from "@/modules/monitoring/dtos/ScraperMetricDtos";
+import { ScraperBreakdownKey } from "@/modules/monitoring/types/scraper-breakdown-key.types";
 import { ScraperGroupHourSum } from "@/modules/monitoring/types/scraper-metric-sums.types";
 import { compareScrapers } from "@/modules/monitoring/helpers/compare-scrapers";
-import { HOUR_MS, previousRange, toHourIso } from "@/modules/monitoring/helpers/hours";
+import { HOUR_MS, getPreviousRange, toHourIso } from "@/modules/monitoring/helpers/hours";
 import { TimeRange } from "@/modules/monitoring/types/time-range.types";
 import { ScraperMetricRepository } from "@/modules/monitoring/repositories/ScraperMetricRepository";
 import { ScraperMetricRollupService } from "@/modules/monitoring/services/ScraperMetricRollupService";
@@ -28,7 +28,7 @@ export class ScraperStatsService {
   }
 
   async getSummaries(range: TimeRange): Promise<ScraperMetricSummaryDto[]> {
-    const previous = previousRange(range);
+    const previous = getPreviousRange(range);
     const rolledUpUntil = await this.rollupService.getRolledUpUntil();
     const getSums = (timeRange: TimeRange) => {
       return this.rollupService.getPartSums(timeRange, rolledUpUntil, (part) => this.repository.getSumByScraper(part));
@@ -43,17 +43,17 @@ export class ScraperStatsService {
       .map((scraper) => {
         const sums = new ScraperMetricSums(currentByScraper[scraper]);
         const previousSums = new ScraperMetricSums(previousByScraper[scraper] ?? []);
-        const summary = sums.summarize(range);
+        const summary = sums.getMetrics(range);
 
         return {
           scraper,
           ...summary,
-          itemsPerSecondDiff: summary.itemsPerSecond - previousSums.itemsPerSecond(previous),
-          previousRequests: previousSums.total("requests"),
-          proxyBytes: sums.proxyBytes(),
-          previousProxyBytes: previousSums.proxyBytes(),
-          directBytes: sums.directBytes(),
-          previousDirectBytes: previousSums.directBytes(),
+          itemsPerSecondDiff: summary.itemsPerSecond - previousSums.getItemsPerSecond(previous),
+          previousRequests: previousSums.getTotal("requests"),
+          proxyBytes: sums.getProxyBytes(),
+          previousProxyBytes: previousSums.getProxyBytes(),
+          directBytes: sums.getDirectBytes(),
+          previousDirectBytes: previousSums.getDirectBytes(),
         };
       });
   }
@@ -74,7 +74,7 @@ export class ScraperStatsService {
       .map((groupRows) => ({
         scraper: groupRows[0].scraper,
         group: groupRows[0].group as string,
-        ...new ScraperMetricSums(groupRows).summarize(range),
+        ...new ScraperMetricSums(groupRows).getMetrics(range),
       }))
       .sort((a, b) => compareScrapers(a.scraper, b.scraper) || a.group.localeCompare(b.group));
   }
@@ -92,7 +92,8 @@ export class ScraperStatsService {
         const hourStart = hour * 1000;
         const from = new Date(Math.max(hourStart, range.from.getTime()));
         const to = new Date(Math.min(hourStart + HOUR_MS, range.to.getTime()));
-        const { itemsPerSecond, wastedPercent, captchaPercent, requests } = sums.summarize({ from, to });
+        const { itemsPerSecond, wastedPercent, captchaPercent, requests } = sums.getMetrics({ from, to });
+
         return { t: toHourIso(hour), itemsPerSecond, wastedPercent, captchaPercent, requests };
       }),
     }));
@@ -122,14 +123,14 @@ export class ScraperStatsService {
       group,
       points: hours.map(([hour, sums]) => ({
         t: toHourIso(hour),
-        requests: sums.total("requests"),
-        wasted: sums.wasted(),
-        captcha: sums.total("responses", ["captcha"]),
-        http503: sums.total("requests", ["http_503"]),
-        items: sums.total("items"),
-        itemAttempts: sums.total("item_attempts"),
-        proxyBytes: sums.proxyBytes(),
-        directBytes: sums.directBytes(),
+        requests: sums.getTotal("requests"),
+        wasted: sums.getWasted(),
+        captcha: sums.getTotal("responses", ["captcha"]),
+        http503: sums.getTotal("requests", ["http_503"]),
+        items: sums.getTotal("items"),
+        itemAttempts: sums.getTotal("item_attempts"),
+        proxyBytes: sums.getProxyBytes(),
+        directBytes: sums.getDirectBytes(),
       })),
     }));
   }
