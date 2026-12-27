@@ -8,26 +8,26 @@ import { ScrapedCounts } from "@/modules/monitoring/types/scraped-counts.types";
 import { StatusReportFormatter } from "@/modules/monitoring/services/StatusReportFormatter";
 
 export class DiscordLogService {
-  private service;
+  private channelService;
   private systemService;
   private settingService;
   private formatter;
 
   constructor(
-    service = new DiscordChannelService(),
+    channelService = new DiscordChannelService(),
     systemService = SystemService.getInstance(),
     settingService = new SettingService(),
     formatter = new StatusReportFormatter()
   ) {
-    this.service = service;
+    this.channelService = channelService;
     this.systemService = systemService;
     this.settingService = settingService;
     this.formatter = formatter;
   }
 
-  async send(options: DiscordMessage) {
+  private async send(options: DiscordMessage) {
     const channelId = await this.settingService.get("reports.channelId");
-    await this.service.send(channelId, options);
+    await this.channelService.send(channelId, options);
   }
 
   async sendHourly(counts: HourlyReportCounts) {

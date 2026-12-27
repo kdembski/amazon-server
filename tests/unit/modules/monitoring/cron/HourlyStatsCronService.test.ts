@@ -84,18 +84,16 @@ describe("HourlyStatsCronService", () => {
 
   it("counts the events of every channel of the rule groups over the last hour", async () => {
     const { service, sendHourly, log, counter } = setup();
-    log.getCount.mockImplementation((type: string, _from: Date, _to: Date, channel?: string) => {
+    log.getCount.mockImplementation((type: string, _from: Date, _to: Date, channel: string) => {
       return Promise.resolve(type === "price_drop_sent" ? 70 : Number(channel) * 10);
     });
-    counter.getCount.mockResolvedValue(5);
-    counter.getCountWithMinPrices.mockResolvedValue(80);
+    counter.getScrapedCounts.mockResolvedValue({ scraped: 5, comparable: 80, minPrices: 4 });
 
     await service.run();
 
     const from = new Date("2026-06-01T09:00:00Z");
     const to = new Date("2026-06-01T10:00:00Z");
-    expect(counter.getCount).toHaveBeenCalledWith("ad_scraped", from, to);
-    expect(counter.getCountWithMinPrices).toHaveBeenCalledWith("ad_scraped", 4, from, to);
+    expect(counter.getScrapedCounts).toHaveBeenCalledWith(4, { from, to });
     expect(log.getCount).toHaveBeenCalledWith("price_drop_sent", from, to, "7");
     expect(sendHourly).toHaveBeenCalledWith(
       {
@@ -115,7 +113,7 @@ describe("HourlyStatsCronService", () => {
   it("sends only the scraped count without settings", async () => {
     const sendHourly = vi.fn();
     const counter = fakeActivityCountService();
-    counter.getCount.mockResolvedValue(5);
+    counter.getScrapedCounts.mockResolvedValue({ scraped: 5, comparable: undefined, minPrices: undefined });
     const service = new HourlyStatsCronService(
       { sendHourly } as unknown as DiscordLogService,
       fakeBusinessLogService().service,
@@ -129,7 +127,7 @@ describe("HourlyStatsCronService", () => {
 
     await service.run();
 
-    expect(counter.getCountWithMinPrices).not.toHaveBeenCalled();
+    expect(counter.getScrapedCounts).toHaveBeenCalledWith(undefined, expect.anything());
     expect(sendHourly).toHaveBeenCalledWith(
       {
         scraped: 5,

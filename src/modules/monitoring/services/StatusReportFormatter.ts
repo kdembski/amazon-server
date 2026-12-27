@@ -7,26 +7,23 @@ import { NumberFormatter } from "@/shared/common/utils/NumberFormatter";
 // The Discord embeds of the hourly and the daily status report
 export class StatusReportFormatter {
   getHourlyEmbed(counts: HourlyReportCounts, server: { cpu: number; ram: number }) {
-    const fields: APIEmbedField[] = [];
-
-    fields.push({
-      name: "Channels",
-      value: [...counts.channels, ...counts.priceDropChannels]
-        .map(({ name, count }) => `${name}: **${count}**`)
-        .join(DiscordFormatter.spacing(4)),
-    });
-
-    fields.push({
-      name: "Server",
-      value: [`CPU: **${NumberFormatter.round(server.cpu, 1)}%**`, `RAM: **${server.ram}%**`].join(
-        DiscordFormatter.spacing(4)
-      ),
-    });
-
     return {
       title: "Hourly status",
       description: this.getScrapedDescription(counts),
-      fields,
+      fields: [
+        {
+          name: "Channels",
+          value: [...counts.channels, ...counts.priceDropChannels]
+            .map(({ name, count }) => `${name}: **${count}**`)
+            .join(DiscordFormatter.spacing(4)),
+        },
+        {
+          name: "Server",
+          value: [`CPU: **${NumberFormatter.round(server.cpu, 1)}%**`, `RAM: **${server.ram}%**`].join(
+            DiscordFormatter.spacing(4)
+          ),
+        },
+      ],
     };
   }
 

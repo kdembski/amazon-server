@@ -11,6 +11,9 @@ import { AmazonAdPriceService } from "@/modules/marketplaces/amazon/services/Ama
 import { AmazonAdMissingService } from "@/modules/marketplaces/amazon/services/AmazonAdMissingService";
 import { RetentionCleanupCronService } from "@/shared/system/RetentionCleanupCronService";
 
+const PRICE_RETENTION_DAYS = 180;
+const MISSING_ROUTE_RETENTION_DAYS = 30;
+
 export function createAmazonModule(): MarketplaceModule {
   return {
     routers: [
@@ -22,11 +25,16 @@ export function createAmazonModule(): MarketplaceModule {
       new AmazonCountryRouter(),
     ],
     workerCrons: [
-      new RetentionCleanupCronService("00 00 04 * * *", "Amazon ad prices", 180, new AmazonAdPriceService()),
+      new RetentionCleanupCronService(
+        "00 00 04 * * *",
+        "Amazon ad prices",
+        PRICE_RETENTION_DAYS,
+        new AmazonAdPriceService()
+      ),
       new RetentionCleanupCronService(
         "00 30 04 * * *",
         "Amazon ad missing routes",
-        30,
+        MISSING_ROUTE_RETENTION_DAYS,
         new AmazonAdMissingService()
       ),
     ],

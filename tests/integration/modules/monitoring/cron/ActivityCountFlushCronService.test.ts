@@ -17,7 +17,7 @@ describe("ActivityCountFlushCronService (MySQL)", () => {
     ]);
     // createdAt is rounded up to 10 ms, so "now" can be earlier than the stored row
     const to = new Date(Date.now() + 1000);
-    expect(await counts.getCount("ad_scraped", new Date(0), to)).toBe(2);
+    expect((await counts.getScrapedCounts(undefined, { from: new Date(0), to })).scraped).toBe(2);
     expect(await counts.getCountWithMinPrices("ad_scraped", 4, new Date(0), to)).toBe(1);
   });
 });

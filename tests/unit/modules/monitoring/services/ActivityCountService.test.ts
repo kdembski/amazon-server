@@ -132,14 +132,28 @@ describe("ActivityCountService", () => {
     expect(service.getPendingCount()).toBe(4);
   });
 
-  it("getCount sums the stored counts", async () => {
+  it("getScrapedCounts sums the scraped ads and those with at least the given number of prices", async () => {
     const { service, repository } = setup();
     const from = new Date(1);
     const to = new Date(2);
     repository.getSum.mockResolvedValue(9);
+    repository.getData.mockResolvedValue([{ data: { prices: { 3: 2, 4: 3 } }, createdAt: from }]);
 
-    expect(await service.getCount("ad_scraped", from, to)).toBe(9);
+    expect(await service.getScrapedCounts(4, { from, to })).toStrictEqual({ scraped: 9, comparable: 3, minPrices: 4 });
     expect(repository.getSum).toHaveBeenCalledWith("ad_scraped", from, to);
+    expect(repository.getData).toHaveBeenCalledWith("ad_scraped", from, to);
+  });
+
+  it.each([
+    [undefined, undefined, 0],
+    [0, 0, 1],
+  ])("getScrapedCounts with minPrices %s gives comparable %s", async (minPrices, comparable, reads) => {
+    const { service, repository } = setup();
+
+    const counts = await service.getScrapedCounts(minPrices, { from: new Date(1), to: new Date(2) });
+
+    expect(repository.getData).toHaveBeenCalledTimes(reads);
+    expect(counts).toStrictEqual({ scraped: 0, comparable, minPrices });
   });
 
   it("getCountWithMinPrices sums the items with at least the given number of prices", async () => {

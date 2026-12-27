@@ -9,17 +9,6 @@ const setup = () => {
 };
 
 describe("BusinessLogRepository", () => {
-  it("filters by type and time window", async () => {
-    const { repository, delegate } = setup();
-    const from = new Date(1);
-    const to = new Date(2);
-
-    await repository.getCount("ad_scraped", from, to);
-
-    const where = { type: "ad_scraped", createdAt: { lte: to, gte: from } };
-    expect(delegate.count).toHaveBeenCalledWith({ where });
-  });
-
   it("getData returns the data and time of the rows of a type within inclusive bounds", async () => {
     const { repository, delegate } = setup();
     const from = new Date(1);
@@ -34,7 +23,7 @@ describe("BusinessLogRepository", () => {
     });
   });
 
-  it("also filters by the conversion channel stored in data", async () => {
+  it("counts by type, time window and the conversion channel stored in data", async () => {
     const { repository, delegate } = setup();
     const from = new Date(1);
     const to = new Date(2);

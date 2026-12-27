@@ -24,17 +24,9 @@ const setup = () => {
   return { service, discord, getDiskSpace, lastEmbed };
 };
 
-describe("DiscordLogService.send", () => {
-  it("forwards to the reports channel of the settings", async () => {
-    const { service, discord } = setup();
-    await service.send("text");
-    expect(discord.send).toHaveBeenCalledWith(9, "text");
-  });
-});
-
 describe("DiscordLogService.sendHourly", () => {
   it("renders channel counts and server stats", async () => {
-    const { service, lastEmbed } = setup();
+    const { service, discord, lastEmbed } = setup();
 
     await service.sendHourly(
       {
@@ -49,6 +41,7 @@ describe("DiscordLogService.sendHourly", () => {
       }
     );
 
+    expect(discord.send).toHaveBeenCalledWith(9, expect.anything());
     expect(lastEmbed()).toEqual({
       title: "Hourly status",
       description: ["Scraped: **1 234**", "4+ prices: **5 678**"].join(SP4),

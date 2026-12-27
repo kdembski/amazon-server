@@ -68,7 +68,7 @@ describe("DailyStatsCronService", () => {
   it("skips the price count without the minPrices setting", async () => {
     const sendDaily = vi.fn();
     const counter = fakeActivityCountService();
-    counter.getCount.mockResolvedValue(9);
+    counter.getScrapedCounts.mockResolvedValue({ scraped: 9 });
     const service = new DailyStatsCronService(
       [],
       { sendDaily } as unknown as DiscordLogService,
@@ -78,7 +78,7 @@ describe("DailyStatsCronService", () => {
 
     await service.run();
 
-    expect(counter.getCountWithMinPrices).not.toHaveBeenCalled();
+    expect(counter.getScrapedCounts).toHaveBeenCalledWith(undefined, expect.anything());
     expect(sendDaily).toHaveBeenCalledWith([], { scraped: 9 });
   });
 
@@ -87,15 +87,13 @@ describe("DailyStatsCronService", () => {
       setup();
     const dayBefore = new Date("2026-06-01T20:00:00Z");
     const now = new Date("2026-06-02T20:00:00Z");
-    log.getCount.mockResolvedValue(777);
-    log.getCountWithMinPrices.mockResolvedValue(55);
+    log.getScrapedCounts.mockResolvedValue({ scraped: 777, comparable: 55, minPrices: 4 });
 
     await service.run();
 
     expect(getField1).toHaveBeenCalledWith(dayBefore, now);
     expect(getField2).toHaveBeenCalledWith(dayBefore, now);
-    expect(log.getCount).toHaveBeenCalledWith("ad_scraped", dayBefore, now);
-    expect(log.getCountWithMinPrices).toHaveBeenCalledWith("ad_scraped", 4, dayBefore, now);
+    expect(log.getScrapedCounts).toHaveBeenCalledWith(4, { from: dayBefore, to: now });
     expect(sendDaily).toHaveBeenCalledWith([field1, field2], { scraped: 777, comparable: 55, minPrices: 4 });
     expect(unitLogger().info).toHaveBeenCalledWith(
       "DailyStatsCronService",

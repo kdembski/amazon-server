@@ -33,7 +33,7 @@ export function fakeActivityCountService() {
   const increment = vi.fn();
   const incrementBy = vi.fn();
   const flush = vi.fn().mockResolvedValue(undefined);
-  const getCount = vi.fn().mockResolvedValue(0);
+  const getScrapedCounts = vi.fn().mockResolvedValue({ scraped: 0 });
   const getCountWithMinPrices = vi.fn().mockResolvedValue(0);
   const getHourlyCountWithMinPrices = vi.fn().mockResolvedValue([]);
   const getPendingCount = vi.fn().mockReturnValue(0);
@@ -42,7 +42,7 @@ export function fakeActivityCountService() {
     increment,
     incrementBy,
     flush,
-    getCount,
+    getScrapedCounts,
     getCountWithMinPrices,
     getHourlyCountWithMinPrices,
   } as unknown as ActivityCountService;
@@ -51,7 +51,7 @@ export function fakeActivityCountService() {
     increment,
     incrementBy,
     flush,
-    getCount,
+    getScrapedCounts,
     getCountWithMinPrices,
     getHourlyCountWithMinPrices,
     getPendingCount,

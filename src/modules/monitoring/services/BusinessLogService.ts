@@ -15,7 +15,7 @@ export class BusinessLogService {
     this.creatable = creatable;
   }
 
-  getCount(type: BusinessLogType, from?: Date, to?: Date, channel?: string) {
+  getCount(type: BusinessLogType, from: Date, to: Date, channel: string) {
     return this.repository.getCount(type, from, to, channel);
   }
 
