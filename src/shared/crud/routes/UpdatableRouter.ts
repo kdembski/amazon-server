@@ -1,12 +1,12 @@
 import { UpdatableControllerI } from "@/shared/crud/interfaces/UpdatableControllerI";
 import { Router } from "express";
 
-export class UpdatableRouter<UpdateInput> {
+export class UpdatableRouter<UpdateDto> {
   private controller;
   readonly router;
 
   constructor(
-    controller: UpdatableControllerI<UpdateInput>,
+    controller: UpdatableControllerI<UpdateDto>,
     router = Router()
   ) {
     this.controller = controller;

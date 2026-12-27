@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { AmazonAdMissingRepository } from "@/modules/marketplaces/amazon/repositories/AmazonAdMissingRepository";
+import { BatchDeleter } from "@/shared/common/repositories/BatchDeleter";
 import { fakePrisma } from "../../../../../support/fakes";
 
 const setup = () => {
@@ -33,11 +34,13 @@ describe("AmazonAdMissingRepository", () => {
   });
 
   it("deleteOlderThan deletes in batches until a batch is not full", async () => {
-    const { repository, $executeRaw } = setup();
+    const db = fakePrisma();
+    const repository = new AmazonAdMissingRepository(db.prisma, new BatchDeleter(db.prisma, 2));
+    const { $executeRaw } = db;
     $executeRaw.mockResolvedValueOnce(2).mockResolvedValueOnce(1);
     const date = new Date(5);
 
-    expect(await repository.deleteOlderThan(date, 2)).toBe(3);
+    expect(await repository.deleteOlderThan(date)).toBe(3);
 
     expect($executeRaw).toHaveBeenCalledTimes(2);
     const [query] = $executeRaw.mock.calls[0];

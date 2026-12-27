@@ -1,12 +1,12 @@
 import { CreatableControllerI } from "@/shared/crud/interfaces/CreatableControllerI";
 import { Router } from "express";
 
-export class CreatableRouter<CreateInput> {
+export class CreatableRouter<CreateDto> {
   private controller;
   readonly router;
 
   constructor(
-    controller: CreatableControllerI<CreateInput>,
+    controller: CreatableControllerI<CreateDto>,
     router = Router()
   ) {
     this.controller = controller;

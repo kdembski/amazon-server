@@ -158,8 +158,8 @@ export class ScraperMetricRepository {
     return inserted;
   }
 
-  async deleteOlderThan(date: Date, batchSize = 10_000) {
-    const total = await this.batchDeleter.deleteOlderThan("ScraperMetric", "periodStart", date, batchSize);
+  async deleteOlderThan(date: Date) {
+    const total = await this.batchDeleter.deleteOlderThan("ScraperMetric", "periodStart", date);
     await this.prisma.scraperMetricHourly.deleteMany({ where: { periodStart: { lt: date } } });
     return total;
   }

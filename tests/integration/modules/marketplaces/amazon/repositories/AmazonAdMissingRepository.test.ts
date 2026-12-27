@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { AmazonAdMissingRepository } from "@/modules/marketplaces/amazon/repositories/AmazonAdMissingRepository";
+import { BatchDeleter } from "@/shared/common/repositories/BatchDeleter";
 import { FIXED_DATE } from "../../../../../support/factories";
 import { prisma } from "../../../../../support/integration/db";
 import { seedAd, seedAdMissing, seedAmazonCountryRoute } from "../../../../../support/integration/seed";
@@ -41,12 +42,13 @@ describe("AmazonAdMissingRepository (MySQL)", () => {
   });
 
   it("deleteOlderThan removes rows strictly before the date across batches", async () => {
+    const repository = new AmazonAdMissingRepository(prisma, new BatchDeleter(prisma, 2));
     await seedAdMissing({ createdAt: minute(0) });
     await seedAdMissing({ createdAt: minute(1) });
     await seedAdMissing({ createdAt: minute(2) });
     const boundary = await seedAdMissing({ createdAt: minute(3) });
 
-    expect(await repository.deleteOlderThan(minute(3), 2)).toBe(3);
+    expect(await repository.deleteOlderThan(minute(3))).toBe(3);
     expect(await prisma.amazonAdMissing.findMany()).toEqual([boundary]);
   });
 

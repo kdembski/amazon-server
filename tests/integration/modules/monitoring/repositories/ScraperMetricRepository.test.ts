@@ -1,6 +1,7 @@
 import _ from "lodash";
 import { describe, expect, it } from "vitest";
 import { ScraperMetricRepository } from "@/modules/monitoring/repositories/ScraperMetricRepository";
+import { BatchDeleter } from "@/shared/common/repositories/BatchDeleter";
 import { FIXED_DATE } from "../../../../support/factories";
 import { prisma } from "../../../../support/integration/db";
 import { seedAmazonCountry, seedCountry, seedScraperMetric } from "../../../../support/integration/seed";
@@ -149,13 +150,14 @@ describe("ScraperMetricRepository (MySQL)", () => {
   });
 
   it("deleteOlderThan removes rows with periodStart strictly before the date across batches", async () => {
+    const repository = new ScraperMetricRepository(prisma, new BatchDeleter(prisma, 2));
     await seedScraperMetric({ periodStart: minute(0) });
     await seedScraperMetric({ periodStart: minute(1) });
     await seedScraperMetric({ periodStart: minute(2) });
     const boundary = await seedScraperMetric({ periodStart: minute(3) });
     const later = await seedScraperMetric({ periodStart: minute(4) });
 
-    expect(await repository.deleteOlderThan(minute(3), 2)).toBe(3);
+    expect(await repository.deleteOlderThan(minute(3))).toBe(3);
     expect((await prisma.scraperMetric.findMany()).map((r) => r.id)).toEqual([
       boundary.id,
       later.id,

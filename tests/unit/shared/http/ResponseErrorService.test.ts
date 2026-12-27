@@ -124,4 +124,13 @@ describe("ResponseErrorService", () => {
     expect(status).toHaveBeenCalledWith(500);
     expect(send).toHaveBeenCalledWith("boom");
   });
+
+  it("answers a thrown null with 500 and its string form", () => {
+    const { response, status, send } = fakeResponse();
+
+    new ResponseErrorService(response).send(null);
+
+    expect(status).toHaveBeenCalledWith(500);
+    expect(send).toHaveBeenCalledWith("null");
+  });
 });

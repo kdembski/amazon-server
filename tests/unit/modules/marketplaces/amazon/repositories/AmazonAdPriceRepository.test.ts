@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { Prisma } from "@prisma/client";
 import { AmazonAdPriceRepository } from "@/modules/marketplaces/amazon/repositories/AmazonAdPriceRepository";
+import { BatchDeleter } from "@/shared/common/repositories/BatchDeleter";
 import { AmazonAdRecentPriceMapper } from "@/modules/marketplaces/amazon/mappers/AmazonAdRecentPriceMapper";
 import { buildPrice } from "../../../../../support/factories";
 import { fakePrisma } from "../../../../../support/fakes";
@@ -83,11 +84,13 @@ describe("AmazonAdPriceRepository", () => {
   });
 
   it("deletes prices older than a date in batches until a batch comes back short", async () => {
-    const { repository, $executeRaw } = setup();
+    const db = fakePrisma();
+    const repository = new AmazonAdPriceRepository(db.prisma, undefined, new BatchDeleter(db.prisma, 2));
+    const { $executeRaw } = db;
     $executeRaw.mockResolvedValueOnce(2).mockResolvedValueOnce(2).mockResolvedValueOnce(1);
     const date = new Date(5);
 
-    expect(await repository.deleteOlderThan(date, 2)).toBe(5);
+    expect(await repository.deleteOlderThan(date)).toBe(5);
 
     expect($executeRaw).toHaveBeenCalledTimes(3);
     const [query] = $executeRaw.mock.calls[0];

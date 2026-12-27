@@ -35,6 +35,7 @@ export class ProcessMetricsService {
     const cpu = this.process.cpuUsage(this.lastCpu);
     const elapsedUs = Number(now - this.lastAt) / 1000;
     const { heapUsed, rss } = this.process.memoryUsage();
+
     const snapshot = {
       cpuPercent: Math.round(((cpu.user + cpu.system) * 100) / elapsedUs),
       eventLoopDelayMs: {
@@ -49,6 +50,7 @@ export class ProcessMetricsService {
     this.histogram.reset();
     this.lastCpu = this.process.cpuUsage();
     this.lastAt = now;
+
     return snapshot;
   }
 }

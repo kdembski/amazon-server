@@ -2,18 +2,20 @@ import _ from "lodash";
 import { OSUtils } from "node-os-utils";
 import { SystemLogService } from "@/shared/logging/services/SystemLogService";
 
+const CPU_SAMPLE_INTERVAL_MS = 1000;
+const CPU_HISTORY_SIZE = 60 * 60;
+
 export class SystemService {
   private static instance: SystemService;
   private cpuUsageHistory: number[] = [];
   private cpuUsageFailing = false;
-
   private logger;
   private osUtils;
 
   private constructor(logger = SystemLogService.getInstance(), osUtils = new OSUtils()) {
     this.logger = logger;
     this.osUtils = osUtils;
-    setInterval(() => this.updateCpuUsage(), 1000);
+    setInterval(() => this.updateCpuUsage(), CPU_SAMPLE_INTERVAL_MS);
   }
 
   public static getInstance(): SystemService {
@@ -33,8 +35,9 @@ export class SystemService {
     try {
       const result = await this.osUtils.cpu.usage();
       if (!result.success) throw result.error;
+
       const length = this.cpuUsageHistory.unshift(result.data);
-      this.cpuUsageHistory.length = Math.min(length, 60 * 60);
+      this.cpuUsageHistory.length = Math.min(length, CPU_HISTORY_SIZE);
       this.cpuUsageFailing = false;
     } catch (error) {
       if (!this.cpuUsageFailing) {
@@ -47,6 +50,7 @@ export class SystemService {
   async getMemoryUsage() {
     const result = await this.osUtils.memory.usage();
     if (!result.success) throw result.error;
+
     return Math.round(result.data);
   }
 

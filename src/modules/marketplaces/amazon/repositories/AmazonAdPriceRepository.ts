@@ -79,9 +79,9 @@ export class AmazonAdPriceRepository {
     return count;
   }
 
-  deleteOlderThan(date: Date, batchSize = 10_000) {
+  deleteOlderThan(date: Date) {
     // shortcut: rows still seen after the date stay in the createdAt range every batch scans; add an index on
     // lastSeenAt if the cleanup slows down once prices older than the retention exist (from 2027-04)
-    return this.batchDeleter.deleteOlderThan("AmazonAdPrice", "createdAt", date, batchSize, "lastSeenAt");
+    return this.batchDeleter.deleteOlderThan("AmazonAdPrice", "createdAt", date, "lastSeenAt");
   }
 }

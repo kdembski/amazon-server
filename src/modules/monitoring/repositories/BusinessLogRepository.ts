@@ -26,8 +26,8 @@ export class BusinessLogRepository {
     });
   }
 
-  deleteOlderThan(date: Date, batchSize = 10_000) {
-    return this.batchDeleter.deleteOlderThan("BusinessLog", "createdAt", date, batchSize);
+  deleteOlderThan(date: Date) {
+    return this.batchDeleter.deleteOlderThan("BusinessLog", "createdAt", date);
   }
 
   // A row without data.count (a single event) counts as 1

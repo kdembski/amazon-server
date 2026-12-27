@@ -25,7 +25,7 @@ export class AmazonAdMissingRepository {
     return count;
   }
 
-  deleteOlderThan(date: Date, batchSize = 10_000) {
-    return this.batchDeleter.deleteOlderThan("AmazonAdMissing", "createdAt", date, batchSize);
+  deleteOlderThan(date: Date) {
+    return this.batchDeleter.deleteOlderThan("AmazonAdMissing", "createdAt", date);
   }
 }

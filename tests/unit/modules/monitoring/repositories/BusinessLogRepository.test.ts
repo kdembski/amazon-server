@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { BusinessLogRepository } from "@/modules/monitoring/repositories/BusinessLogRepository";
+import { BatchDeleter } from "@/shared/common/repositories/BatchDeleter";
 import { fakePrisma } from "../../../../support/fakes";
 
 const setup = () => {
@@ -51,14 +52,14 @@ describe("BusinessLogRepository", () => {
 
   it("deletes events older than a date in batches until a batch comes back short", async () => {
     const db = fakePrisma();
-    const repository = new BusinessLogRepository(db.prisma);
+    const repository = new BusinessLogRepository(db.prisma, new BatchDeleter(db.prisma, 2));
     db.$executeRaw
       .mockResolvedValueOnce(2)
       .mockResolvedValueOnce(2)
       .mockResolvedValueOnce(1);
     const date = new Date(5);
 
-    expect(await repository.deleteOlderThan(date, 2)).toBe(5);
+    expect(await repository.deleteOlderThan(date)).toBe(5);
 
     expect(db.$executeRaw).toHaveBeenCalledTimes(3);
     const [query] = db.$executeRaw.mock.calls[0];

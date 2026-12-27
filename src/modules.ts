@@ -14,9 +14,9 @@ export function createModules(): AppModule[] {
     createSettingsModule(),
     currency,
     createOnDemandModule(),
-    createExclusionRulesModule(marketplaces.map((m) => m.exclusionRuleTarget)),
+    createExclusionRulesModule(marketplaces.map((marketplace) => marketplace.exclusionRuleTarget)),
     createMonitoringModule([
-      ...marketplaces.map((m) => m.dailyReportSection),
+      ...marketplaces.map((marketplace) => marketplace.dailyReportSection),
       currency.dailyReportSection,
     ]),
     ...marketplaces,

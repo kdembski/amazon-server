@@ -3,6 +3,8 @@ import { createModules } from "@/modules";
 import { SystemLogService } from "@/shared/logging/services/SystemLogService";
 import { ProcessEventLogger } from "@/shared/system/ProcessEventLogger";
 
+const KEEP_ALIVE_TIMEOUT_MS = 15 * 1000;
+
 const logger = SystemLogService.getInstance();
 const modules = createModules();
 const app = createApp(modules);
@@ -15,7 +17,7 @@ const server = app.listen(port, () => {
     nodeVersion: process.version,
   });
 });
-server.keepAliveTimeout = 15 * 1000;
+server.keepAliveTimeout = KEEP_ALIVE_TIMEOUT_MS;
 server.on("error", async (error) => {
   await logger.error("Server", `Server failed: ${error}`, { error, port });
   process.exit(1);

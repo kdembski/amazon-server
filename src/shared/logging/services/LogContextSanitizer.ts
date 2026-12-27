@@ -4,6 +4,7 @@ const SECRET_KEY = /token|password|secret|authorization|api[-_]?key/i;
 const MAX_STRING = 2_000;
 const MAX_ARRAY = 50;
 const MAX_DEPTH = 6;
+const MAX_CAUSE_DEPTH = 3;
 const MAX_JSON = 16_384;
 
 // Shrinks log messages and contexts to what fits a SystemLog row and hides secrets in them
@@ -32,7 +33,7 @@ export class LogContextSanitizer {
     return SECRET_KEY.test(key);
   }
 
-  serializeError(error: unknown, depth = 3): Record<string, unknown> {
+  serializeError(error: unknown, depth = MAX_CAUSE_DEPTH): Record<string, unknown> {
     if (typeof error !== "object" || error === null) {
       return { message: String(error) };
     }
