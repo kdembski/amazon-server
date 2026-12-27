@@ -22,12 +22,14 @@ const DETAILS_LABELS: [keyof AmazonDetailsOutput, string][] = [
 
 export class AmazonDealCheckPromptBuilder {
   getProductPrompt(ad: AmazonAdSelectDto, details: AmazonDetailsOutput | null) {
+    const lines = details ? this.getDetailsLines(details) : [];
+
     return [
       `Tytuł: ${ad.name}`,
       `ASIN: ${ad.asin}`,
       `Kategoria: ${ad.category.name}`,
       "Szczegóły produktu z Amazona:",
-      ...(details ? this.getDetailsLines(details) : [NO_DATA]),
+      ...(lines.length ? lines : [NO_DATA]),
     ].join("\n");
   }
 

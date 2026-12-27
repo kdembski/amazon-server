@@ -179,10 +179,12 @@ export class AmazonDealCheckAnalyzer {
     });
   }
 
-  // null when the request failed or the product page was missing
+  // null when the request failed or the product page was missing; the used flag alone counts as details
   private async getDetails(ad: AmazonAdSelectDto) {
     const output = await this.queue.request<AmazonDetailsOutput>("amazon", "details", { asin: ad.asin, tld: "pl" });
-    return output && this.promptBuilder.getDetailsLines(output).length ? output : null;
+    if (!output) return null;
+
+    return output.used || this.promptBuilder.getDetailsLines(output).length ? output : null;
   }
 
   // Every query on every site in parallel; a request that failed adds nothing, an offer both queries found comes once

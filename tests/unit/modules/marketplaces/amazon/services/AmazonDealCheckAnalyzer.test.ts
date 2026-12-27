@@ -171,6 +171,16 @@ describe("AmazonDealCheckAnalyzer", () => {
     expect(analysis?.sources.details).toBeNull();
   });
 
+  it("keeps the details of a used product without other attributes", async () => {
+    const usedDetails = { ...noDetails, used: true };
+    const { analyzer, run } = setup(undefined, { details: usedDetails });
+
+    const analysis = await analyzer.getAnalysis(ad);
+
+    expect(run.mock.calls[0][0]).toContain("Szczegóły produktu z Amazona:\nbrak danych");
+    expect(analysis?.sources.details).toEqual(usedDetails);
+  });
+
   it("asks Ceneo, Skąpiec and Allegro at once with the trimmed query", async () => {
     const { analyzer, request } = setup([productOutput([" Logitech 910-006559 "]), filterOutput(), valuationOutput()]);
     const pending: string[] = [];
