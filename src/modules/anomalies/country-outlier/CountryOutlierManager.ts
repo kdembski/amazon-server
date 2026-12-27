@@ -5,7 +5,6 @@ import { ListingPrice } from "@/modules/anomalies/types/listing-price.types";
 import { CountryOutlierRuleMatcher } from "@/modules/anomalies/country-outlier/CountryOutlierRuleMatcher";
 import { CountryOutlierEvaluator } from "@/modules/anomalies/country-outlier/CountryOutlierEvaluator";
 import { CurrencyExchangeRateService } from "@/modules/currency/services/CurrencyExchangeRateService";
-import { getRuleChannels } from "@/modules/anomalies/helpers/rule-channels";
 import { RuleChannel } from "@/modules/anomalies/types/rule-channel.types";
 import { SettingService } from "@/modules/settings/services/SettingService";
 import { SystemLogService } from "@/shared/logging/services/SystemLogService";
@@ -45,7 +44,7 @@ export class CountryOutlierManager<T> implements AnomalyManagerI<T> {
 
     const prices = await this.getSortedPlnPrices(countryPrices);
     const history = countryPrices.find(([price]) => price.country === prices[0].country)!;
-    const channels = getRuleChannels(await this.ruleMatcher.getMatches(prices, history));
+    const channels = await this.ruleMatcher.getChannels(prices, history);
     if (!channels.length || !this.evaluator.isAtLowest(history)) return;
 
     const [cheapest, lowest] = history;
@@ -61,6 +60,7 @@ export class CountryOutlierManager<T> implements AnomalyManagerI<T> {
     const countryPrices = allCountryPrices.filter(([price]) => price.scraped);
     const minPrices = await this.settingService.get("countryOutlier.minPrices");
     if (minPrices === undefined || countryPrices.length < minPrices) return undefined;
+
     return countryPrices;
   }
 

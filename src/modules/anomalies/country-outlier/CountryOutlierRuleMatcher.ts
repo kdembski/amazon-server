@@ -1,8 +1,10 @@
 import _ from "lodash";
 import { ListingPrice } from "@/modules/anomalies/types/listing-price.types";
 import { CountryOutlierEvaluator } from "@/modules/anomalies/country-outlier/CountryOutlierEvaluator";
-import { CountryOutlierRule } from "@/modules/anomalies/country-outlier/CountryOutlierRule";
+import { getRuleChannels } from "@/modules/anomalies/helpers/rule-channels";
+import { RuleChannel } from "@/modules/anomalies/types/rule-channel.types";
 import { SettingService } from "@/modules/settings/services/SettingService";
+import { CountryOutlierRuleSetting } from "@/modules/settings/types/settings.types";
 
 export class CountryOutlierRuleMatcher {
   private settingService;
@@ -17,7 +19,7 @@ export class CountryOutlierRuleMatcher {
   }
 
   // Each group reports at most one rule: the first one that matches.
-  async getMatches(prices: ListingPrice[], history: ListingPrice[]) {
+  async getChannels(prices: ListingPrice[], history: ListingPrice[]): Promise<RuleChannel[]> {
     if (!this.evaluator.isReportable(prices)) return [];
 
     const [groups, minPrices] = await Promise.all([
@@ -27,10 +29,25 @@ export class CountryOutlierRuleMatcher {
     if (!groups || minPrices === undefined) return [];
 
     const matches = groups.map((group) => {
-      return group
-        .map((setting) => new CountryOutlierRule(setting, minPrices, this.evaluator))
-        .find((rule) => rule.matches(prices, history));
+      return group.find((rule) => this.isMatching(rule, minPrices, prices, history));
     });
-    return _.compact(matches);
+    return getRuleChannels(_.compact(matches));
+  }
+
+  // `prices` are the PLN prices of all countries, cheapest first; `history` is [newest, lowestOlder?] of the
+  // cheapest country in its own currency.
+  private isMatching(
+    rule: CountryOutlierRuleSetting,
+    minPrices: number,
+    prices: ListingPrice[],
+    history: ListingPrice[]
+  ) {
+    const { belowMedianPercent, minPln, maxPln, dropPercent } = rule;
+    return (
+      prices.length >= Math.max(minPrices, rule.minPrices ?? 0) &&
+      this.evaluator.isBelowMedian(prices, belowMedianPercent) &&
+      this.evaluator.isInRange(prices, minPln, maxPln) &&
+      (dropPercent === undefined || this.evaluator.isBelowLowestOlder(history, dropPercent))
+    );
   }
 }

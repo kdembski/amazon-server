@@ -48,6 +48,16 @@ describe("PriceDropRuleMatcher", () => {
     });
   });
 
+  it("matches only reportable countries of active marketplaces and reads no setting without one", async () => {
+    const settings = fakeSettingService();
+    const notReportable = [buildListingPrice({ value: 40, reportable: false }), ...history(100)];
+    const inactive = [buildListingPrice({ value: 40, country: { active: false } }), ...history(100)];
+    const result = await new PriceDropRuleMatcher(settings.service).getMatches([notReportable, inactive]);
+
+    expect(result).toEqual({ countryPrices: [], channels: [] });
+    expect(settings.get).not.toHaveBeenCalled();
+  });
+
   it("matches nothing without the priceDrop.ruleGroups setting", async () => {
     expect(await matcher().getMatches([history(10, 100)])).toEqual({ countryPrices: [], channels: [] });
   });

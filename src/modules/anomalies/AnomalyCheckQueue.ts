@@ -6,7 +6,7 @@ import { ConcurrencyQueue } from "@/shared/common/utils/ConcurrencyQueue";
 
 const CONCURRENCY = 40;
 const LAG_MS = 60_000;
-const LAG_WARNING_INTERVAL_MS = 60_000;
+const WARNING_INTERVAL_MS = 60_000;
 const BACKLOG_SIZE = 5_000;
 
 // Runs the anomaly checks of stored prices in the background, at most CONCURRENCY at once
@@ -14,8 +14,8 @@ export class AnomalyCheckQueue<T> {
   private manager;
   private queue;
   private logger;
-  private lagThrottle = new LogThrottle(LAG_WARNING_INTERVAL_MS);
-  private backlogThrottle = new LogThrottle(LAG_WARNING_INTERVAL_MS);
+  private lagThrottle = new LogThrottle(WARNING_INTERVAL_MS);
+  private backlogThrottle = new LogThrottle(WARNING_INTERVAL_MS);
 
   constructor(
     manager: AnomalyManagerI<T>,
