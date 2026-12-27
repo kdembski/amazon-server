@@ -1,14 +1,10 @@
-import { beforeAll, describe, expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 import request from "supertest";
-import type { Express } from "express";
 import { createTestApp } from "../../support/integration/app";
 import { prisma } from "../../support/integration/db";
 import { seedBusinessLog } from "../../support/integration/seed";
 
-let app: Express;
-beforeAll(() => {
-  app = createTestApp();
-});
+const app = createTestApp();
 
 const range = { from: "2026-10-26T10:00:00.000Z", to: "2026-10-26T12:00:00.000Z" };
 

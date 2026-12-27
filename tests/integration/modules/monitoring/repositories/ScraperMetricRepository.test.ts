@@ -2,12 +2,12 @@ import _ from "lodash";
 import { describe, expect, it } from "vitest";
 import { ScraperMetricRepository } from "@/modules/monitoring/repositories/ScraperMetricRepository";
 import { BatchDeleter } from "@/shared/common/repositories/BatchDeleter";
-import { FIXED_DATE } from "../../../../support/factories";
+import { minute } from "../../../../support/dates";
 import { prisma } from "../../../../support/integration/db";
 import { seedAmazonCountry, seedCountry, seedScraperMetric } from "../../../../support/integration/seed";
 
 const repository = new ScraperMetricRepository(prisma);
-const minute = (n: number) => new Date(FIXED_DATE.getTime() + n * 60_000);
+const hour = (n: number) => minute(n * 60).getTime() / 1000;
 
 describe("ScraperMetricRepository (MySQL)", () => {
   it("createMany stores rows with and without labels", async () => {
@@ -62,6 +62,7 @@ describe("ScraperMetricRepository (MySQL)", () => {
   it("getSumByHourAnd sums per scraper or country, metric, outcome and UTC hour without the rows lacking the key", async () => {
     await seedScraperMetric({ metric: "requests", outcome: "ok", country: "de", value: 3, periodStart: minute(0) });
     await seedScraperMetric({ metric: "requests", outcome: "ok", country: "de", value: 4, periodStart: minute(30), scraper: "amazon-plp" });
+    await seedScraperMetric({ metric: "requests", outcome: "ok", country: "de", value: 2, periodStart: minute(59) });
     await seedScraperMetric({ metric: "requests", outcome: "ok", country: "pl", value: 5, periodStart: minute(60) });
     await seedScraperMetric({ metric: "bytes_in", outcome: "proxy", value: 7, periodStart: minute(2) });
     await seedScraperMetric({ metric: "pending", outcome: null, country: "de", value: 50, periodStart: minute(3) });
@@ -70,19 +71,18 @@ describe("ScraperMetricRepository (MySQL)", () => {
 
     const countries = await repository.getSumByHourAnd("country", part);
     const scrapers = await repository.getSumByHourAnd("scraper", part);
-    const hour = (n: number) => minute(n * 60).getTime() / 1000;
 
     expect(countries).toHaveLength(2);
     expect(countries).toEqual(
       expect.arrayContaining([
-        { group: "de", metric: "requests", outcome: "ok", hour: hour(0), value: 7 },
+        { group: "de", metric: "requests", outcome: "ok", hour: hour(0), value: 9 },
         { group: "pl", metric: "requests", outcome: "ok", hour: hour(1), value: 5 },
       ])
     );
     expect(scrapers).toHaveLength(4);
     expect(scrapers).toEqual(
       expect.arrayContaining([
-        { group: "amazon-pdp", metric: "requests", outcome: "ok", hour: hour(0), value: 3 },
+        { group: "amazon-pdp", metric: "requests", outcome: "ok", hour: hour(0), value: 5 },
         { group: "amazon-plp", metric: "requests", outcome: "ok", hour: hour(0), value: 4 },
         { group: "amazon-pdp", metric: "bytes_in", outcome: "proxy", hour: hour(0), value: 7 },
       ])
@@ -109,12 +109,13 @@ describe("ScraperMetricRepository (MySQL)", () => {
     expect(await repository.getOldestPeriodStart()).toEqual(minute(0));
     const sort = <T>(rows: T[]) => _.sortBy(rows, (row) => JSON.stringify(row));
     const part = (hourly: boolean) => ({ from: minute(0), to: minute(60), hourly });
-    for (const read of <((hourly: boolean) => Promise<object[]>)[]>[
-      (hourly: boolean) => repository.getSumByScraper(part(hourly)),
-      (hourly: boolean) => repository.getSumByScraperAnd("country", part(hourly)),
-      (hourly: boolean) => repository.getSumByHourAnd("scraper", part(hourly)),
-      (hourly: boolean) => repository.getSumByHourAnd("country", part(hourly)),
-    ]) {
+    const reads: ((hourly: boolean) => Promise<object[]>)[] = [
+      (hourly) => repository.getSumByScraper(part(hourly)),
+      (hourly) => repository.getSumByScraperAnd("country", part(hourly)),
+      (hourly) => repository.getSumByHourAnd("scraper", part(hourly)),
+      (hourly) => repository.getSumByHourAnd("country", part(hourly)),
+    ];
+    for (const read of reads) {
       expect(sort(await read(true))).toEqual(sort(await read(false)));
     }
   });
@@ -133,14 +134,14 @@ describe("ScraperMetricRepository (MySQL)", () => {
   });
 
   it("deleteOlderThan removes rows with periodStart strictly before the date across batches", async () => {
-    const repository = new ScraperMetricRepository(prisma, new BatchDeleter(prisma, 2));
+    const batchedRepository = new ScraperMetricRepository(prisma, new BatchDeleter(prisma, 2));
     await seedScraperMetric({ periodStart: minute(0) });
     await seedScraperMetric({ periodStart: minute(1) });
     await seedScraperMetric({ periodStart: minute(2) });
     const boundary = await seedScraperMetric({ periodStart: minute(3) });
     const later = await seedScraperMetric({ periodStart: minute(4) });
 
-    expect(await repository.deleteOlderThan(minute(3))).toBe(3);
+    expect(await batchedRepository.deleteOlderThan(minute(3))).toBe(3);
     expect((await prisma.scraperMetric.findMany()).map((r) => r.id)).toEqual([
       boundary.id,
       later.id,

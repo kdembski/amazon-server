@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { AmazonAdCategoryRepository } from "@/modules/marketplaces/amazon/repositories/AmazonAdCategoryRepository";
+import { day } from "../../../../../support/dates";
 import { FIXED_DATE } from "../../../../../support/factories";
 import { prisma } from "../../../../../support/integration/db";
 import { seedCategory } from "../../../../../support/integration/seed";
 
 const repository = new AmazonAdCategoryRepository(prisma);
-const day = (n: number) => new Date(FIXED_DATE.getTime() + n * 86_400_000);
 
 describe("AmazonAdCategoryRepository (MySQL)", () => {
   it("getForScraping prefers a never scraped category, then the oldest scrapedAt", async () => {

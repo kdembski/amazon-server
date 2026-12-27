@@ -16,11 +16,11 @@ describe("DiscordChannelRepository (MySQL)", () => {
 
     await repository.update(created.id, { name: "big-deals", updatedAt: FIXED_DATE });
 
-    const find = () => prisma.discordChannel.findUnique({ where: { id: created.id } });
-    expect((await find())?.name).toBe("big-deals");
+    const getCreated = () => prisma.discordChannel.findUnique({ where: { id: created.id } });
+    expect((await getCreated())?.name).toBe("big-deals");
     expect((await repository.getAll()).map((channel) => channel.id)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, created.id]);
 
     await repository.delete(created.id);
-    expect(await find()).toBeNull();
+    expect(await getCreated()).toBeNull();
   });
 });

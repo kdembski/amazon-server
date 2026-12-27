@@ -1,12 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { AmazonAdPriceRepository } from "@/modules/marketplaces/amazon/repositories/AmazonAdPriceRepository";
 import { BatchDeleter } from "@/shared/common/repositories/BatchDeleter";
+import { minute } from "../../../../../support/dates";
 import { FIXED_DATE } from "../../../../../support/factories";
 import { prisma } from "../../../../../support/integration/db";
 import { seedAd, seedAmazonCountry, seedCountry, seedPrice } from "../../../../../support/integration/seed";
 
 const repository = new AmazonAdPriceRepository(prisma);
-const minute = (n: number) => new Date(FIXED_DATE.getTime() + n * 60_000);
 
 describe("AmazonAdPriceRepository (MySQL)", () => {
   it("getComparisonByAd returns the newest and the lowest older price per country", async () => {
@@ -174,14 +174,14 @@ describe("AmazonAdPriceRepository (MySQL)", () => {
   });
 
   it("deleteOlderThan removes rows strictly before the date across batches", async () => {
-    const repository = new AmazonAdPriceRepository(prisma, undefined, new BatchDeleter(prisma, 2));
+    const batchedRepository = new AmazonAdPriceRepository(prisma, undefined, new BatchDeleter(prisma, 2));
     await seedPrice({ createdAt: minute(0) });
     await seedPrice({ createdAt: minute(1) });
     await seedPrice({ createdAt: minute(2) });
     await seedPrice({ createdAt: minute(3) });
     await seedPrice({ createdAt: minute(4) });
 
-    expect(await repository.deleteOlderThan(minute(3))).toBe(3);
+    expect(await batchedRepository.deleteOlderThan(minute(3))).toBe(3);
     const remaining = await prisma.amazonAdPrice.findMany({ orderBy: { createdAt: "asc" } });
     expect(remaining.map((r) => r.createdAt)).toEqual([minute(3), minute(4)]);
   });

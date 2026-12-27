@@ -8,6 +8,8 @@ import { AmazonAdSelectDto } from "@/modules/marketplaces/amazon/dtos/AmazonAdDt
 import { AmazonCountryOutlierReporter } from "@/modules/marketplaces/amazon/services/AmazonCountryOutlierReporter";
 import { AmazonPriceDropReporter } from "@/modules/marketplaces/amazon/services/AmazonPriceDropReporter";
 import { ActivityCounter } from "@/modules/monitoring/services/ActivityCounter";
+import { buildPriceDto } from "../../../../../support/factories";
+import { hoursAgo } from "../../../../../support/dates";
 import {
   fakeAmazonCountryOutlierDiscordService,
   fakeAmazonPriceDropDiscordService,
@@ -48,10 +50,10 @@ describe("AmazonAdScrapeResultService (MySQL)", () => {
       const { service, priceDrop } = buildResultService();
       const ad = await seedAd();
       const { countryId } = await seedAmazonCountry();
-      await seedPrice({ adId: ad.id, countryId, value: 100, createdAt: new Date(Date.now() - 3_600_000) });
+      await seedPrice({ adId: ad.id, countryId, value: 100, createdAt: hoursAgo(1) });
 
       await service.updatePrices(ad.id, [
-        { adId: ad.id, countryId, value: 40, shippedByAmazon: true },
+        buildPriceDto(ad.id, countryId, 40),
       ]);
 
       expect(await prisma.amazonAdPrice.count({ where: { adId: ad.id } })).toBe(2);
@@ -75,8 +77,8 @@ describe("AmazonAdScrapeResultService (MySQL)", () => {
       const { service, priceDrop } = buildResultService();
       const ad = await seedAd();
       const { countryId } = await seedAmazonCountry();
-      await seedPrice({ adId: ad.id, countryId, value: 100, createdAt: new Date(Date.now() - 3_600_000) });
-      const price = { adId: ad.id, countryId, value: 40, shippedByAmazon: true };
+      await seedPrice({ adId: ad.id, countryId, value: 100, createdAt: hoursAgo(1) });
+      const price = buildPriceDto(ad.id, countryId, 40);
 
       await service.updatePrices(ad.id, [price]);
       await vi.waitFor(() => expect(priceDrop.send).toHaveBeenCalledTimes(1));
@@ -96,8 +98,8 @@ describe("AmazonAdScrapeResultService (MySQL)", () => {
       const { countryId } = await seedAmazonCountry();
 
       await service.updatePrices(ad.id, [
-        { adId: ad.id, countryId, value: 40, shippedByAmazon: true },
-        { adId: ad.id, countryId: 999, value: 50, shippedByAmazon: true },
+        buildPriceDto(ad.id, countryId, 40),
+        buildPriceDto(ad.id, 999, 50),
       ]);
 
       const prices = await prisma.amazonAdPrice.findMany({ where: { adId: ad.id } });
@@ -121,10 +123,10 @@ describe("AmazonAdScrapeResultService (MySQL)", () => {
       const gb = await seedMarket({ countryCode: "gb", currencyCode: "GBP", rateToPln: 5 });
 
       await service.updatePrices(ad.id, [
-        { adId: ad.id, countryId: pl.country.id, value: 1000, shippedByAmazon: true },
-        { adId: ad.id, countryId: de.country.id, value: 300, shippedByAmazon: true },
-        { adId: ad.id, countryId: se.country.id, value: 100, shippedByAmazon: true },
-        { adId: ad.id, countryId: gb.country.id, value: 400, shippedByAmazon: true },
+        buildPriceDto(ad.id, pl.id, 1000),
+        buildPriceDto(ad.id, de.id, 300),
+        buildPriceDto(ad.id, se.id, 100),
+        buildPriceDto(ad.id, gb.id, 400),
       ]);
 
       // 40 PLN (se) vs the median 1290 PLN (de): channel 3 (90 %) and channel 4 (0-50 PLN).
@@ -165,7 +167,7 @@ describe("AmazonAdScrapeResultService (MySQL)", () => {
       const se = await seedMarket({ countryCode: "se", currencyCode: "SEK", rateToPln: 0.4 });
       const gb = await seedMarket({ countryCode: "gb", currencyCode: "GBP", rateToPln: 5 });
       const price = (market: typeof pl, value: number) => {
-        return { adId: ad.id, countryId: market.country.id, value, shippedByAmazon: true };
+        return buildPriceDto(ad.id, market.id, value);
       };
       const reported = () => prisma.amazonCountryOutlierReport.findMany();
 
@@ -179,7 +181,7 @@ describe("AmazonAdScrapeResultService (MySQL)", () => {
 
       // 20 PLN vs the median 120 PLN: channels 2 and 4, sent once each.
       expect(countryOutlier.send.mock.calls.map((c) => c[2]).sort()).toEqual([2, 4]);
-      expect((await reported())[0]).toMatchObject({ adId: ad.id, countryId: pl.country.id });
+      expect((await reported())[0]).toMatchObject({ adId: ad.id, countryId: pl.id });
       expect((await reported())[0].value.toNumber()).toBe(20);
     });
 
@@ -193,15 +195,15 @@ describe("AmazonAdScrapeResultService (MySQL)", () => {
       const se = await seedMarket({ countryCode: "se", currencyCode: "SEK", rateToPln: 0.4 });
       const ch = await seedMarket({ countryCode: "ch", currencyCode: "CHF", rateToPln: 4.3 });
       for (const [country, value] of [[de, 10], [fr, 125], [italy, 100]] as const) {
-        await seedPrice({ adId: ad.id, countryId: country.country.id, value, createdAt: new Date() });
+        await seedPrice({ adId: ad.id, countryId: country.id, value, createdAt: new Date() });
       }
 
       // 40 PLN (se) is 96 % below the weighted median of pl and ch (1000 PLN); de, fr and it
       // (43, 50 and 60 PLN) would bring it under 50 % if they were compared.
       await service.updatePrices(ad.id, [
-        { adId: ad.id, countryId: pl.country.id, value: 1000, shippedByAmazon: true },
-        { adId: ad.id, countryId: se.country.id, value: 100, shippedByAmazon: true },
-        { adId: ad.id, countryId: ch.country.id, value: 300, shippedByAmazon: true },
+        buildPriceDto(ad.id, pl.id, 1000),
+        buildPriceDto(ad.id, se.id, 100),
+        buildPriceDto(ad.id, ch.id, 300),
       ]);
 
       await vi.waitFor(() => expect(countryOutlier.send).toHaveBeenCalledTimes(2));
@@ -215,12 +217,12 @@ describe("AmazonAdScrapeResultService (MySQL)", () => {
       const pl = await seedMarket({ countryCode: "pl", currencyCode: "PLN" });
       const de = await seedMarket({ countryCode: "de", currencyCode: "EUR", rateToPln: 4.3 });
       const se = await seedMarket({ countryCode: "se", currencyCode: "SEK", rateToPln: 0.4 });
-      await seedPrice({ adId: ad.id, countryId: de.country.id, value: 100, createdAt: new Date(Date.now() - 3_600_000) });
+      await seedPrice({ adId: ad.id, countryId: de.id, value: 100, createdAt: hoursAgo(1) });
 
       await service.updatePrices(ad.id, [
-        { adId: ad.id, countryId: pl.country.id, value: 500, shippedByAmazon: true },
-        { adId: ad.id, countryId: de.country.id, value: 40, shippedByAmazon: true },
-        { adId: ad.id, countryId: se.country.id, value: 1000, shippedByAmazon: true },
+        buildPriceDto(ad.id, pl.id, 500),
+        buildPriceDto(ad.id, de.id, 40),
+        buildPriceDto(ad.id, se.id, 1000),
       ]);
 
       await vi.waitFor(() => expect(priceDrop.send).toHaveBeenCalledTimes(1));
@@ -243,12 +245,7 @@ describe("AmazonAdScrapeResultService (MySQL)", () => {
       const result = await service.applyBatch({
         prices: [first, second].map((ad) => ({
           id: ad.id,
-          prices: [de, fr].map(({ countryId }) => ({
-            adId: ad.id,
-            countryId,
-            value: 40,
-            shippedByAmazon: true,
-          })),
+          prices: [de, fr].map(({ countryId }) => buildPriceDto(ad.id, countryId, 40)),
         })),
         deleted: [],
       });
@@ -270,13 +267,13 @@ describe("AmazonAdScrapeResultService (MySQL)", () => {
           {
             id: broken.id,
             prices: [
-              { adId: broken.id, countryId, value: 40, shippedByAmazon: true },
-              { adId: broken.id, countryId: 999, value: 50, shippedByAmazon: true },
+              buildPriceDto(broken.id, countryId, 40),
+              buildPriceDto(broken.id, 999, 50),
             ],
           },
           {
             id: valid.id,
-            prices: [{ adId: valid.id, countryId, value: 30, shippedByAmazon: true }],
+            prices: [buildPriceDto(valid.id, countryId, 30)],
           },
         ],
         deleted: [],
@@ -316,14 +313,14 @@ describe("AmazonAdScrapeResultService (MySQL)", () => {
       const dropped = await seedAd();
       const steady = await seedAd();
       const { countryId } = await seedAmazonCountry();
-      const hourAgo = new Date(Date.now() - 3_600_000);
+      const hourAgo = hoursAgo(1);
       await seedPrice({ adId: dropped.id, countryId, value: 100, createdAt: hourAgo });
       await seedPrice({ adId: steady.id, countryId, value: 100, createdAt: hourAgo });
 
       await service.applyBatch({
         prices: [
-          { id: dropped.id, prices: [{ adId: dropped.id, countryId, value: 40, shippedByAmazon: true }] },
-          { id: steady.id, prices: [{ adId: steady.id, countryId, value: 100, shippedByAmazon: true }] },
+          { id: dropped.id, prices: [buildPriceDto(dropped.id, countryId, 40)] },
+          { id: steady.id, prices: [buildPriceDto(steady.id, countryId, 100)] },
         ],
         deleted: [],
       });

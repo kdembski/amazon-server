@@ -1,12 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { BusinessLogRepository } from "@/modules/monitoring/repositories/BusinessLogRepository";
 import { BatchDeleter } from "@/shared/common/repositories/BatchDeleter";
+import { minute } from "../../../../support/dates";
 import { FIXED_DATE } from "../../../../support/factories";
 import { prisma } from "../../../../support/integration/db";
 import { seedBusinessLog } from "../../../../support/integration/seed";
 
 const repository = new BusinessLogRepository(prisma);
-const minute = (n: number) => new Date(FIXED_DATE.getTime() + n * 60_000);
 const countryOutlier = (channel: string | number, createdAt: Date) =>
   seedBusinessLog({
     type: "country_outlier_sent",
@@ -29,14 +29,14 @@ describe("BusinessLogRepository (MySQL)", () => {
   });
 
   it("deleteOlderThan removes rows strictly before the date across batches", async () => {
-    const repository = new BusinessLogRepository(prisma, new BatchDeleter(prisma, 2));
+    const batchedRepository = new BusinessLogRepository(prisma, new BatchDeleter(prisma, 2));
     await seedBusinessLog({ type: "ad_scraped", createdAt: minute(0) });
     await seedBusinessLog({ type: "ad_scraped", createdAt: minute(1) });
     await seedBusinessLog({ type: "price_drop_sent", createdAt: minute(2) });
     const boundary = await seedBusinessLog({ type: "ad_scraped", createdAt: minute(3) });
     const later = await seedBusinessLog({ type: "ad_scraped", createdAt: minute(4) });
 
-    expect(await repository.deleteOlderThan(minute(3))).toBe(3);
+    expect(await batchedRepository.deleteOlderThan(minute(3))).toBe(3);
     expect((await prisma.businessLog.findMany()).map((e) => e.id)).toEqual([
       boundary.id,
       later.id,

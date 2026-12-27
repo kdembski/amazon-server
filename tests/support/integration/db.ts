@@ -3,7 +3,7 @@ import { PrismaClient } from "@@prisma/PrismaClient";
 // tests/integration/env.ts must be evaluated before this module.
 export const prisma = PrismaClient.getInstance();
 
-export const TABLES = [
+const TABLES = [
   "AmazonAdPrice",
   "AmazonCountryOutlierReport",
   "AmazonAdMissing",

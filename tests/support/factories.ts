@@ -104,6 +104,13 @@ export const buildPrice = (
   };
 };
 
+export const buildPriceDto = (adId: number, countryId: number, value: number) => ({
+  adId,
+  countryId,
+  value,
+  shippedByAmazon: true,
+});
+
 type ListingPriceOverrides = Partial<
   Omit<ListingPrice, "value" | "country">
 > & {

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import request from "supertest";
 import { createApp } from "@/app";
+import { API_TOKEN_HEADER } from "../../../support/integration/app";
 import { seedCategory } from "../../../support/integration/seed";
 
 describe("ApiTokenMiddleware", () => {
@@ -15,7 +16,7 @@ describe("ApiTokenMiddleware", () => {
       .expect(401);
     const ok = await request(app)
       .get("/amazon/ads/categories")
-      .set("Authorization", "Bearer api-token")
+      .set("Authorization", API_TOKEN_HEADER)
       .expect(200);
 
     expect(missing.text).toBe("Invalid API token");

@@ -1,6 +1,7 @@
-import { beforeAll, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import request from "supertest";
-import type { Express } from "express";
+import { buildPriceDto } from "../../support/factories";
+import { hoursAgo } from "../../support/dates";
 import { createTestApp } from "../../support/integration/app";
 import { prisma } from "../../support/integration/db";
 import { messagesSentToToken } from "../../support/integration/discordInbox";
@@ -11,10 +12,7 @@ import {
   seedPrice,
 } from "../../support/integration/seed";
 
-let app: Express;
-beforeAll(() => {
-  app = createTestApp();
-});
+const app = createTestApp();
 
 describe("/settings", () => {
   it("GET / lists every setting with its value or null", async () => {
@@ -86,7 +84,7 @@ describe("/settings", () => {
     const ad = await seedAd();
     const de = await seedAmazonCountry();
     const fr = await seedAmazonCountry();
-    const hourAgo = new Date(Date.now() - 3_600_000);
+    const hourAgo = hoursAgo(1);
     await seedPrice({ adId: ad.id, countryId: de.countryId, value: 100, createdAt: hourAgo });
     await seedPrice({ adId: ad.id, countryId: fr.countryId, value: 100, createdAt: hourAgo });
 
@@ -94,8 +92,8 @@ describe("/settings", () => {
       .put(`/amazon/ads/${ad.id}`)
       .send({
         prices: [
-          { adId: ad.id, countryId: de.countryId, value: 20, shippedByAmazon: true },
-          { adId: ad.id, countryId: fr.countryId, value: 40, shippedByAmazon: true },
+          buildPriceDto(ad.id, de.countryId, 20),
+          buildPriceDto(ad.id, fr.countryId, 40),
         ],
       })
       .expect(200);
@@ -121,11 +119,11 @@ describe("/settings", () => {
       .expect(200);
     const ad = await seedAd();
     const { countryId } = await seedAmazonCountry();
-    await seedPrice({ adId: ad.id, countryId, value: 100, createdAt: new Date(Date.now() - 3_600_000) });
+    await seedPrice({ adId: ad.id, countryId, value: 100, createdAt: hoursAgo(1) });
 
     await request(app)
       .put(`/amazon/ads/${ad.id}`)
-      .send({ prices: [{ adId: ad.id, countryId, value: 70, shippedByAmazon: true }] })
+      .send({ prices: [buildPriceDto(ad.id, countryId, 70)] })
       .expect(200);
 
     await vi.waitFor(() => expect(messagesSentToToken(discordChannelToken(2))).toHaveLength(1));
@@ -136,11 +134,11 @@ describe("/settings", () => {
     await prisma.setting.delete({ where: { key: "priceDrop.ruleGroups" } });
     const ad = await seedAd();
     const { countryId } = await seedAmazonCountry();
-    await seedPrice({ adId: ad.id, countryId, value: 100, createdAt: new Date(Date.now() - 3_600_000) });
+    await seedPrice({ adId: ad.id, countryId, value: 100, createdAt: hoursAgo(1) });
 
     await request(app)
       .put(`/amazon/ads/${ad.id}`)
-      .send({ prices: [{ adId: ad.id, countryId, value: 10, shippedByAmazon: true }] })
+      .send({ prices: [buildPriceDto(ad.id, countryId, 10)] })
       .expect(200);
 
     await vi.waitFor(async () => {

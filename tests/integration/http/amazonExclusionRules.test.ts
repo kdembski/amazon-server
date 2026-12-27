@@ -1,14 +1,10 @@
-import { beforeAll, describe, expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 import request from "supertest";
-import type { Express } from "express";
 import { createTestApp } from "../../support/integration/app";
 import { prisma } from "../../support/integration/db";
 import { seedAmazonExclusionRule, seedCategory } from "../../support/integration/seed";
 
-let app: Express;
-beforeAll(() => {
-  app = createTestApp();
-});
+const app = createTestApp();
 
 describe("/amazon/exclusion-rules", () => {
   it("POST /batch applies every change and returns all rules", async () => {

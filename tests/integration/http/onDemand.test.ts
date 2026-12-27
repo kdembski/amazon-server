@@ -1,13 +1,9 @@
-import { beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 import request from "supertest";
-import type { Express } from "express";
 import { OnDemandQueue } from "@/modules/on-demand/services/OnDemandQueue";
 import { createTestApp } from "../../support/integration/app";
 
-let app: Express;
-beforeAll(() => {
-  app = createTestApp();
-});
+const app = createTestApp();
 
 const queue = () => OnDemandQueue.getInstance();
 const offers = [{ name: "Transcend SDXC 128GB", price: 313.22 }];

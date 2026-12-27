@@ -4,6 +4,7 @@ import { DailyStatsCronService } from "@/modules/monitoring/cron/DailyStatsCronS
 import { DiscordLogService } from "@/modules/monitoring/services/DiscordLogService";
 import { AmazonAdDailyReportSection } from "@/modules/marketplaces/amazon/services/AmazonAdDailyReportSection";
 import { ExchangeRateDailyReportSection } from "@/modules/currency/services/ExchangeRateDailyReportSection";
+import { hoursAgo } from "../../../../support/dates";
 import {
   seedAd,
   seedCurrency,
@@ -11,8 +12,6 @@ import {
   seedPln,
   seedRate,
 } from "../../../../support/integration/seed";
-
-const hoursAgo = (h: number) => new Date(Date.now() - h * 3_600_000);
 
 describe("DailyStatsCronService (MySQL)", () => {
   it("reports total/24h ad counts, PLN rates without PLN->PLN and the scraped count", async () => {

@@ -1,14 +1,10 @@
-import { beforeAll, describe, expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 import request from "supertest";
-import type { Express } from "express";
 import { createTestApp } from "../../support/integration/app";
 import { prisma } from "../../support/integration/db";
 import { seedCurrency, seedPln, seedRate } from "../../support/integration/seed";
 
-let app: Express;
-beforeAll(() => {
-  app = createTestApp();
-});
+const app = createTestApp();
 
 describe("/currencies/rates", () => {
   it("POST / creates a rate, PUT /:id changes the value and DELETE /:id removes it", async () => {

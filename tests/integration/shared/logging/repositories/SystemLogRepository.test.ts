@@ -1,11 +1,10 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { SystemLogRepository } from "@/shared/logging/repositories/SystemLogRepository";
 import { BatchDeleter } from "@/shared/common/repositories/BatchDeleter";
-import { FIXED_DATE } from "../../../../support/factories";
+import { minute } from "../../../../support/dates";
 import { prisma } from "../../../../support/integration/db";
 
 const repository = new SystemLogRepository(prisma);
-const minute = (n: number) => new Date(FIXED_DATE.getTime() + n * 60_000);
 const create = (createdAt: Date) =>
   repository.create({ level: "info", source: "test", message: "m", createdAt });
 
@@ -28,13 +27,13 @@ describe("SystemLogRepository (MySQL)", () => {
   });
 
   it("deleteOlderThan removes rows strictly before the date across batches", async () => {
-    const repository = new SystemLogRepository(prisma, new BatchDeleter(prisma, 2));
+    const batchedRepository = new SystemLogRepository(prisma, new BatchDeleter(prisma, 2));
     await create(minute(0));
     await create(minute(1));
     await create(minute(2));
     const boundary = await create(minute(3));
 
-    expect(await repository.deleteOlderThan(minute(3))).toBe(3);
+    expect(await batchedRepository.deleteOlderThan(minute(3))).toBe(3);
     expect((await prisma.systemLog.findMany()).map((l) => l.id)).toEqual([boundary.id]);
   });
 

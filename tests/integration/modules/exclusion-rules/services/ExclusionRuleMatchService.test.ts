@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ExclusionRuleMatchService } from "@/modules/exclusion-rules/services/ExclusionRuleMatchService";
 import { AmazonExclusionRuleTarget } from "@/modules/marketplaces/amazon/services/AmazonExclusionRuleTarget";
 import { AmazonAdScrapingService } from "@/modules/marketplaces/amazon/services/AmazonAdScrapingService";
@@ -11,8 +11,11 @@ const flags = async () => {
 };
 
 describe("ExclusionRuleMatchService (MySQL)", () => {
-  it("excludes ads on the first run, then picks up new ads and rule changes made anywhere", async () => {
+  beforeEach(() => {
     vi.spyOn(console, "log").mockImplementation(() => {});
+  });
+
+  it("excludes ads on the first run, then picks up new ads and rule changes made anywhere", async () => {
     const service = new ExclusionRuleMatchService([new AmazonExclusionRuleTarget()]);
     await seedAd({ name: "Sony WH-1000XM5" });
     await seedAd({ name: "Bose QC45" });
@@ -39,7 +42,6 @@ describe("ExclusionRuleMatchService (MySQL)", () => {
   });
 
   it("feeds GET /scrap through AmazonAdScrapingService once the ads are checked", async () => {
-    vi.spyOn(console, "log").mockImplementation(() => {});
     await seedAd({ name: "Sony WH-1000XM5" });
     const bose = await seedAd({ name: "Bose QC45" });
     await seedAmazonExclusionRule({ value: "sony" });
@@ -52,7 +54,6 @@ describe("ExclusionRuleMatchService (MySQL)", () => {
   });
 
   it("excludes ads of an inactive category until it is activated", async () => {
-    vi.spyOn(console, "log").mockImplementation(() => {});
     const service = new ExclusionRuleMatchService([new AmazonExclusionRuleTarget()]);
     const inactive = await seedCategory({ active: false });
     await seedAd({ name: "Sony A7" });
@@ -73,7 +74,6 @@ describe("ExclusionRuleMatchService (MySQL)", () => {
   });
 
   it("applies a category rule only to ads of that category", async () => {
-    vi.spyOn(console, "log").mockImplementation(() => {});
     const a = await seedCategory();
     const b = await seedCategory();
     await seedAd({ name: "Sony A7", categoryId: a.id });

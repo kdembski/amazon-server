@@ -12,7 +12,7 @@ const countryOutlier = (channel: string, createdAt: Date) =>
   });
 
 describe("HourlyStatsCronService (MySQL)", () => {
-  it("counts each event type and conversion channel from the last hour only, in the embed order", async () => {
+  it("counts each event type and country outlier channel from the last hour only, in the embed order", async () => {
     const sendHourly = vi.fn();
     const service = new HourlyStatsCronService(
       { sendHourly } as unknown as DiscordLogService
@@ -46,5 +46,4 @@ describe("HourlyStatsCronService (MySQL)", () => {
       }
     );
   });
-
 });
