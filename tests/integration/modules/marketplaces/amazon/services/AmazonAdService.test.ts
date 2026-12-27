@@ -71,6 +71,25 @@ describe("AmazonAdService (MySQL)", () => {
       expect(sentGroups.map((g) => g.map((p) => p.value.toNumber()))).toEqual([[40, 100]]);
     });
 
+    it("keeps an unchanged price in one row and reports its drop only once", async () => {
+      const { service, pricing } = buildAdService();
+      const ad = await seedAd();
+      const { countryId } = await seedAmazonCountry();
+      await seedPrice({ adId: ad.id, countryId, value: 100, createdAt: new Date(Date.now() - 3_600_000) });
+      const price = { adId: ad.id, countryId, value: 40, shippedByAmazon: true };
+
+      await service.updatePrices(ad.id, [price]);
+      await vi.waitFor(() => expect(pricing.send).toHaveBeenCalledTimes(1));
+      await new Promise((resolve) => setTimeout(resolve, 20));
+      await service.updatePrices(ad.id, [price]);
+      await new Promise((resolve) => setTimeout(resolve, 200));
+
+      const prices = await prisma.amazonAdPrice.findMany({ where: { adId: ad.id }, orderBy: { createdAt: "asc" } });
+      expect(prices.map((p) => p.value.toNumber())).toEqual([100, 40]);
+      expect(prices[1].lastSeenAt!.getTime()).toBeGreaterThan(prices[1].createdAt.getTime());
+      expect(pricing.send).toHaveBeenCalledTimes(1);
+    });
+
     it("stores the valid prices and counts ad_scraped when one price of the batch is invalid", async () => {
       const { service } = buildAdService();
       const ad = await seedAd();

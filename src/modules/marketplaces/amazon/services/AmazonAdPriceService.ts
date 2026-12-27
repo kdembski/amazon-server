@@ -1,7 +1,9 @@
 import _ from "lodash";
+import { Prisma } from "@prisma/client";
 import { AmazonAdPriceCreateMapper } from "@/modules/marketplaces/amazon/mappers/AmazonAdPriceCreateMapper";
 import { AmazonAdPriceRepository } from "@/modules/marketplaces/amazon/repositories/AmazonAdPriceRepository";
 import { AmazonAdPriceCreateDto } from "@/modules/marketplaces/amazon/dtos/AmazonAdPriceDtos";
+import { AmazonAdLatestPriceRow } from "@/modules/marketplaces/amazon/types/amazon-ad-latest-price-row";
 import { CreatableService } from "@/shared/crud/services/CreatableService";
 import { isDatabaseUnavailable } from "@/shared/http/isDatabaseUnavailable";
 import { SystemLogService } from "@/shared/logging/services/SystemLogService";
@@ -35,19 +37,45 @@ export class AmazonAdPriceService {
     );
   }
 
-  // One INSERT; after a row error the valid prices are stored one by one. A database
-  // that cannot be reached rejects, so the scraper sends the batch again.
+  // A price equal to the newest stored one of its ad and country only marks that one as seen again; the others go
+  // in one INSERT, and after a row error the valid ones are stored one by one. A database that cannot be reached
+  // rejects, so the scraper sends the batch again.
   async store(prices: AmazonAdPriceCreateDto[]) {
+    if (!prices.length) return;
+
+    const latest = await this.repository.getLatestByAds(_.uniq(prices.map((price) => price.adId)));
+    const latestByKey = new Map(latest.map((row) => [this.getKey(row), row]));
+    const [seen, changed] = _.partition(prices, (price) => this.isUnchanged(price, latestByKey.get(this.getKey(price))));
+
+    if (seen.length) {
+      const keys = seen.map((price) => latestByKey.get(this.getKey(price))!);
+      await this.repository.touch(keys, this.createMapper.getTimestamp());
+    }
+    if (!changed.length) return;
+
     try {
-      await this.createMany(prices);
+      await this.createMany(changed);
     } catch (error) {
       if (isDatabaseUnavailable(error)) throw error;
-      await this.createOneByOne(prices, error);
+      await this.createOneByOne(changed, error);
     }
   }
 
   deleteOlderThan(date: Date) {
     return this.repository.deleteOlderThan(date);
+  }
+
+  private getKey({ adId, countryId }: { adId: number; countryId: number }) {
+    return `${adId}:${countryId}`;
+  }
+
+  // The column rounds to 2 decimal places, so a value is compared as it would be stored
+  private isUnchanged(price: AmazonAdPriceCreateDto, latest?: AmazonAdLatestPriceRow) {
+    return (
+      !!latest &&
+      Boolean(latest.shippedByAmazon) === (price.shippedByAmazon === true) &&
+      new Prisma.Decimal(price.value).toDecimalPlaces(2).equals(latest.value)
+    );
   }
 
   // Stores the valid prices of an INSERT that failed as a whole, one ad after another

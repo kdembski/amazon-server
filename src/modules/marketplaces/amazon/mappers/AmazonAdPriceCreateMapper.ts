@@ -10,6 +10,7 @@ export class AmazonAdPriceCreateMapper
     >
 {
   toCreateInput(dto: AmazonAdPriceCreateDto) {
+    const createdAt = this.getTimestamp();
     return {
       value: dto.value,
       shippedByAmazon: dto.shippedByAmazon === true,
@@ -19,22 +20,25 @@ export class AmazonAdPriceCreateMapper
       ad: {
         connect: { id: dto.adId },
       },
-      createdAt: this.getCreatedAt(),
+      createdAt,
+      lastSeenAt: createdAt,
     };
   }
 
   toCreateManyInput(dto: AmazonAdPriceCreateDto): Prisma.AmazonAdPriceCreateManyInput {
+    const createdAt = this.getTimestamp();
     return {
       value: dto.value,
       shippedByAmazon: dto.shippedByAmazon === true,
       countryId: dto.countryId,
       adId: dto.adId,
-      createdAt: this.getCreatedAt(),
+      createdAt,
+      lastSeenAt: createdAt,
     };
   }
 
   // TIMESTAMP(2) rounds milliseconds; a key with them would not find the row Prisma reads back after an insert
-  private getCreatedAt() {
+  getTimestamp() {
     return new Date(Math.floor(Date.now() / 10) * 10);
   }
 }
