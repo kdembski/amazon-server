@@ -128,13 +128,13 @@ export function fakeSettingService(
   const set = vi.fn();
   const invalidate = vi.fn();
   // Same naming and order as SettingService, read from `values` and `channels`
-  const getChannelName = vi.fn(async (id: number) => {
-    return channels.find((channel) => channel.id === id)?.name ?? `#${id}`;
-  });
   const getRuleGroupChannels = async (key: "countryOutlier.ruleGroups" | "priceDrop.ruleGroups") => {
     const groups = (await get(key)) as Settings[typeof key] | undefined;
     const ids = [...new Set((groups ?? []).flat().map((rule) => rule.channelId))];
-    return Promise.all(ids.map(async (id) => ({ id, name: await getChannelName(id) })));
+    return ids.map((id) => ({
+      id,
+      name: channels.find((channel) => channel.id === id)?.name ?? `#${id}`,
+    }));
   };
   const getCountryOutlierChannels = vi.fn(() => getRuleGroupChannels("countryOutlier.ruleGroups"));
   const getPriceDropChannels = vi.fn(() => getRuleGroupChannels("priceDrop.ruleGroups"));
@@ -145,7 +145,6 @@ export function fakeSettingService(
     getChannels,
     set,
     invalidate,
-    getChannelName,
     getCountryOutlierChannels,
     getPriceDropChannels,
     getKeysReferencingChannel,
@@ -157,7 +156,6 @@ export function fakeSettingService(
     getChannels,
     set,
     invalidate,
-    getChannelName,
     getCountryOutlierChannels,
     getPriceDropChannels,
     getKeysReferencingChannel,

@@ -1,5 +1,3 @@
-import { AmazonCountryRepository } from "@/modules/marketplaces/amazon/repositories/AmazonCountryRepository";
-
 export interface AmazonCountryCreateDto {
   countryId: number;
   tld: string;
@@ -12,7 +10,3 @@ export interface AmazonCountryUpdateDto {
   scraped: boolean;
   active: boolean;
 }
-
-export type AmazonCountrySelectDto = NonNullable<
-  Awaited<ReturnType<AmazonCountryRepository["getById"]>>
->;

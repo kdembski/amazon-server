@@ -42,7 +42,8 @@ describe("CurrencyExchangeRateRepository (MySQL)", () => {
     expect(created.value.toString()).toBe("4.3");
 
     await repository.upsertBySourceAndTarget(ids, create, { value: 4.5 });
-    expect((await repository.getById(created.id))?.value.toString()).toBe("4.5");
+    const updated = await prisma.currencyExchangeRate.findUnique({ where: { id: created.id } });
+    expect(updated?.value.toString()).toBe("4.5");
   });
 
   it("rejects a duplicate source/target pair with P2002", async () => {
@@ -60,6 +61,6 @@ describe("CurrencyExchangeRateRepository (MySQL)", () => {
 
     await repository.delete(rate.id);
 
-    expect(await repository.getById(rate.id)).toBeNull();
+    expect(await prisma.currencyExchangeRate.findUnique({ where: { id: rate.id } })).toBeNull();
   });
 });

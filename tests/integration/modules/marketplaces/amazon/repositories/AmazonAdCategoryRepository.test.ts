@@ -49,9 +49,7 @@ describe("AmazonAdCategoryRepository (MySQL)", () => {
     });
   });
 
-  it("getById throws P2025 for a missing id and delete cascades to ads", async () => {
-    await expect(repository.getById(999)).rejects.toMatchObject({ code: "P2025" });
-
+  it("delete cascades to ads", async () => {
     const category = await seedCategory();
     await prisma.amazonAd.create({
       data: {

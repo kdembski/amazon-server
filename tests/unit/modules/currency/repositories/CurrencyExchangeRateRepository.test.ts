@@ -27,13 +27,8 @@ describe("CurrencyExchangeRateRepository", () => {
   it("reads with source and target included", async () => {
     const { repository, delegate } = setup();
 
-    await repository.getById(1);
     await repository.getByTargetCode("PLN");
 
-    expect(delegate.findUnique).toHaveBeenNthCalledWith(1, {
-      where: { id: 1 },
-      select,
-    });
     expect(delegate.findMany).toHaveBeenCalledWith({
       where: { target: { code: "PLN" } },
       select,

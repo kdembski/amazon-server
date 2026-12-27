@@ -16,7 +16,7 @@ describe("AmazonCountryRepository (MySQL)", () => {
 
     await repository.update(countryId, { tld: "com.be", active: true });
 
-    expect(await repository.getById(countryId)).toMatchObject({
+    expect(await prisma.amazonCountry.findUnique({ where: { countryId } })).toMatchObject({
       countryId,
       tld: "com.be",
       active: true,

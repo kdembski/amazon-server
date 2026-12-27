@@ -10,6 +10,5 @@ export interface DiscordChannelUpdateDto {
   token?: string;
 }
 
-export type DiscordChannelSelectDto = NonNullable<
-  Awaited<ReturnType<DiscordChannelRepository["getById"]>>
->;
+export type DiscordChannelSelectDto =
+  Awaited<ReturnType<DiscordChannelRepository["getAll"]>>[number];

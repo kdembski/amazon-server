@@ -8,7 +8,6 @@ type Category = ReturnType<typeof buildCategory>;
 
 const setup = () => {
   const repository = {
-    getById: vi.fn(),
     getAll: vi.fn().mockResolvedValue([]),
     getForScraping: vi.fn().mockResolvedValue(buildCategory()),
     create: vi.fn().mockResolvedValue({}),

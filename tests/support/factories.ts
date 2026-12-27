@@ -1,10 +1,9 @@
+import { Currency } from "@prisma/client";
 import { Decimal } from "@prisma/client/runtime/client";
 import { AmazonAdSelectDto } from "@/modules/marketplaces/amazon/dtos/AmazonAdDtos";
 import { AmazonAdPriceSelectDto } from "@/modules/marketplaces/amazon/dtos/AmazonAdPriceDtos";
 import { AmazonAdCategorySelectDto } from "@/modules/marketplaces/amazon/dtos/AmazonAdCategoryDtos";
-import { CurrencySelectDto } from "@/modules/currency/dtos/CurrencyDtos";
 import { CurrencyExchangeRateSelectDto } from "@/modules/currency/dtos/CurrencyExchangeRateDtos";
-import { AmazonExclusionRuleSelectDto } from "@/modules/marketplaces/amazon/dtos/AmazonExclusionRuleDtos";
 import { ListingPrice } from "@/modules/anomalies/types/listing-price.types";
 import { Settings } from "@/modules/settings/types/settings.types";
 
@@ -14,8 +13,8 @@ let seq = 0;
 const nextId = () => ++seq;
 
 export const buildCurrency = (
-  overrides: Partial<CurrencySelectDto> = {}
-): CurrencySelectDto => ({
+  overrides: Partial<Currency> = {}
+): Currency => ({
   id: nextId(),
   name: "Polish zloty",
   code: "PLN",
@@ -158,17 +157,6 @@ export const buildRate = (
     ...rest,
   };
 };
-
-export const buildAmazonExclusionRule = (
-  overrides: Partial<AmazonExclusionRuleSelectDto> = {}
-): AmazonExclusionRuleSelectDto => ({
-  id: nextId(),
-  value: "refurbished",
-  categoryId: null,
-  inverted: false,
-  createdAt: FIXED_DATE,
-  ...overrides,
-});
 
 // The settings production runs with, channels 1-8 as seedDiscordChannels() inserts them.
 export const TEST_SETTINGS: Settings = {

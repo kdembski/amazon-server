@@ -18,7 +18,7 @@ describe("CountryRepository (MySQL)", () => {
 
     await repository.update(country.id, { currency: { connect: { id: eur.id } } });
 
-    expect((await repository.getById(country.id))?.currencyId).toBe(eur.id);
+    expect((await prisma.country.findUnique({ where: { id: country.id } }))?.currencyId).toBe(eur.id);
   });
 
   it("deleting the currency cascades to its countries", async () => {

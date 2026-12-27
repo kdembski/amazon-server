@@ -209,13 +209,6 @@ describe("SettingService channels", () => {
     expect(await service.getKeysReferencingChannel(3)).toEqual(["reports.channelId"]);
   });
 
-  it("getChannelName names a missing channel by its id", async () => {
-    const { service } = setup([], [channel(1)]);
-
-    expect(await service.getChannelName(1)).toBe("channel-1");
-    expect(await service.getChannelName(5)).toBe("#5");
-  });
-
   it("getCountryOutlierChannels lists the channels of the rules once, in rule order", async () => {
     const groups = [[{ channelId: 2 }, { channelId: 1 }], [{ channelId: 2 }, { channelId: 9 }]];
     const { service } = setup([{ key: "countryOutlier.ruleGroups", value: groups }], [channel(1), channel(2)]);

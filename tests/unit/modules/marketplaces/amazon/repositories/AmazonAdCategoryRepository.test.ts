@@ -12,13 +12,11 @@ const setup = () => {
 };
 
 describe("AmazonAdCategoryRepository", () => {
-  it("reads by id and all", async () => {
+  it("reads all", async () => {
     const { repository, delegate } = setup();
 
-    await repository.getById(1);
     await repository.getAll();
 
-    expect(delegate.findUniqueOrThrow).toHaveBeenCalledWith({ where: { id: 1 } });
     expect(delegate.findMany).toHaveBeenCalledWith();
   });
 

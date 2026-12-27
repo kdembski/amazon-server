@@ -11,14 +11,12 @@ const setup = () => {
 };
 
 describe("AmazonCountryRepository", () => {
-  it("reads by country id, all and the scraped ones", async () => {
+  it("reads all and the scraped ones", async () => {
     const { repository, delegate } = setup();
 
-    await repository.getById(1);
     await repository.getAll();
     await repository.getForScraping();
 
-    expect(delegate.findUnique).toHaveBeenCalledWith({ where: { countryId: 1 } });
     expect(delegate.findMany).toHaveBeenCalledWith();
     expect(delegate.findMany).toHaveBeenCalledWith({
       where: { scraped: true },

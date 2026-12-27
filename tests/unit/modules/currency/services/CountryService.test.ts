@@ -4,7 +4,6 @@ import { CountryRepository } from "@/modules/currency/repositories/CountryReposi
 
 const setup = () => {
   const repository = {
-    getById: vi.fn(),
     getAll: vi.fn().mockResolvedValue([]),
     create: vi.fn().mockResolvedValue({}),
     update: vi.fn().mockResolvedValue({}),

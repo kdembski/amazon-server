@@ -8,10 +8,6 @@ export class AmazonAdCategoryRepository {
     this.delegate = prisma.amazonAdCategory;
   }
 
-  getById(id: number) {
-    return this.delegate.findUniqueOrThrow({ where: { id } });
-  }
-
   getAll() {
     return this.delegate.findMany();
   }

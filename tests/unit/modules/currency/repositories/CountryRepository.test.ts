@@ -9,13 +9,11 @@ const setup = () => {
 };
 
 describe("CountryRepository", () => {
-  it("reads by id and all", async () => {
+  it("reads all", async () => {
     const { repository, delegate } = setup();
 
-    await repository.getById(1);
     await repository.getAll();
 
-    expect(delegate.findUnique).toHaveBeenCalledWith({ where: { id: 1 } });
     expect(delegate.findMany).toHaveBeenCalledWith();
   });
 

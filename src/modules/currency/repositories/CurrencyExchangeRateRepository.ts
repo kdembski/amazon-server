@@ -18,13 +18,6 @@ export class CurrencyExchangeRateRepository {
     this.delegate = prisma.currencyExchangeRate;
   }
 
-  getById(id: number) {
-    return this.delegate.findUnique({
-      where: { id },
-      select: this.structure,
-    });
-  }
-
   getByTargetCode(targetCode: string) {
     return this.delegate.findMany({
       where: { target: { code: targetCode } },

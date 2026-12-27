@@ -1,15 +1,17 @@
 import CurrencyApi from "@everapi/freecurrencyapi-js";
+import { Currency } from "@prisma/client";
 import { CurrencyExchangeRateService } from "@/modules/currency/services/CurrencyExchangeRateService";
 import { CurrencyService } from "@/modules/currency/services/CurrencyService";
 import { SystemLogService } from "@/shared/logging/services/SystemLogService";
 import { CronService } from "@/shared/system/CronService";
+
+const TARGET_CODE = "PLN";
 
 export class CurrencyExchangeRateCronService extends CronService {
   protected readonly cronTime = "00 00 20 * * *";
   private exchangeRateService;
   private currencyService;
   private currencyApi;
-  private targetCode = "PLN";
 
   constructor(
     exchangeRateService = new CurrencyExchangeRateService(),
@@ -27,39 +29,41 @@ export class CurrencyExchangeRateCronService extends CronService {
     let sourceCodes: string[] = [];
     try {
       const currencies = await this.currencyService.getAll();
-      const target = currencies.find((c) => c.code === this.targetCode);
-      if (!target) return this.warnMissingCurrency(this.targetCode);
+      const target = currencies.find((currency) => currency.code === TARGET_CODE);
+      if (!target) return this.warnMissingCurrency(TARGET_CODE);
 
-      const sources = currencies.filter((c) => c !== target);
-      sourceCodes = sources.map((c) => c.code);
+      const sources = currencies.filter((currency) => currency !== target);
+      sourceCodes = sources.map((currency) => currency.code);
       const response = await this.currencyApi.latest({
-        base_currency: this.targetCode,
+        base_currency: TARGET_CODE,
         currencies: sourceCodes.join(","),
       });
-      await Promise.all(
-        sources.map((source) => {
-          const rate = response.data[source.code];
-          if (!rate) return this.warnMissingRate(source.code);
-
-          const ids = { sourceId: source.id, targetId: target.id };
-          return this.exchangeRateService.upsertBySourceAndTarget(ids, {
-            value: 1 / rate,
-          });
-        })
-      );
+      await this.storeRates(sources, target, response.data);
       await this.exchangeRateService.refreshPlnRates();
       this.logger.info(
         "CurrencyExchangeRateCronService",
         "Currency exchange rates updated",
-        { target: this.targetCode, rates: response.data }
+        { target: TARGET_CODE, rates: response.data }
       );
     } catch (error) {
       this.logger.error(
         "CurrencyExchangeRateCronService",
         "Currency exchange rates update failed",
-        { error, target: this.targetCode, sources: sourceCodes }
+        { error, target: TARGET_CODE, sources: sourceCodes }
       );
     }
+  }
+
+  private storeRates(sources: Currency[], target: Currency, rates: Record<string, number>) {
+    return Promise.all(
+      sources.map((source) => {
+        const rate = rates[source.code];
+        if (!rate) return this.warnMissingRate(source.code);
+
+        const ids = { sourceId: source.id, targetId: target.id };
+        return this.exchangeRateService.upsertBySourceAndTarget(ids, { value: 1 / rate });
+      })
+    );
   }
 
   private warnMissingCurrency(code: string) {

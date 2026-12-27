@@ -4,7 +4,6 @@ import { AmazonCountryRepository } from "@/modules/marketplaces/amazon/repositor
 
 const setup = () => {
   const repository = {
-    getById: vi.fn(),
     getAll: vi.fn().mockResolvedValue([]),
     getForScraping: vi.fn().mockResolvedValue([]),
     create: vi.fn().mockResolvedValue({}),

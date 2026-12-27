@@ -8,10 +8,6 @@ export class AmazonCountryRepository {
     this.delegate = prisma.amazonCountry;
   }
 
-  getById(countryId: number) {
-    return this.delegate.findUnique({ where: { countryId } });
-  }
-
   getAll() {
     return this.delegate.findMany();
   }

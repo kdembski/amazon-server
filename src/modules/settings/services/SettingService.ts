@@ -53,12 +53,6 @@ export class SettingService {
     return this.cache.channels!;
   }
 
-  // A channel missing in DiscordChannel is named #id
-  async getChannelName(id: number) {
-    const channels = await this.getChannels();
-    return channels.find((channel) => channel.id === id)?.name ?? `#${id}`;
-  }
-
   getCountryOutlierChannels() {
     return this.getRuleGroupChannels("countryOutlier.ruleGroups");
   }
@@ -70,15 +64,7 @@ export class SettingService {
   async getKeysReferencingChannel(id: number) {
     const settings = await this.getAll();
     return settings
-      .filter(({ key, value }) => {
-        if (key.endsWith(".channelId")) return value === id;
-        if (key.endsWith(".ruleGroups") && value) {
-          return (value as { channelId: number }[][]).some((group) => {
-            return group.some((rule) => rule.channelId === id);
-          });
-        }
-        return false;
-      })
+      .filter((setting) => this.isReferencing(setting, id))
       .map(({ key }) => key);
   }
 
@@ -114,7 +100,21 @@ export class SettingService {
   private async getRuleGroupChannels(key: "countryOutlier.ruleGroups" | "priceDrop.ruleGroups") {
     const ruleGroups = await this.get(key);
     const ids = _.uniq((ruleGroups ?? []).flat().map((rule) => rule.channelId));
-    return Promise.all(ids.map(async (id) => ({ id, name: await this.getChannelName(id) })));
+    const channels = await this.getChannels();
+
+    // A channel missing in DiscordChannel is named #id
+    return ids.map((id) => ({
+      id,
+      name: channels.find((channel) => channel.id === id)?.name ?? `#${id}`,
+    }));
+  }
+
+  private isReferencing({ key, value }: SettingSelectDto, channelId: number) {
+    if (key.endsWith(".channelId")) return value === channelId;
+    if (!key.endsWith(".ruleGroups") || !value) return false;
+
+    const rules = (value as { channelId: number }[][]).flat();
+    return rules.some((rule) => rule.channelId === channelId);
   }
 
   private async getValues() {

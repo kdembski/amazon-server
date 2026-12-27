@@ -50,23 +50,14 @@ export class DiscordChannelService {
     const valid = this.validator.validateCreate(dto);
     const channel = await this.repository.create(this.createMapper.toCreateInput(valid));
 
-    this.settingService.invalidate();
-    this.logger.info("DiscordChannelService", `Discord channel ${channel.name} created`, {
-      channel: this.mask(channel),
-    });
-    return this.mask(channel);
+    return this.finishChange(channel, "created");
   }
 
   async update(id: number, dto: unknown) {
     const valid = this.validator.validateUpdate(dto);
     const channel = await this.repository.update(id, this.updateMapper.toUpdateInput(valid));
 
-    this.settingService.invalidate();
-    this.logger.info("DiscordChannelService", `Discord channel ${channel.name} updated`, {
-      channel: this.mask(channel),
-      tokenChanged: valid.token !== undefined,
-    });
-    return this.mask(channel);
+    return this.finishChange(channel, "updated", { tokenChanged: valid.token !== undefined });
   }
 
   async delete(id: number) {
@@ -76,11 +67,7 @@ export class DiscordChannelService {
     }
 
     const channel = await this.repository.delete(id);
-    this.settingService.invalidate();
-    this.logger.info("DiscordChannelService", `Discord channel ${channel.name} deleted`, {
-      channel: this.mask(channel),
-    });
-    return this.mask(channel);
+    return this.finishChange(channel, "deleted");
   }
 
   // Does not wait for Discord: DiscordService retries in the background.
@@ -103,6 +90,21 @@ export class DiscordChannelService {
     }
 
     this.getClient(channel).send(options);
+  }
+
+  private finishChange(
+    channel: DiscordChannelSelectDto,
+    action: "created" | "updated" | "deleted",
+    context: Record<string, unknown> = {}
+  ) {
+    const masked = this.mask(channel);
+
+    this.settingService.invalidate();
+    this.logger.info("DiscordChannelService", `Discord channel ${channel.name} ${action}`, {
+      channel: masked,
+      ...context,
+    });
+    return masked;
   }
 
   private getClient(channel: DiscordChannelSelectDto) {

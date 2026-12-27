@@ -9,13 +9,11 @@ const setup = () => {
 };
 
 describe("DiscordChannelRepository", () => {
-  it("reads by id and all ordered by id", async () => {
+  it("reads all ordered by id", async () => {
     const { repository, delegate } = setup();
 
-    await repository.getById(1);
     await repository.getAll();
 
-    expect(delegate.findUnique).toHaveBeenCalledWith({ where: { id: 1 } });
     expect(delegate.findMany).toHaveBeenCalledWith({ orderBy: { id: "asc" } });
   });
 

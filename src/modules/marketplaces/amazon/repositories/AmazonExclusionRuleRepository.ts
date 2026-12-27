@@ -11,10 +11,6 @@ export class AmazonExclusionRuleRepository {
     this.delegate = prisma.amazonExclusionRule;
   }
 
-  getById(id: number) {
-    return this.delegate.findUniqueOrThrow({ where: { id } });
-  }
-
   getAll() {
     return this.delegate.findMany({ orderBy: { id: "asc" } });
   }

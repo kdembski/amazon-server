@@ -19,6 +19,6 @@ describe("CurrencyRepository (MySQL)", () => {
     expect((await repository.getAll()).map((c) => [c.id, c.symbol])).toEqual([[eur.id, "€"]]);
 
     await repository.delete(eur.id);
-    expect(await repository.getById(eur.id)).toBeNull();
+    expect(await prisma.currency.findUnique({ where: { id: eur.id } })).toBeNull();
   });
 });

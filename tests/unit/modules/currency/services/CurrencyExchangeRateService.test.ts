@@ -7,7 +7,6 @@ import { resetSingleton } from "../../../../support/fakes";
 
 const setup = () => {
   const repository = {
-    getById: vi.fn(),
     getByTargetCode: vi.fn().mockResolvedValue([]),
     create: vi.fn().mockResolvedValue({}),
     update: vi.fn().mockResolvedValue({}),
