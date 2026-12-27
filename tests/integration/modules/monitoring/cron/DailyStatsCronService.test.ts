@@ -17,8 +17,7 @@ const hoursAgo = (h: number) => new Date(Date.now() - h * 3_600_000);
 describe("DailyStatsCronService (MySQL)", () => {
   it("reports total/24h ad counts, PLN rates without PLN->PLN and the scraped count", async () => {
     const sendDaily = vi.fn();
-    // Default AmazonAdService: real repositories; Discord senders inside it
-    // hit the WebhookClient mock from setup.ts.
+    // Default AmazonAdService: real repositories
     const service = new DailyStatsCronService(
       [
         new AmazonAdDailyReportSection(),
