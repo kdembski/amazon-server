@@ -17,6 +17,11 @@ const details = {
   gtin: "00012345678905, 4006381333931",
   other: "",
 } as AmazonDetailsOutput;
+const offers = [
+  { name: "a", price: 1, site: "Allegro", image: "https://a.allegroimg.com/s360/x" },
+  { name: "b", price: 2, site: "Ceneo" },
+  { name: "c", price: 3, site: "Ceneo", image: "https://ceneostatic.pl/p/f-y.jpg" },
+];
 
 describe("AmazonDealCheckPromptBuilder", () => {
   afterEach(() => {
@@ -49,12 +54,6 @@ describe("AmazonDealCheckPromptBuilder", () => {
   });
 
   it("puts the Amazon image and each offer thumbnail in its tag, skipping offers without an image", () => {
-    const offers = [
-      { name: "a", price: 1, site: "Allegro", image: "https://a.allegroimg.com/s360/x" },
-      { name: "b", price: 2, site: "Ceneo" },
-      { name: "c", price: 3, site: "Ceneo", image: "https://ceneostatic.pl/p/f-y.jpg" },
-    ];
-
     expect(builder.getFilterContent(ad, offers)).toEqual([
       "<produkt>",
       { url: "https://img/a" },
@@ -66,8 +65,11 @@ describe("AmazonDealCheckPromptBuilder", () => {
       { url: "https://ceneostatic.pl/p/t-y.jpg" },
       "</oferta>",
     ]);
+  });
+
+  it("keeps full-size images in the valuation content", () => {
     expect(builder.getValuationContent(ad, "p", offers)).toEqual(
-      expect.arrayContaining([{ url: offers[0]!.image }, { url: offers[2]!.image }])
+      expect.arrayContaining([{ url: offers[0].image }, { url: offers[2].image }])
     );
   });
 
