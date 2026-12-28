@@ -12,6 +12,7 @@ import {
   AMAZON_DEAL_CHECK_VALUATION_PROMPT,
   AMAZON_DEAL_CHECK_VALUATION_SCHEMA,
 } from "@/modules/marketplaces/amazon/helpers/deal-check-valuation-prompt";
+import { AmazonDealCheckSourceService } from "@/modules/marketplaces/amazon/services/AmazonDealCheckSourceService";
 import { buildAd } from "@tests/support/factories";
 import { fakeSystemLogService } from "@tests/support/fakes";
 
@@ -93,7 +94,11 @@ const setup = (outputs: unknown[] = [productOutput(), filterOutput(), valuationO
   };
   const request = vi.fn(async (site: string) => outputsBySite[site]);
   const logger = fakeSystemLogService();
-  const analyzer = new AmazonDealCheckAnalyzer({ run } as never, { request } as never, logger.service);
+  const analyzer = new AmazonDealCheckAnalyzer(
+    { run } as never,
+    new AmazonDealCheckSourceService({ request } as never),
+    logger.service
+  );
   return { analyzer, run, request, logger };
 };
 
