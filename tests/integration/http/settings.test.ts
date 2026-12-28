@@ -89,12 +89,18 @@ describe("/settings", () => {
     await seedPrice({ adId: ad.id, countryId: fr.countryId, value: 100, createdAt: hourAgo });
 
     await request(app)
-      .put(`/amazon/ads/${ad.id}`)
+      .post("/amazon/ads/batch")
       .send({
         prices: [
-          buildPriceDto(ad.id, de.countryId, 20),
-          buildPriceDto(ad.id, fr.countryId, 40),
+          {
+            id: ad.id,
+            prices: [
+              buildPriceDto(ad.id, de.countryId, 20),
+              buildPriceDto(ad.id, fr.countryId, 40),
+            ],
+          },
         ],
+        deleted: [],
       })
       .expect(200);
 
@@ -122,8 +128,8 @@ describe("/settings", () => {
     await seedPrice({ adId: ad.id, countryId, value: 100, createdAt: hoursAgo(1) });
 
     await request(app)
-      .put(`/amazon/ads/${ad.id}`)
-      .send({ prices: [buildPriceDto(ad.id, countryId, 70)] })
+      .post("/amazon/ads/batch")
+      .send({ prices: [{ id: ad.id, prices: [buildPriceDto(ad.id, countryId, 70)] }], deleted: [] })
       .expect(200);
 
     await vi.waitFor(() => expect(messagesSentToToken(discordChannelToken(2))).toHaveLength(1));
@@ -137,8 +143,8 @@ describe("/settings", () => {
     await seedPrice({ adId: ad.id, countryId, value: 100, createdAt: hoursAgo(1) });
 
     await request(app)
-      .put(`/amazon/ads/${ad.id}`)
-      .send({ prices: [buildPriceDto(ad.id, countryId, 10)] })
+      .post("/amazon/ads/batch")
+      .send({ prices: [{ id: ad.id, prices: [buildPriceDto(ad.id, countryId, 10)] }], deleted: [] })
       .expect(200);
 
     await vi.waitFor(async () => {

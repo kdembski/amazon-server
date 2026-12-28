@@ -67,6 +67,8 @@ export class ResponseErrorService {
       case PrismaErrorCode.UniqueConstraint:
       case PrismaErrorCode.ForeignKeyConstraint:
         return 422;
+      case PrismaErrorCode.RecordNotFound:
+        return 404;
       default:
         return 500;
     }

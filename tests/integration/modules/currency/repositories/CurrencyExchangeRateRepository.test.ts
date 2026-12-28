@@ -31,12 +31,7 @@ describe("CurrencyExchangeRateRepository (MySQL)", () => {
     const eur = await seedCurrency({ code: "EUR" });
     const ids = { sourceId: eur.id, targetId: pln.id };
     const stamps = { createdAt: new Date(), updatedAt: new Date() };
-    const create = {
-      value: 4.3,
-      source: { connect: { id: eur.id } },
-      target: { connect: { id: pln.id } },
-      ...stamps,
-    };
+    const create = { value: 4.3, ...ids, ...stamps };
 
     const created = await repository.upsertBySourceAndTarget(ids, create, { value: 4.5 });
     expect(created.value.toString()).toBe("4.3");

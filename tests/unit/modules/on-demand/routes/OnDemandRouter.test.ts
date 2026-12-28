@@ -4,7 +4,7 @@ import { OnDemandController } from "@/modules/on-demand/controllers/OnDemandCont
 import { fakeRouter, routeTable } from "@tests/support/fakes";
 
 describe("OnDemandRouter", () => {
-  it("is mounted at /<site>/<type> and registers the scrap and batch routes", () => {
+  it("is mounted at /<site>/<type> and registers the claim and batch routes", () => {
     const controller = { getForScraping: vi.fn(), applyBatch: vi.fn() };
     const { router, calls } = fakeRouter();
     const onDemandRouter = new OnDemandRouter(
@@ -17,13 +17,13 @@ describe("OnDemandRouter", () => {
     expect(onDemandRouter.path).toBe("/skapiec/search");
     expect(onDemandRouter.build().router).toBe(router);
     expect(routeTable(calls)).toEqual([
-      ["get", "/scrap"],
+      ["post", "/claim"],
       ["post", "/batch"],
     ]);
 
     (calls[0].handler as Function)("req", "res");
-    expect(controller.getForScraping).toHaveBeenCalledWith("req", "res");
     (calls[1].handler as Function)("req", "res");
+    expect(controller.getForScraping).toHaveBeenCalledWith("req", "res");
     expect(controller.applyBatch).toHaveBeenCalledWith("req", "res");
   });
 

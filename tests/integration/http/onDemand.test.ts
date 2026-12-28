@@ -28,10 +28,10 @@ describe("on-demand endpoints", () => {
     }
   });
 
-  it("GET /ceneo/search/scrap hands out a queued request and POST /ceneo/search/batch resolves it", async () => {
+  it("POST /ceneo/search/claim hands out a queued request and POST /ceneo/search/batch resolves it", async () => {
     const pending = queue().request("ceneo", "search", { queries: ["Transcend SDC500S"] });
 
-    const scrap = await request(app).get("/ceneo/search/scrap").query({ batchSize: 5 }).expect(200);
+    const scrap = await request(app).post("/ceneo/search/claim").query({ batchSize: 5 }).expect(200);
     expect(scrap.body).toEqual([
       { id: expect.any(String), input: { queries: ["Transcend SDC500S"] }, timeoutMs: expect.any(Number) },
     ]);
@@ -48,7 +48,7 @@ describe("on-demand endpoints", () => {
   it("POST /amazon/details/batch resolves a bad output with null and applies the rest", async () => {
     const bad = queue().request("amazon", "details", { asin: "B0X1", tld: "pl" });
     const good = queue().request("amazon", "details", { asin: "B0X2", tld: "pl" });
-    const scrap = await request(app).get("/amazon/details/scrap").expect(200);
+    const scrap = await request(app).post("/amazon/details/claim").expect(200);
     const [first, second] = scrap.body;
 
     await request(app)
@@ -65,8 +65,8 @@ describe("on-demand endpoints", () => {
     await expect(good).resolves.toEqual(detailsOutput);
   });
 
-  it("GET /allegro/search/scrap answers an empty batch", async () => {
-    const scrap = await request(app).get("/allegro/search/scrap").query({ batchSize: 1 }).expect(200);
+  it("POST /allegro/search/claim answers an empty batch", async () => {
+    const scrap = await request(app).post("/allegro/search/claim").query({ batchSize: 1 }).expect(200);
 
     expect(scrap.body).toEqual([]);
   });

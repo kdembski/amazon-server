@@ -28,7 +28,7 @@ describe("CountryService", () => {
     expect(repository.create).toHaveBeenCalledWith(
       expect.objectContaining({
         code: "de",
-        currency: { connect: { id: 2 } },
+        currencyId: 2,
         createdAt: expect.any(Date),
       })
     );

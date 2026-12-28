@@ -7,8 +7,8 @@ export interface AmazonCountryRouteCreateDto {
 }
 
 export interface AmazonCountryRouteUpdateDto {
-  priority: number;
-  proxyType: string;
-  pdpSource: string;
-  maxAttempts: number;
+  priority?: number;
+  proxyType?: string;
+  pdpSource?: string;
+  maxAttempts?: number;
 }

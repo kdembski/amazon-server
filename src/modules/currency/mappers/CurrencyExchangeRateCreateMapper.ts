@@ -1,3 +1,4 @@
+import { CurrencyExchangeRateValidator } from "@/modules/currency/validators/CurrencyExchangeRateValidator";
 import { CurrencyExchangeRateCreateDto } from "@/modules/currency/dtos/CurrencyExchangeRateDtos";
 import { ToCreateInputMapperI } from "@/shared/common/interfaces/ToCreateInputMapperI";
 import { Prisma } from "@prisma/client";
@@ -6,14 +7,18 @@ export class CurrencyExchangeRateCreateMapper
   implements
     ToCreateInputMapperI<
       CurrencyExchangeRateCreateDto,
-      Prisma.CurrencyExchangeRateCreateInput
+      Prisma.CurrencyExchangeRateUncheckedCreateInput
     >
 {
+  private validator;
+
+  constructor(validator = new CurrencyExchangeRateValidator()) {
+    this.validator = validator;
+  }
+
   toCreateInput(dto: CurrencyExchangeRateCreateDto) {
     return {
-      value: dto.value,
-      source: { connect: { id: dto.sourceId } },
-      target: { connect: { id: dto.targetId } },
+      ...this.validator.validateCreate(dto),
       createdAt: new Date(),
       updatedAt: new Date(),
     };

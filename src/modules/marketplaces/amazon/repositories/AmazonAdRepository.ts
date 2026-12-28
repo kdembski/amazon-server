@@ -85,10 +85,6 @@ export class AmazonAdRepository {
     return this.prisma.$executeRaw`UPDATE AmazonAd SET scrapedAt = NOW() WHERE id IN (${Prisma.join(ids)})`;
   }
 
-  getAll() {
-    return this.delegate.findMany();
-  }
-
   getCount(from?: Date, to?: Date) {
     return this.delegate.count({
       where: {

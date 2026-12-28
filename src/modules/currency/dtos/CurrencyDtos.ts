@@ -5,7 +5,7 @@ export interface CurrencyCreateDto {
 }
 
 export interface CurrencyUpdateDto {
-  name: string;
-  code: string;
-  symbol: string;
+  name?: string;
+  code?: string;
+  symbol?: string;
 }

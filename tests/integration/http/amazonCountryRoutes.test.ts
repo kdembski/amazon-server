@@ -33,6 +33,14 @@ describe("/amazon/countries/routes", () => {
     });
   });
 
+  it("PUT /:id changes only the sent fields", async () => {
+    const { id, proxyType } = await seedAmazonCountryRoute({ priority: 3 });
+
+    const res = await request(app).put(`/amazon/countries/routes/${id}`).send({ priority: 5 }).expect(200);
+
+    expect(res.body).toMatchObject({ priority: 5, proxyType });
+  });
+
   it("POST / rejects an invalid route with 400", async () => {
     const { countryId } = await seedAmazonCountry();
 

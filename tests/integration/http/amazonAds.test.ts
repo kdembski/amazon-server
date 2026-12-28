@@ -19,14 +19,14 @@ import {
 
 const app = createTestApp();
 
-describe("GET /amazon/ads/scrap", () => {
+describe("POST /amazon/ads/claim", () => {
   it("returns the next ads that are not excluded and stamps scrapedAt", async () => {
     const never = await seedAd({ excluded: false, scrapedAt: null });
     const older = await seedAd({ excluded: false, scrapedAt: day(1) });
     const newer = await seedAd({ excluded: false, scrapedAt: day(2) });
     const excluded = await seedAd({ excluded: true, scrapedAt: null });
 
-    const res = await request(app).get("/amazon/ads/scrap?batchSize=2").expect(200);
+    const res = await request(app).post("/amazon/ads/claim?batchSize=2").expect(200);
 
     expect(res.body).toEqual([
       { id: never.id, asin: never.asin, name: never.name, skipRouteIds: [] },
@@ -42,10 +42,10 @@ describe("GET /amazon/ads/scrap", () => {
     expect(rows[3].scrapedAt).toBeNull();
   });
 
-  it("is not shadowed by GET /:id and returns [] when every ad is excluded", async () => {
+  it("returns [] when every ad is excluded", async () => {
     await seedAd({ excluded: true });
 
-    const res = await request(app).get("/amazon/ads/scrap").expect(200);
+    const res = await request(app).post("/amazon/ads/claim").expect(200);
 
     expect(res.body).toEqual([]);
   });
@@ -54,23 +54,27 @@ describe("GET /amazon/ads/scrap", () => {
     const ad = await seedAd({ excluded: false });
     const missing = await seedAdMissing({ adId: ad.id });
 
-    const res = await request(app).get("/amazon/ads/scrap").expect(200);
+    const res = await request(app).post("/amazon/ads/claim").expect(200);
 
     expect(res.body).toEqual([
       { id: ad.id, asin: ad.asin, name: ad.name, skipRouteIds: [missing.routeId] },
     ]);
   });
+
+  it("rejects a negative batchSize with 400", async () => {
+    await request(app).post("/amazon/ads/claim?batchSize=-5").expect(400);
+  });
 });
 
-describe("PUT /amazon/ads/:id", () => {
+describe("POST /amazon/ads/batch anomalies", () => {
   it("stores prices, counts ad_scraped and posts a price drop message to Discord", async () => {
     const ad = await seedAd();
     const { countryId } = await seedAmazonCountry();
     await seedPrice({ adId: ad.id, countryId, value: 100, createdAt: hoursAgo(1) });
 
     await request(app)
-      .put(`/amazon/ads/${ad.id}`)
-      .send({ prices: [buildPriceDto(ad.id, countryId, 40)] })
+      .post("/amazon/ads/batch")
+      .send({ prices: [{ id: ad.id, prices: [{ countryId, value: 40, shippedByAmazon: true }] }], deleted: [] })
       .expect(200);
 
     expect(await prisma.amazonAdPrice.count({ where: { adId: ad.id } })).toBe(2);
@@ -148,6 +152,20 @@ describe("POST /amazon/ads/batch", () => {
     expect(ActivityCounter.getInstance().counts.get("ad_scraped:amazon")?.count).toBe(1);
   });
 
+  it("skips invalid results, applies the rest and rejects a body without lists with 400", async () => {
+    const ad = await seedAd();
+    const { countryId } = await seedAmazonCountry();
+
+    const res = await request(app)
+      .post("/amazon/ads/batch")
+      .send({ prices: [{ id: ad.id, prices: [{ countryId, value: 40 }, { countryId }] }, { id: "x" }], deleted: ["y"] })
+      .expect(200);
+    await request(app).post("/amazon/ads/batch").send({}).expect(400);
+
+    expect(res.body).toEqual({ prices: 1, deleted: 0 });
+    expect(await prisma.amazonAdPrice.count({ where: { adId: ad.id } })).toBe(1);
+  });
+
   it("accepts a body over 100 kB", async () => {
     const countries = await Promise.all(Array.from({ length: 6 }, () => seedAmazonCountry()));
     const ads = await Promise.all(Array.from({ length: 300 }, () => seedAd()));
@@ -165,14 +183,12 @@ describe("POST /amazon/ads/batch", () => {
 });
 
 describe("CRUD /amazon/ads", () => {
-  it("GET / lists ads and GET /:id returns one with its category", async () => {
+  it("GET /:id returns one ad with its category", async () => {
     const category = await seedCategory({ name: "audio", active: true });
     const ad = await seedAd({ categoryId: category.id });
 
-    const list = await request(app).get("/amazon/ads").expect(200);
     const one = await request(app).get(`/amazon/ads/${ad.id}`).expect(200);
 
-    expect(list.body.map((a: { id: number }) => a.id)).toEqual([ad.id]);
     expect(one.body).toMatchObject({
       id: ad.id,
       asin: ad.asin,
@@ -180,8 +196,24 @@ describe("CRUD /amazon/ads", () => {
     });
   });
 
-  it("GET /:id answers 500 with the Prisma code for a missing ad", async () => {
-    const res = await request(app).get("/amazon/ads/999").expect(500);
+  it("does not list, update or price ads outside a batch", async () => {
+    const ad = await seedAd();
+
+    await request(app).get("/amazon/ads").expect(404);
+    await request(app).put(`/amazon/ads/${ad.id}`).send({ prices: [] }).expect(404);
+    await request(app).post("/amazon/ads/prices").send({}).expect(404);
+  });
+
+  it("rejects an id that only starts with a number with 400 and deletes nothing", async () => {
+    const ad = await seedAd();
+
+    await request(app).delete(`/amazon/ads/${ad.id}abc`).expect(400);
+
+    expect(await prisma.amazonAd.count()).toBe(1);
+  });
+
+  it("GET /:id answers 404 with the Prisma code for a missing ad", async () => {
+    const res = await request(app).get("/amazon/ads/999").expect(404);
 
     expect(res.text).toContain("P2025");
   });
@@ -203,15 +235,16 @@ describe("CRUD /amazon/ads", () => {
     expect(many.body).toEqual({ count: 2 });
     expect(await prisma.amazonAdCategory.count()).toBe(1);
     expect(dup.text).toMatch(/^Unique constraint failed on the/);
+    await request(app).post("/amazon/ads").send({ asin: "B0HTTP0009" }).expect(400);
   });
 
-  it("POST / with many ads skips duplicate asins and creates the rest", async () => {
+  it("POST / with many ads skips duplicate asins and invalid ads and creates the rest", async () => {
     const body = { asin: "B0HTTP0001", name: "Ad", image: "img", categoryName: "audio" };
     await request(app).post("/amazon/ads").send(body).expect(200);
 
     const res = await request(app)
       .post("/amazon/ads")
-      .send([body, { ...body, asin: "B0HTTP0002" }])
+      .send([body, { ...body, asin: "B0HTTP0002" }, { asin: "B0HTTP0003" }])
       .expect(200);
 
     expect(res.body).toEqual({ count: 1 });

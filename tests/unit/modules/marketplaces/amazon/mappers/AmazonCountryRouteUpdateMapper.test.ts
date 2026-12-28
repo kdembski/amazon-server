@@ -22,4 +22,11 @@ describe("AmazonCountryRouteUpdateMapper", () => {
       updatedAt: FIXED_DATE,
     });
   });
+
+  it("leaves out missing fields", () => {
+    expect(new AmazonCountryRouteUpdateMapper().toUpdateInput({ priority: 1 })).toEqual({
+      priority: 1,
+      updatedAt: FIXED_DATE,
+    });
+  });
 });

@@ -41,24 +41,25 @@ const buildResultService = () => {
       ),
     ])
   );
-  return { service, priceDrop, countryOutlier };
+  const applyPrices = (id: number, prices: unknown[]) => service.applyBatch({ prices: [{ id, prices }], deleted: [] });
+  return { service, applyPrices, priceDrop, countryOutlier };
 };
 
 describe("AmazonAdScrapeResultService (MySQL)", () => {
-  describe("updatePrices", () => {
+  describe("applyBatch with one ad", () => {
     it("stores prices, counts ad_scraped and reports a halved price as a price drop", async () => {
-      const { service, priceDrop } = buildResultService();
+      const { applyPrices, priceDrop } = buildResultService();
       const ad = await seedAd();
       const { countryId } = await seedAmazonCountry();
       await seedPrice({ adId: ad.id, countryId, value: 100, createdAt: hoursAgo(1) });
 
-      await service.updatePrices(ad.id, [
+      await applyPrices(ad.id, [
         buildPriceDto(ad.id, countryId, 40),
       ]);
 
       expect(await prisma.amazonAdPrice.count({ where: { adId: ad.id } })).toBe(2);
       expect(ActivityCounter.getInstance().counts.get("ad_scraped:amazon")?.count).toBe(1);
-      // The anomaly managers run after updatePrices resolves.
+      // The anomaly managers run after applyBatch resolves.
       await vi.waitFor(() => expect(priceDrop.send).toHaveBeenCalledTimes(1));
       const priceDrops = await prisma.businessLog.findMany({
         where: { type: "price_drop_sent" },
@@ -74,16 +75,16 @@ describe("AmazonAdScrapeResultService (MySQL)", () => {
     });
 
     it("keeps an unchanged price in one row and reports its drop only once", async () => {
-      const { service, priceDrop } = buildResultService();
+      const { applyPrices, priceDrop } = buildResultService();
       const ad = await seedAd();
       const { countryId } = await seedAmazonCountry();
       await seedPrice({ adId: ad.id, countryId, value: 100, createdAt: hoursAgo(1) });
       const price = buildPriceDto(ad.id, countryId, 40);
 
-      await service.updatePrices(ad.id, [price]);
+      await applyPrices(ad.id, [price]);
       await vi.waitFor(() => expect(priceDrop.send).toHaveBeenCalledTimes(1));
       await new Promise((resolve) => setTimeout(resolve, 20));
-      await service.updatePrices(ad.id, [price]);
+      await applyPrices(ad.id, [price]);
       await new Promise((resolve) => setTimeout(resolve, 200));
 
       const prices = await prisma.amazonAdPrice.findMany({ where: { adId: ad.id }, orderBy: { createdAt: "asc" } });
@@ -93,11 +94,11 @@ describe("AmazonAdScrapeResultService (MySQL)", () => {
     });
 
     it("stores the valid prices and counts ad_scraped when one price of the batch is invalid", async () => {
-      const { service } = buildResultService();
+      const { applyPrices } = buildResultService();
       const ad = await seedAd();
       const { countryId } = await seedAmazonCountry();
 
-      await service.updatePrices(ad.id, [
+      await applyPrices(ad.id, [
         buildPriceDto(ad.id, countryId, 40),
         buildPriceDto(ad.id, 999, 50),
       ]);
@@ -115,14 +116,14 @@ describe("AmazonAdScrapeResultService (MySQL)", () => {
     });
 
     it("reports a country outlier when the cheapest market is under 10 % of the next one", async () => {
-      const { service, countryOutlier, priceDrop } = buildResultService();
+      const { applyPrices, countryOutlier, priceDrop } = buildResultService();
       const ad = await seedAd();
       const pl = await seedMarket({ countryCode: "pl", currencyCode: "PLN" });
       const de = await seedMarket({ countryCode: "de", currencyCode: "EUR", rateToPln: 4.3 });
       const se = await seedMarket({ countryCode: "se", currencyCode: "SEK", rateToPln: 0.4 });
       const gb = await seedMarket({ countryCode: "gb", currencyCode: "GBP", rateToPln: 5 });
 
-      await service.updatePrices(ad.id, [
+      await applyPrices(ad.id, [
         buildPriceDto(ad.id, pl.id, 1000),
         buildPriceDto(ad.id, de.id, 300),
         buildPriceDto(ad.id, se.id, 100),
@@ -160,7 +161,7 @@ describe("AmazonAdScrapeResultService (MySQL)", () => {
     });
 
     it("reports an outlier once while only the other countries change", async () => {
-      const { service, countryOutlier } = buildResultService();
+      const { applyPrices, countryOutlier } = buildResultService();
       const ad = await seedAd();
       const pl = await seedMarket({ countryCode: "pl", currencyCode: "PLN" });
       const de = await seedMarket({ countryCode: "de", currencyCode: "EUR", rateToPln: 4.3 });
@@ -172,11 +173,11 @@ describe("AmazonAdScrapeResultService (MySQL)", () => {
       const reported = () => prisma.amazonCountryOutlierReport.findMany();
 
       // Two countries: no check. The third country makes 20 PLN (pl) an outlier at an unchanged price.
-      await service.updatePrices(ad.id, [price(pl, 20), price(de, 30)]);
+      await applyPrices(ad.id, [price(pl, 20), price(de, 30)]);
       await new Promise((resolve) => setTimeout(resolve, 300));
-      await service.updatePrices(ad.id, [price(pl, 20), price(de, 30), price(se, 300)]);
+      await applyPrices(ad.id, [price(pl, 20), price(de, 30), price(se, 300)]);
       await vi.waitFor(async () => expect(await reported()).toHaveLength(1));
-      await service.updatePrices(ad.id, [price(pl, 20), price(de, 35), price(se, 300), price(gb, 60)]);
+      await applyPrices(ad.id, [price(pl, 20), price(de, 35), price(se, 300), price(gb, 60)]);
       await new Promise((resolve) => setTimeout(resolve, 300));
 
       // 20 PLN vs the median 120 PLN: channels 2 and 4, sent once each.
@@ -186,7 +187,7 @@ describe("AmazonAdScrapeResultService (MySQL)", () => {
     });
 
     it("ignores recent prices of countries missing from the scrape", async () => {
-      const { service, countryOutlier } = buildResultService();
+      const { applyPrices, countryOutlier } = buildResultService();
       const ad = await seedAd();
       const pl = await seedMarket({ countryCode: "pl", currencyCode: "PLN" });
       const de = await seedMarket({ countryCode: "de", currencyCode: "EUR", rateToPln: 4.3 });
@@ -200,7 +201,7 @@ describe("AmazonAdScrapeResultService (MySQL)", () => {
 
       // 40 PLN (se) is 96 % below the weighted median of pl and ch (1000 PLN); de, fr and it
       // (43, 50 and 60 PLN) would bring it under 50 % if they were compared.
-      await service.updatePrices(ad.id, [
+      await applyPrices(ad.id, [
         buildPriceDto(ad.id, pl.id, 1000),
         buildPriceDto(ad.id, se.id, 100),
         buildPriceDto(ad.id, ch.id, 300),
@@ -212,14 +213,14 @@ describe("AmazonAdScrapeResultService (MySQL)", () => {
     });
 
     it("reports a price drop in the market currency while the country outlier check runs", async () => {
-      const { service, priceDrop } = buildResultService();
+      const { applyPrices, priceDrop } = buildResultService();
       const ad = await seedAd();
       const pl = await seedMarket({ countryCode: "pl", currencyCode: "PLN" });
       const de = await seedMarket({ countryCode: "de", currencyCode: "EUR", rateToPln: 4.3 });
       const se = await seedMarket({ countryCode: "se", currencyCode: "SEK", rateToPln: 0.4 });
       await seedPrice({ adId: ad.id, countryId: de.id, value: 100, createdAt: hoursAgo(1) });
 
-      await service.updatePrices(ad.id, [
+      await applyPrices(ad.id, [
         buildPriceDto(ad.id, pl.id, 500),
         buildPriceDto(ad.id, de.id, 40),
         buildPriceDto(ad.id, se.id, 1000),

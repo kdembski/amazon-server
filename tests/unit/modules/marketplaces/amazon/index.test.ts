@@ -16,11 +16,6 @@ vi.mock("@/modules/marketplaces/amazon/routes/AmazonAdRouter", () => ({
     return { path: "/amazon/ads" };
   }),
 }));
-vi.mock("@/modules/marketplaces/amazon/routes/AmazonAdPriceRouter", () => ({
-  AmazonAdPriceRouter: vi.fn(function () {
-    return { path: "/amazon/ads/prices" };
-  }),
-}));
 vi.mock("@/modules/marketplaces/amazon/routes/AmazonExclusionRuleRouter", () => ({
   AmazonExclusionRuleRouter: vi.fn(function () {
     return { path: "/amazon/exclusion-rules" };
@@ -58,13 +53,12 @@ vi.mock("@/modules/marketplaces/amazon/services/AmazonAdMissingService", () => (
 }));
 
 describe("createAmazonModule", () => {
-  it("mounts the category, ad, price, exclusion rule, country route and country routers in order", () => {
+  it("mounts the category, ad, exclusion rule, country route and country routers in order", () => {
     const module = createAmazonModule();
 
     expect(module.routers!.map((r) => r.path)).toEqual([
       "/amazon/ads/categories",
       "/amazon/ads",
-      "/amazon/ads/prices",
       "/amazon/exclusion-rules",
       "/amazon/countries/routes",
       "/amazon/countries",

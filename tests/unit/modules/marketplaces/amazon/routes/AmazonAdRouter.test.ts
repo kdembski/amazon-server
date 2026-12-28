@@ -7,9 +7,7 @@ import { fakeRouter, fakeSubRouter, routeTable } from "@tests/support/fakes";
 
 const setup = () => {
   const controller = {
-    getAll: vi.fn(),
     getForScraping: vi.fn(),
-    update: vi.fn(),
     applyBatch: vi.fn(),
     create: vi.fn(),
     selectable: {},
@@ -31,16 +29,14 @@ describe("AmazonAdRouter", () => {
     expect(setup().amazonAdRouter.path).toBe("/amazon/ads");
   });
 
-  it("registers specific routes before the generic CRUD routers, /scrap before /:id", () => {
+  it("registers specific routes before the generic CRUD routers", () => {
     const { calls, amazonAdRouter, router } = setup();
 
     expect(amazonAdRouter.build().router).toBe(router);
 
     expect(routeTable(calls)).toEqual([
-      ["get", "/"],
-      ["get", "/scrap"],
+      ["post", "/claim"],
       ["post", "/batch"],
-      ["put", "/:id"],
       ["post", "/"],
       ["use", "SELECTABLE"],
       ["use", "DELETABLE"],
@@ -54,13 +50,9 @@ describe("AmazonAdRouter", () => {
     (calls[0].handler as Function)("req", "res");
     (calls[1].handler as Function)("req", "res");
     (calls[2].handler as Function)("req", "res");
-    (calls[3].handler as Function)("req", "res");
-    (calls[4].handler as Function)("req", "res");
 
-    expect(controller.getAll).toHaveBeenCalledWith("res");
     expect(controller.getForScraping).toHaveBeenCalledWith("req", "res");
     expect(controller.applyBatch).toHaveBeenCalledWith("req", "res");
-    expect(controller.update).toHaveBeenCalledWith("req", "res");
     expect(controller.create).toHaveBeenCalledWith("req", "res");
   });
 });

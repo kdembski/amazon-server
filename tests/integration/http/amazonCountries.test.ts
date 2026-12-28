@@ -32,12 +32,12 @@ describe("/amazon/countries", () => {
     expect([updated.scraped, updated.active]).toEqual([true, true]);
   });
 
-  it("GET /scrap hands out only scraped countries with their tld, active flag and routes", async () => {
+  it("GET /scraped hands out only scraped countries with their tld, active flag and routes", async () => {
     const scraped = await seedAmazonCountry({ tld: "de", scraped: true, active: false });
     const route = await seedAmazonCountryRoute({ countryId: scraped.countryId, proxyType: "isp", pdpSource: "awd", priority: 2, maxAttempts: 4 });
     await seedAmazonCountry({ tld: "ie", scraped: false });
 
-    const res = await request(app).get("/amazon/countries/scrap").expect(200);
+    const res = await request(app).get("/amazon/countries/scraped").expect(200);
 
     expect(res.body).toEqual([
       {
@@ -47,6 +47,14 @@ describe("/amazon/countries", () => {
         routes: [{ id: route.id, priority: 2, proxyType: "isp", pdpSource: "awd", maxAttempts: 4 }],
       },
     ]);
+  });
+
+  it("POST / answers 422 for an unknown country and 400 for missing fields", async () => {
+    await request(app)
+      .post("/amazon/countries")
+      .send({ countryId: 999, tld: "pl", scraped: true, active: true })
+      .expect(422);
+    await request(app).post("/amazon/countries").send({ countryId: 999 }).expect(400);
   });
 
   it("does not expose DELETE /:id", async () => {

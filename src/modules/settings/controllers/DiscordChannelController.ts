@@ -2,6 +2,7 @@ import { Request, Response } from "express";
 import { maskToken } from "@/modules/settings/helpers/mask-token";
 import { DiscordChannelService } from "@/modules/settings/services/DiscordChannelService";
 import { ResponseErrorService } from "@/shared/http/ResponseErrorService";
+import { getId } from "@/shared/http/helpers/get-id";
 import { respond } from "@/shared/http/helpers/respond";
 
 export class DiscordChannelController {
@@ -26,13 +27,13 @@ export class DiscordChannelController {
   update(request: Request<{ id: string }>, response: Response) {
     return respond(
       response,
-      () => this.service.update(parseInt(request.params.id), request.body),
+      () => this.service.update(getId(request.params.id), request.body),
       (error) => this.sendError(request, response, error)
     );
   }
 
   delete(request: Request<{ id: string }>, response: Response) {
-    return respond(response, () => this.service.delete(parseInt(request.params.id)));
+    return respond(response, () => this.service.delete(getId(request.params.id)));
   }
 
   // ResponseErrorService logs the request body.

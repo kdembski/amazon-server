@@ -1,3 +1,4 @@
+import { AmazonCountryValidator } from "@/modules/marketplaces/amazon/validators/AmazonCountryValidator";
 import { AmazonCountryUpdateDto } from "@/modules/marketplaces/amazon/dtos/AmazonCountryDtos";
 import { ToUpdateInputMapperI } from "@/shared/common/interfaces/ToUpdateInputMapperI";
 import { Prisma } from "@prisma/client";
@@ -9,11 +10,15 @@ export class AmazonCountryUpdateMapper
       Prisma.AmazonCountryUncheckedUpdateInput
     >
 {
+  private validator;
+
+  constructor(validator = new AmazonCountryValidator()) {
+    this.validator = validator;
+  }
+
   toUpdateInput(dto: AmazonCountryUpdateDto) {
     return {
-      tld: dto.tld,
-      scraped: dto.scraped,
-      active: dto.active,
+      ...this.validator.validateUpdate(dto),
       updatedAt: new Date(),
     };
   }

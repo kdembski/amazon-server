@@ -2,11 +2,10 @@ import { describe, expect, it, vi } from "vitest";
 import { AmazonAdService } from "@/modules/marketplaces/amazon/services/AmazonAdService";
 import { AmazonAdRepository } from "@/modules/marketplaces/amazon/repositories/AmazonAdRepository";
 import { AmazonAdCategoryRepository } from "@/modules/marketplaces/amazon/repositories/AmazonAdCategoryRepository";
-import { fakeActivityCountService } from "@tests/support/fakes";
+import { fakeActivityCountService, unitLogger } from "@tests/support/fakes";
 
 const setup = () => {
   const repository = {
-    getAll: vi.fn().mockResolvedValue([]),
     getCount: vi.fn().mockResolvedValue(0),
     createMany: vi.fn().mockResolvedValue(2),
   };
@@ -24,15 +23,13 @@ const setup = () => {
 };
 
 describe("AmazonAdService delegation", () => {
-  it("delegates getAll and getCount", async () => {
+  it("delegates getCount", async () => {
     const { service, repository } = setup();
     const from = new Date(1);
     const to = new Date(2);
 
-    await service.getAll();
     await service.getCount(from, to);
 
-    expect(repository.getAll).toHaveBeenCalled();
     expect(repository.getCount).toHaveBeenCalledWith(from, to);
   });
 });
@@ -67,5 +64,16 @@ describe("AmazonAdService.createMany", () => {
     );
     expect(counter.incrementBy).toHaveBeenCalledWith("ad_created", "amazon", 2);
     vi.useRealTimers();
+  });
+
+  it("leaves out and logs invalid ads", async () => {
+    const { service, repository } = setup();
+    const valid = { asin: "A", name: "n", image: "i", categoryName: "Books" };
+    const invalid = [{ ...valid, name: undefined }, null];
+
+    await service.createMany([valid, ...invalid]);
+
+    expect(repository.createMany).toHaveBeenCalledWith([expect.objectContaining({ asin: "A" })]);
+    expect(unitLogger().warn).toHaveBeenCalledWith("AmazonAdService", "Skipped 2 invalid ads", { ads: invalid });
   });
 });

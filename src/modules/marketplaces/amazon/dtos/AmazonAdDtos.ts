@@ -8,8 +8,10 @@ export interface AmazonAdCreateDto {
   categoryName: string;
 }
 
+export type AmazonAdBatchPriceDto = Omit<AmazonAdPriceCreateDto, "adId">;
+
 export interface AmazonAdBatchDto {
-  prices: { id: number; prices: AmazonAdPriceCreateDto[]; missingRouteIds?: number[] }[];
+  prices: { id: number; prices: AmazonAdBatchPriceDto[]; missingRouteIds: number[] }[];
   deleted: number[];
 }
 

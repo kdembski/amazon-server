@@ -15,8 +15,8 @@ describe("CurrencyExchangeRateCreateMapper", () => {
 
     expect(input).toStrictEqual({
       value: 4.3,
-      source: { connect: { id: 1 } },
-      target: { connect: { id: 2 } },
+      sourceId: 1,
+      targetId: 2,
       createdAt: FIXED_DATE,
       updatedAt: FIXED_DATE,
     });

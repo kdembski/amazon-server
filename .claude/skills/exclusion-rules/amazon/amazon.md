@@ -13,6 +13,7 @@ bash $A/api.sh POST /batch @batch.json        # body as a scratchpad file, never
 - `rules.json` to `rules.txt`:
   `node -e 'for (const r of JSON.parse(require("fs").readFileSync(0, "utf8"))) console.log((r.categoryId ? r.categoryId + "\t" : "") + (r.inverted ? "inverted\t" : "") + r.value)' < rules.json > rules.txt`
 - Batch body: `{"create": [{"value", "categoryId", "inverted"?}], "update": [{"id", "value"?, "categoryId"?}],
-  "delete": [id]}`; one transaction, any error rolls back (400 invalid rule, 422 duplicate or unknown category).
+  "delete": [id]}`; one transaction, any error rolls back (400 invalid rule, 404 unknown id, 422 duplicate or
+  unknown category).
 - Sample passing ads (database skill), several id offsets:
   `SELECT name FROM AmazonAd WHERE categoryId = ? AND excluded = false AND id > ? ORDER BY id LIMIT 200`.

@@ -16,7 +16,7 @@ describe("CountryUpdateMapper", () => {
     expect(input).toStrictEqual({
       name: "Germany",
       code: "de",
-      currency: { connect: { id: 2 } },
+      currencyId: 2,
       updatedAt: FIXED_DATE,
     });
   });

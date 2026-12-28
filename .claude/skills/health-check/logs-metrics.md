@@ -16,6 +16,7 @@ Then read `context` (JSON) of the top groups, `LIMIT 2`; the stack is long, extr
 |---|---|
 | `OnDemandQueue` | `$.error` (`http_403`, `http_503`, `blocked`) and `$.input`; group per hour, the rate matters, not single failures |
 | `AmazonAdPriceService` | `$.failedAdIds`, `$.error.code`; `P2020` = price above `Decimal(9,2)`, a scraper parse error |
+| `AmazonAdService` | `Skipped N invalid ...`: the scraper sent ads or results of a wrong shape, read `$.ads` or `$.skipped`; a parser error |
 | `ResponseErrorService` | message holds the Prisma code: `P2034` = deadlock (`1213`), check which cron runs at the same second |
 | `*DiscordService` | failed sends; webhooks in `DiscordChannel` |
 | `RequestLogMiddleware` | slow requests (`took N ms`); cluster by time, compare with the API spikes below |

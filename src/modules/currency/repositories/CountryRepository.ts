@@ -12,11 +12,11 @@ export class CountryRepository {
     return this.delegate.findMany();
   }
 
-  create(data: Prisma.CountryCreateInput) {
+  create(data: Prisma.CountryUncheckedCreateInput) {
     return this.delegate.create({ data });
   }
 
-  update(id: number, data: Prisma.CountryUpdateInput) {
+  update(id: number, data: Prisma.CountryUncheckedUpdateInput) {
     return this.delegate.update({ where: { id }, data });
   }
 

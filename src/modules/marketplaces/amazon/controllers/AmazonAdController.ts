@@ -8,11 +8,7 @@ import { getBatchSize } from "@/shared/http/helpers/batch-size";
 import { AmazonAdService } from "@/modules/marketplaces/amazon/services/AmazonAdService";
 import { AmazonAdScrapeResultService } from "@/modules/marketplaces/amazon/services/AmazonAdScrapeResultService";
 import { AmazonAdScrapingService } from "@/modules/marketplaces/amazon/services/AmazonAdScrapingService";
-import { AmazonAdPriceCreateDto } from "@/modules/marketplaces/amazon/dtos/AmazonAdPriceDtos";
-import {
-  AmazonAdBatchDto,
-  AmazonAdCreateDto,
-} from "@/modules/marketplaces/amazon/dtos/AmazonAdDtos";
+import { AmazonAdCreateDto } from "@/modules/marketplaces/amazon/dtos/AmazonAdDtos";
 import _ from "lodash";
 
 export class AmazonAdController {
@@ -39,30 +35,17 @@ export class AmazonAdController {
     this.resultService = resultService;
   }
 
-  getAll(response: Response) {
-    return respond(response, () => this.service.getAll());
-  }
-
-  getForScraping(request: Request<{}, {}, {}, { batchSize: string }>, response: Response) {
+  getForScraping(request: Request, response: Response) {
     return respond(response, () => this.scrapingService.getForScraping(getBatchSize(request.query.batchSize)));
   }
 
-  update(
-    request: Request<{ id: string }, {}, { prices: AmazonAdPriceCreateDto[] }>,
-    response: Response
-  ) {
-    return respond(response, () => {
-      return this.resultService.updatePrices(parseInt(request.params.id), request.body.prices);
-    });
-  }
-
-  create(request: Request<{}, {}, AmazonAdCreateDto | AmazonAdCreateDto[]>, response: Response) {
+  create(request: Request<{}, {}, any>, response: Response) {
     if (!_.isArray(request.body)) return this.creatable.create(request, response);
 
-    return respond(response, () => this.service.createMany(request.body as AmazonAdCreateDto[]));
+    return respond(response, () => this.service.createMany(request.body));
   }
 
-  applyBatch(request: Request<{}, {}, AmazonAdBatchDto>, response: Response) {
+  applyBatch(request: Request<{}, {}, unknown>, response: Response) {
     return respond(response, () => this.resultService.applyBatch(request.body, IdempotencyCache.getKey(request)));
   }
 }

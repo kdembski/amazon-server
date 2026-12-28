@@ -24,7 +24,7 @@ export class OnDemandController {
     this.validator = validator;
   }
 
-  getForScraping(request: Request<{}, {}, {}, { batchSize: string }>, response: Response) {
+  getForScraping(request: Request, response: Response) {
     return respond(response, () => {
       return this.queue.getForScraping(this.site, this.type, getBatchSize(request.query.batchSize));
     });

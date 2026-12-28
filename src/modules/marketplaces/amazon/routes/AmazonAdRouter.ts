@@ -1,4 +1,4 @@
-import { Router, Request } from "express";
+import { Router } from "express";
 import { AmazonAdController } from "@/modules/marketplaces/amazon/controllers/AmazonAdController";
 import { SubRouterI } from "@/shared/http/interfaces/SubRouterI";
 import { DeletableRouter } from "@/shared/crud/routes/DeletableRouter";
@@ -24,12 +24,8 @@ export class AmazonAdRouter implements SubRouterI {
   }
 
   build() {
-    this.router.get("/", (req, res) => this.controller.getAll(res));
-    this.router.get("/scrap", (req: Request<{}, {}, {}, { batchSize: string }>, res) => {
-      this.controller.getForScraping(req, res);
-    });
+    this.router.post("/claim", (req, res) => this.controller.getForScraping(req, res));
     this.router.post("/batch", (req, res) => this.controller.applyBatch(req, res));
-    this.router.put("/:id", (req, res) => this.controller.update(req, res));
     this.router.post("/", (req, res) => this.controller.create(req, res));
     this.router.use(this.selectable.build().router);
     this.router.use(this.deletable.build().router);

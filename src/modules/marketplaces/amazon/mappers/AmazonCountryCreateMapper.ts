@@ -1,3 +1,4 @@
+import { AmazonCountryValidator } from "@/modules/marketplaces/amazon/validators/AmazonCountryValidator";
 import { AmazonCountryCreateDto } from "@/modules/marketplaces/amazon/dtos/AmazonCountryDtos";
 import { ToCreateInputMapperI } from "@/shared/common/interfaces/ToCreateInputMapperI";
 import { Prisma } from "@prisma/client";
@@ -9,12 +10,15 @@ export class AmazonCountryCreateMapper
       Prisma.AmazonCountryUncheckedCreateInput
     >
 {
+  private validator;
+
+  constructor(validator = new AmazonCountryValidator()) {
+    this.validator = validator;
+  }
+
   toCreateInput(dto: AmazonCountryCreateDto) {
     return {
-      countryId: dto.countryId,
-      tld: dto.tld,
-      scraped: dto.scraped,
-      active: dto.active,
+      ...this.validator.validateCreate(dto),
       createdAt: new Date(),
       updatedAt: new Date(),
     };
