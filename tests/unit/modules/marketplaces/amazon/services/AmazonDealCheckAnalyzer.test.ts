@@ -96,7 +96,7 @@ const setup = (outputs: unknown[] = [productOutput(), filterOutput(), valuationO
   const logger = fakeSystemLogService();
   const analyzer = new AmazonDealCheckAnalyzer(
     { run } as never,
-    new AmazonDealCheckSourceService({ request } as never),
+    new AmazonDealCheckSourceService({ request } as never, undefined, { store: vi.fn() } as never),
     logger.service
   );
   return { analyzer, run, request, logger };
