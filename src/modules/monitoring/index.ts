@@ -25,7 +25,10 @@ export function createMonitoringModule(
   countryCodeSources: CountryCodeSourceI[]
 ): AppModule {
   return {
-    routers: [new ScraperRouter(new ScraperMetricController(new ScraperStatsService(countryCodeSources))), new StatsRouter()],
+    routers: [
+      new ScraperRouter(new ScraperMetricController(new ScraperStatsService(countryCodeSources))),
+      new StatsRouter(),
+    ],
     // the activity counts live in the memory of the api process
     crons: () => [new ActivityCountFlushCronService(), new ProcessMetricsCronService("api")],
     shutdown: () => new ActivityCountService().flush(),
