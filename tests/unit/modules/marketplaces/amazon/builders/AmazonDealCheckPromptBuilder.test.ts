@@ -37,6 +37,12 @@ describe("AmazonDealCheckPromptBuilder", () => {
     ]);
   });
 
+  it("skips the fields the scraper left out", () => {
+    const partial = { quantity: null, used: false, other: "x" } as AmazonDetailsOutput;
+
+    expect(builder.getDetailsLines(partial)).toEqual(["Pozostałe: x"]);
+  });
+
   it("lists the size and a UPC as given, without a line for the used condition", () => {
     expect(builder.getDetailsLines({ ...details, size: "M", used: true, gtin: "197737124694" })).toEqual([
       "Marka: Logitech",

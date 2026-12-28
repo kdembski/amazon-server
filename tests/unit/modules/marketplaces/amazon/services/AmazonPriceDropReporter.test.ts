@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
+import { AmazonPriceDropTextBuilder } from "@/modules/marketplaces/amazon/builders/AmazonPriceDropTextBuilder";
 import { AmazonPriceDropReporter } from "@/modules/marketplaces/amazon/services/AmazonPriceDropReporter";
 import { AmazonDealCheckService } from "@/modules/marketplaces/amazon/services/AmazonDealCheckService";
 import { buildAd, buildListingPrice } from "@tests/support/factories";
@@ -11,17 +12,19 @@ const setup = () => {
   const log = fakeBusinessLogService();
   const discord = fakeAmazonPriceDropDiscordService();
   const dealCheck = { check: vi.fn() };
+  const text = { getCountries: vi.fn().mockReturnValue(["countries"]) };
   const reporter = new AmazonPriceDropReporter(
     log.service,
     discord.service,
-    dealCheck as unknown as AmazonDealCheckService
+    dealCheck as unknown as AmazonDealCheckService,
+    text as unknown as AmazonPriceDropTextBuilder
   );
-  return { reporter, log, discord, dealCheck };
+  return { reporter, log, discord, dealCheck, text };
 };
 
 describe("AmazonPriceDropReporter.checkDeal", () => {
   it("logs the event and passes the newest price of each country and the country texts to the deal check without sending", async () => {
-    const { reporter, log, discord, dealCheck } = setup();
+    const { reporter, log, discord, dealCheck, text } = setup();
     const ad = buildAd({ asin: "B000TEST01", name: "Bosch drill" });
     const de = { name: "Niemcy", code: "de", currencyCode: "EUR" };
     const countryPrices = [
@@ -33,7 +36,7 @@ describe("AmazonPriceDropReporter.checkDeal", () => {
 
     await reporter.checkDeal(ad, countryPrices, 9);
 
-    expect(discord.getCountries).toHaveBeenCalledWith(countryPrices);
+    expect(text.getCountries).toHaveBeenCalledWith(countryPrices);
     expect(dealCheck.check).toHaveBeenCalledWith(
       ad,
       [{ value: 10, currency: "EUR" }],

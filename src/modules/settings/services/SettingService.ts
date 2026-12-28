@@ -8,9 +8,6 @@ import { SettingCache } from "@/modules/settings/services/SettingCache";
 import { SETTING_KEYS, SettingValidator } from "@/modules/settings/validators/SettingValidator";
 import { SystemLogService } from "@/shared/logging/services/SystemLogService";
 
-// The worker rereads the settings the api process stores.
-const SETTING_TTL_MS = 60_000;
-
 export class SettingService {
   private repository;
   private channelRepository;
@@ -49,8 +46,8 @@ export class SettingService {
   }
 
   async getChannels() {
-    await this.refresh();
-    return this.cache.channels!;
+    const { channels } = await this.getStored();
+    return channels;
   }
 
   getCountryOutlierChannels() {
@@ -93,7 +90,7 @@ export class SettingService {
   }
 
   invalidate() {
-    this.cache.refreshedAt = undefined;
+    this.cache.stored.invalidate();
   }
 
   // The channels of the rules in the order of their first rule
@@ -118,23 +115,23 @@ export class SettingService {
   }
 
   private async getValues() {
-    await this.refresh();
-    return this.cache.values!;
+    const { values } = await this.getStored();
+    return values;
+  }
+
+  private getStored() {
+    return this.cache.stored.get(() => this.load());
   }
 
   // A failed read keeps the last values (none on a cold start) until the next TTL.
-  private async refresh() {
-    const { refreshedAt } = this.cache;
-    if (refreshedAt !== undefined && Date.now() - refreshedAt < SETTING_TTL_MS) return;
-
+  private async load() {
     try {
       const [rows, channels] = await Promise.all([
         this.repository.getAll(),
         this.channelRepository.getAll(),
       ]);
-      this.cache.values = new Map(rows.map((row) => [row.key, row.value]));
-      this.cache.channels = channels;
       this.cache.refreshFailing = false;
+      return { values: new Map<string, unknown>(rows.map((row) => [row.key, row.value])), channels };
     } catch (error) {
       if (!this.cache.refreshFailing) {
         this.logger.warn("SettingService", "Settings refresh failed, using the last values", {
@@ -142,10 +139,8 @@ export class SettingService {
         });
       }
       this.cache.refreshFailing = true;
-      this.cache.values ??= new Map();
-      this.cache.channels ??= [];
+      return this.cache.stored.getLast() ?? { values: new Map<string, unknown>(), channels: [] };
     }
-    this.cache.refreshedAt = Date.now();
   }
 
   private logMissing(key: SettingKey) {

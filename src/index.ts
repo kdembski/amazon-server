@@ -1,6 +1,7 @@
 import { createApp } from "@/app";
 import { createModules } from "@/modules";
 import { SystemLogService } from "@/shared/logging/services/SystemLogService";
+import { Shutdown } from "@/shared/system/Shutdown";
 import { ProcessEventLogger } from "@/shared/system/ProcessEventLogger";
 
 const KEEP_ALIVE_TIMEOUT_MS = 15 * 1000;
@@ -23,6 +24,7 @@ server.on("error", async (error) => {
   process.exit(1);
 });
 
-modules.forEach((module) => module.crons?.forEach((cron) => cron.schedule()));
+modules.forEach((module) => module.crons?.().forEach((cron) => cron.schedule()));
 
-new ProcessEventLogger(logger).register();
+const shutdown = new Shutdown(server, modules, logger);
+new ProcessEventLogger(logger, () => shutdown.run()).register();

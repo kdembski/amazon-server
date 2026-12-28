@@ -32,6 +32,13 @@ describe("AmazonCountryRepository", () => {
     });
   });
 
+  it("getCountryCodes maps every TLD to the ISO code of its country", async () => {
+    const { repository, delegate } = setup();
+    delegate.findMany.mockResolvedValue([{ tld: "co.uk", country: { code: "gb" } }]);
+
+    expect(await repository.getCountryCodes()).toEqual({ "co.uk": "gb" });
+  });
+
   it("writes by country id", async () => {
     const { repository, delegate } = setup();
     const data = {

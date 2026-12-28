@@ -1,8 +1,8 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ProcessEventLogger } from "@/shared/system/ProcessEventLogger";
-import { fakeSystemLogService } from "@tests/support/fakes";
+import { deferred, fakeSystemLogService } from "@tests/support/fakes";
 
-const setup = () => {
+const setup = (shutdown?: () => Promise<void>) => {
   const handlers: Record<string, (value?: unknown) => Promise<void> | void> = {};
   vi.spyOn(process, "on").mockImplementation(((event: string, handler: () => void) => {
     handlers[event] = handler;
@@ -14,7 +14,7 @@ const setup = () => {
   }) as typeof process.once);
   const exit = vi.spyOn(process, "exit").mockImplementation((() => undefined) as typeof process.exit);
   const log = fakeSystemLogService();
-  new ProcessEventLogger(log.service).register();
+  new ProcessEventLogger(log.service, shutdown).register();
   return { handlers, exit, log };
 };
 
@@ -43,6 +43,19 @@ describe("ProcessEventLogger", () => {
       signal,
       uptimeS: expect.any(Number),
     });
+    expect(exit).toHaveBeenCalledWith(0);
+  });
+
+  it("exits only after the shutdown is done", async () => {
+    const work = deferred<void>();
+    const { handlers, exit } = setup(() => work.promise);
+
+    const handled = handlers.SIGTERM();
+    await new Promise((resolve) => setImmediate(resolve));
+    expect(exit).not.toHaveBeenCalled();
+
+    work.resolve();
+    await handled;
     expect(exit).toHaveBeenCalledWith(0);
   });
 });

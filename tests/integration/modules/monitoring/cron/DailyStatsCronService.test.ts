@@ -1,7 +1,7 @@
 import { DiscordFormatter } from "@/shared/common/utils/DiscordFormatter";
 import { describe, expect, it, vi } from "vitest";
 import { DailyStatsCronService } from "@/modules/monitoring/cron/DailyStatsCronService";
-import { DiscordLogService } from "@/modules/monitoring/services/DiscordLogService";
+import { StatusReportService } from "@/modules/monitoring/services/StatusReportService";
 import { AmazonAdDailyReportSection } from "@/modules/marketplaces/amazon/services/AmazonAdDailyReportSection";
 import { ExchangeRateDailyReportSection } from "@/modules/currency/services/ExchangeRateDailyReportSection";
 import { hoursAgo } from "@tests/support/dates";
@@ -22,7 +22,7 @@ describe("DailyStatsCronService (MySQL)", () => {
         new AmazonAdDailyReportSection(),
         new ExchangeRateDailyReportSection(),
       ],
-      { sendDaily } as unknown as DiscordLogService
+      { sendDaily } as unknown as StatusReportService
     );
     await seedAd({ createdAt: hoursAgo(1) });
     await seedAd({ createdAt: hoursAgo(48) });

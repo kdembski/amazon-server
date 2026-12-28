@@ -20,7 +20,7 @@ const setup = () => {
   const { service: statsService, ...stats } = fakeScraperStatsService();
   const getStatuses = vi.fn().mockResolvedValue([]);
   const statusService = { getAll: getStatuses } as unknown as ScraperStatusService;
-  const controller = new ScraperMetricController(fake.service, undefined, undefined, statsService, statusService);
+  const controller = new ScraperMetricController(statsService, fake.service, undefined, undefined, statusService);
   return { ...fake, ...stats, getStatuses, controller };
 };
 

@@ -1,6 +1,5 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { PlnExchangeRateCache } from "@/modules/currency/services/PlnExchangeRateCache";
-import { buildRate } from "@tests/support/factories";
 import { resetSingleton } from "@tests/support/fakes";
 
 describe("PlnExchangeRateCache", () => {
@@ -10,13 +9,6 @@ describe("PlnExchangeRateCache", () => {
     const cache = PlnExchangeRateCache.getInstance();
 
     expect(PlnExchangeRateCache.getInstance()).toBe(cache);
-    expect(cache.rates).toBeUndefined();
-  });
-
-  it("keeps assigned rates", () => {
-    const rates = [buildRate()];
-    PlnExchangeRateCache.getInstance().rates = rates;
-
-    expect(PlnExchangeRateCache.getInstance().rates).toBe(rates);
+    expect(cache.rates.getLast()).toBeUndefined();
   });
 });

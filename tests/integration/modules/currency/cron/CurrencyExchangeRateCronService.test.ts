@@ -34,7 +34,7 @@ describe("CurrencyExchangeRateCronService (MySQL)", () => {
       ["EUR", 4],
       ["SEK", 0.4],
     ]);
-    const cached = PlnExchangeRateCache.getInstance().rates ?? [];
+    const cached = PlnExchangeRateCache.getInstance().rates.getLast() ?? [];
     const cachedPairs: [string, number][] = cached.map((r) => [r.source.code, r.value.toNumber()]);
     expect(cachedPairs.sort(byCode)).toEqual([
       ["EUR", 4],

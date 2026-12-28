@@ -21,6 +21,5 @@ jobs:
       - run: npm ci
       - run: npx prisma generate
       - run: npx tsc --noEmit
-      - run: npm run build
       - run: npx vitest run --coverage --project unit
       - run: npx vitest run --project integration

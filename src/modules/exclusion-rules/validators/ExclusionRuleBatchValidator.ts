@@ -1,8 +1,16 @@
+import { isRecord } from "@/shared/common/helpers/is-record";
 import { HttpError } from "@/shared/http/HttpError";
+import { FieldValidator } from "@/shared/http/validators/FieldValidator";
 
 export class ExclusionRuleBatchValidator {
+  private fields;
+
+  constructor(fields = new FieldValidator()) {
+    this.fields = fields;
+  }
+
   validate<T extends object>(batch: T) {
-    if (typeof batch !== "object" || batch === null) {
+    if (!isRecord(batch)) {
       throw new HttpError(400, "Exclusion rule batch must be an object");
     }
     return batch;
@@ -16,10 +24,15 @@ export class ExclusionRuleBatchValidator {
     return items;
   }
 
-  validateId(id: unknown) {
-    if (!Number.isInteger(id) || (id as number) < 1) {
-      throw new HttpError(400, `Exclusion rule id ${JSON.stringify(id)} must be a positive integer`);
+  validateRules<T extends object>(items: T[] | undefined, name: string) {
+    const rules = this.validateList(items, name);
+    if (!rules.every(isRecord)) {
+      throw new HttpError(400, `Exclusion rule batch "${name}" must contain objects`);
     }
-    return id as number;
+    return rules;
+  }
+
+  validateId(id: unknown) {
+    return this.fields.validateId(id, "Exclusion rule id");
   }
 }

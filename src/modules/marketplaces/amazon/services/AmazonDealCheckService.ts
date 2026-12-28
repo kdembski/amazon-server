@@ -20,8 +20,9 @@ interface DealCheckResult {
   analysis: DealCheckAnalysis;
 }
 
-// countries: the country texts of the alert the deal check was asked for
+// prices and countries: the prices and the country texts of the alert the deal check was asked for
 interface DealCheckWaiter {
+  prices: DealCheckPrice[];
   countries: string[];
   channelId: number;
 }
@@ -73,16 +74,16 @@ export class AmazonDealCheckService {
   check(ad: AmazonAdSelectDto, prices: DealCheckPrice[], countries: string[], channelId: number) {
     const waiters = this.waiters.get(ad.asin);
     if (waiters) {
-      waiters.push({ countries, channelId });
+      waiters.push({ prices, countries, channelId });
       return;
     }
 
-    this.waiters.set(ad.asin, [{ countries, channelId }]);
-    this.queue.add(() => this.run(ad, prices));
+    this.waiters.set(ad.asin, [{ prices, countries, channelId }]);
+    this.queue.add(() => this.run(ad));
   }
 
-  private async run(ad: AmazonAdSelectDto, prices: DealCheckPrice[]) {
-    const result = await this.getResult(ad, prices);
+  private async run(ad: AmazonAdSelectDto) {
+    const result = await this.getResult(ad);
     const waiters = this.waiters.get(ad.asin)!;
     this.waiters.delete(ad.asin);
 
@@ -92,7 +93,7 @@ export class AmazonDealCheckService {
     for (const waiter of waiters) await this.post(ad, waiter, result);
   }
 
-  private async getResult(ad: AmazonAdSelectDto, prices: DealCheckPrice[]): Promise<DealCheckResult | undefined> {
+  private async getResult(ad: AmazonAdSelectDto): Promise<DealCheckResult | undefined> {
     try {
       const commission = await this.settings.get("dealCheck.commissionPercent");
       if (commission === undefined) return;
@@ -100,6 +101,8 @@ export class AmazonDealCheckService {
       const analysis = await this.analyzer.getAnalysis(ad);
       if (!analysis) return;
 
+      // Read after the analysis, so the alerts added meanwhile count too
+      const prices = this.waiters.get(ad.asin)!.flatMap((waiter) => waiter.prices);
       const cost = await this.calculator.getCost(prices);
       return { answer: this.calculator.getAnswer(analysis, cost, commission), analysis };
     } catch (error) {

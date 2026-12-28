@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { CronJob } from "cron";
 import { DailyStatsCronService } from "@/modules/monitoring/cron/DailyStatsCronService";
-import { DiscordLogService } from "@/modules/monitoring/services/DiscordLogService";
+import { StatusReportService } from "@/modules/monitoring/services/StatusReportService";
 import { DailyReportSectionI } from "@/shared/common/interfaces/DailyReportSectionI";
 import { fakeActivityCountService, fakeSettingService, unitLogger } from "@tests/support/fakes";
 
@@ -20,7 +20,7 @@ const setup = () => {
   const log = fakeActivityCountService();
   const service = new DailyStatsCronService(
     [{ getField: getField1 }, { getField: getField2 }] as DailyReportSectionI[],
-    { sendDaily } as unknown as DiscordLogService,
+    { sendDaily } as unknown as StatusReportService,
     log.service,
     fakeSettingService({ "countryOutlier.minPrices": 4 }).service
   );
@@ -54,7 +54,7 @@ describe("DailyStatsCronService", () => {
     counter.getScrapedCounts.mockResolvedValue({ scraped: 9 });
     const service = new DailyStatsCronService(
       [],
-      { sendDaily } as unknown as DiscordLogService,
+      { sendDaily } as unknown as StatusReportService,
       counter.service,
       fakeSettingService({ "countryOutlier.minPrices": undefined }).service
     );

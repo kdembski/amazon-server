@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { Decimal } from "@prisma/client/runtime/client";
 import { AmazonCountryOutlierReportRepository } from "@/modules/marketplaces/amazon/repositories/AmazonCountryOutlierReportRepository";
+import { AmazonCountryOutlierTextBuilder } from "@/modules/marketplaces/amazon/builders/AmazonCountryOutlierTextBuilder";
 import { AmazonCountryOutlierReporter } from "@/modules/marketplaces/amazon/services/AmazonCountryOutlierReporter";
 import { AmazonDealCheckService } from "@/modules/marketplaces/amazon/services/AmazonDealCheckService";
 import { buildAd, buildListingPrice } from "@tests/support/factories";
@@ -17,18 +18,20 @@ const setup = () => {
     set: vi.fn().mockResolvedValue(undefined),
   };
   const dealCheck = { check: vi.fn() };
+  const text = { getCountries: vi.fn().mockReturnValue(["countries"]) };
   const reporter = new AmazonCountryOutlierReporter(
     log.service,
     discord.service,
     repository as unknown as AmazonCountryOutlierReportRepository,
-    dealCheck as unknown as AmazonDealCheckService
+    dealCheck as unknown as AmazonDealCheckService,
+    text as unknown as AmazonCountryOutlierTextBuilder
   );
-  return { reporter, log, discord, repository, dealCheck };
+  return { reporter, log, discord, repository, dealCheck, text };
 };
 
 describe("AmazonCountryOutlierReporter.checkDeal", () => {
   it("logs the event and passes the PLN prices and the country texts to the deal check without sending", async () => {
-    const { reporter, log, discord, dealCheck } = setup();
+    const { reporter, log, discord, dealCheck, text } = setup();
     const ad = buildAd({ asin: "B000TEST01", name: "Bosch drill" });
     const prices = [
       buildListingPrice({
@@ -41,7 +44,7 @@ describe("AmazonCountryOutlierReporter.checkDeal", () => {
 
     await reporter.checkDeal(ad, prices, 10, -50);
 
-    expect(discord.getCountries).toHaveBeenCalledWith(prices, -50);
+    expect(text.getCountries).toHaveBeenCalledWith(prices, -50);
     expect(dealCheck.check).toHaveBeenCalledWith(
       ad,
       [

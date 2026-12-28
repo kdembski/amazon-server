@@ -6,7 +6,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { gunzipSync } from "node:zlib";
 import { spawn as nodeSpawn } from "node:child_process";
-import { DatabaseBackupCronService } from "@/shared/system/DatabaseBackupCronService";
+import { DatabaseBackupCronService } from "@/modules/monitoring/cron/DatabaseBackupCronService";
 import { unitLogger } from "@tests/support/fakes";
 
 const URL = "mysql://amazon:p%40ss@db:3307/amazon?connection_limit=30";

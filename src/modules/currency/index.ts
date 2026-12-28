@@ -15,7 +15,7 @@ export function createCurrencyModule(): AppModule & {
       new CurrencyRouter(),
       new CurrencyExchangeRateRouter(),
     ],
-    workerCrons: [new CurrencyExchangeRateCronService()],
+    workerCrons: () => [new CurrencyExchangeRateCronService()],
     dailyReportSection: new ExchangeRateDailyReportSection(),
   };
 }

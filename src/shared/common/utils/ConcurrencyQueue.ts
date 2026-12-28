@@ -4,6 +4,7 @@ export class ConcurrencyQueue {
   private concurrency;
   private tasks: { run: (waitedMs: number) => Promise<unknown>; addedAt: number }[] = [];
   private running = 0;
+  private idleCallbacks: (() => void)[] = [];
 
   constructor(concurrency: number) {
     this.concurrency = concurrency;
@@ -18,6 +19,13 @@ export class ConcurrencyQueue {
     this.next();
   }
 
+  // Resolves once no task runs or waits
+  waitUntilIdle(): Promise<void> {
+    if (!this.running) return Promise.resolve();
+
+    return new Promise((resolve) => this.idleCallbacks.push(resolve));
+  }
+
   private next() {
     while (this.running < this.concurrency && this.tasks.length) {
       const { run, addedAt } = this.tasks.shift()!;
@@ -27,6 +35,7 @@ export class ConcurrencyQueue {
         .finally(() => {
           this.running--;
           this.next();
+          if (!this.running) this.idleCallbacks.splice(0).forEach((resolve) => resolve());
         });
     }
   }

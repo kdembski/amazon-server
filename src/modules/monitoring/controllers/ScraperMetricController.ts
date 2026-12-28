@@ -15,10 +15,10 @@ export class ScraperMetricController {
   private statusService;
 
   constructor(
+    statsService: ScraperStatsService,
     service = new ScraperMetricService(),
     validator = new ScraperMetricValidator(),
     rangeValidator = new TimeRangeValidator(),
-    statsService = new ScraperStatsService(),
     statusService = new ScraperStatusService()
   ) {
     this.service = service;

@@ -41,7 +41,6 @@ export default mergeConfig(
           "src/**/dtos/**",
           "src/**/interfaces/**",
           "src/**/types/**",
-          "src/declarations.d.ts",
         ],
         reporter: ["text", "html"],
         thresholds: {

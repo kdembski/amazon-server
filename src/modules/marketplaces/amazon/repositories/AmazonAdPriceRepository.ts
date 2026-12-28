@@ -71,10 +71,6 @@ export class AmazonAdPriceRepository {
       WHERE (adId, countryId, createdAt) IN (${Prisma.join(tuples)})`;
   }
 
-  create(data: Prisma.AmazonAdPriceCreateInput) {
-    return this.delegate.create({ data });
-  }
-
   async createMany(data: Prisma.AmazonAdPriceCreateManyInput[]) {
     const { count } = await this.delegate.createMany({ data });
     return count;

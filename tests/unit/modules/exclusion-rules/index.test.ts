@@ -22,11 +22,13 @@ describe("createExclusionRulesModule", () => {
     ] as unknown as ExclusionRuleTargetI[];
 
     const module = createExclusionRulesModule(targets);
+    expect(ExclusionRuleMatchCronService).not.toHaveBeenCalled();
+    const crons = module.workerCrons!();
 
     expect(ExclusionRuleMatchService).toHaveBeenCalledWith(targets);
     const matchService = vi.mocked(ExclusionRuleMatchService).mock.results[0].value;
     expect(ExclusionRuleMatchCronService).toHaveBeenCalledWith(matchService);
-    expect(module.workerCrons).toEqual([
+    expect(crons).toEqual([
       vi.mocked(ExclusionRuleMatchCronService).mock.results[0].value,
     ]);
     expect(module.routers).toBeUndefined();

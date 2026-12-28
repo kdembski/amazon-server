@@ -4,7 +4,7 @@ import { ProcessEventLogger } from "@/shared/system/ProcessEventLogger";
 
 const logger = SystemLogService.getInstance();
 
-createModules().forEach((module) => module.workerCrons?.forEach((cron) => cron.schedule()));
+createModules().forEach((module) => module.workerCrons?.().forEach((cron) => cron.schedule()));
 
 logger.info("Worker", "Amazon Worker is running", {
   pid: process.pid,

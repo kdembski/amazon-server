@@ -23,12 +23,12 @@ const setup = () => {
     service,
     resultService,
     controller: new AmazonAdController(
+      resultService as unknown as AmazonAdScrapeResultService,
       service as unknown as AmazonAdService,
       undefined,
       undefined,
       undefined,
-      service as unknown as AmazonAdScrapingService,
-      resultService as unknown as AmazonAdScrapeResultService
+      service as unknown as AmazonAdScrapingService
     ),
   };
 };

@@ -10,7 +10,7 @@ export class ScraperRouter implements SubRouterI {
   readonly path = "/scrapers";
 
   constructor(
-    metricController = new ScraperMetricController(),
+    metricController: ScraperMetricController,
     configController = new ScraperConfigController(),
     router = Router()
   ) {

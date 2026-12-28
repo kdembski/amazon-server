@@ -1,5 +1,5 @@
 import _ from "lodash";
-import { execFile as execFileCallback, ExecFileOptions } from "node:child_process";
+import { execFile as execFileCallback, ExecFileException, ExecFileOptions } from "node:child_process";
 import { promisify } from "node:util";
 import { ClaudeCliContent, ClaudeCliRun } from "@/shared/claude/types/claude-cli.types";
 
@@ -30,6 +30,7 @@ type ContentBlock = { type: "text"; text: string } | { type: "image"; source: { 
 const MAX_TURNS = "8";
 const TIMEOUT_MS = 300_000;
 const MAX_OUTPUT_BYTES = 10 * 1024 * 1024;
+const MAX_FAILURE_TEXT = 500;
 const OMITTED_USAGE_FIELDS = [
   "costUSD",
   "costBasis",
@@ -61,7 +62,9 @@ export class ClaudeCliService {
       env: this.getEnv(cached),
     });
     cli.child.stdin?.end(this.getInput(content));
-    const { stdout } = await cli;
+    const { stdout } = await cli.catch((error) => {
+      throw new Error(this.getFailureMessage(error));
+    });
 
     return this.getRun(this.getResult(String(stdout)));
   }
@@ -131,6 +134,19 @@ export class ClaudeCliService {
     }
 
     return blocks;
+  }
+
+  // The message of an execFile error starts with the whole command, prompts included, so the reason comes from the output
+  private getFailureMessage({ message, code, signal, stdout, stderr }: ExecFileException) {
+    const result = _.attempt(() => this.getResult(String(stdout)));
+    const answer = _.isError(result) || !result.result ? stdout : result.result;
+    const output = _.compact([answer, stderr].map((text) => this.getTail(text))).join("\n");
+
+    return `Claude CLI failed (${signal ?? code ?? "no exit code"}): ${output || message.slice(0, MAX_FAILURE_TEXT)}`;
+  }
+
+  private getTail(text = "") {
+    return text.trim().slice(-MAX_FAILURE_TEXT);
   }
 
   private getResult(stdout: string) {

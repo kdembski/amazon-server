@@ -29,6 +29,23 @@ describe("ConcurrencyQueue", () => {
     expect(queue.size).toBe(1);
   });
 
+  it("waitUntilIdle resolves once every running and waiting task is done", async () => {
+    const queue = new ConcurrencyQueue(1);
+    const tasks = [deferred<void>(), deferred<void>()];
+    await queue.waitUntilIdle();
+    tasks.forEach((task) => queue.add(() => task.promise));
+    const idle = vi.fn();
+    const waiting = queue.waitUntilIdle().then(idle);
+
+    tasks[0].resolve();
+    await new Promise((resolve) => setImmediate(resolve));
+    expect(idle).not.toHaveBeenCalled();
+
+    tasks[1].resolve();
+    await waiting;
+    expect(idle).toHaveBeenCalledTimes(1);
+  });
+
   it("goes on after a task rejects", async () => {
     const queue = new ConcurrencyQueue(1);
     const next = vi.fn().mockResolvedValue(undefined);

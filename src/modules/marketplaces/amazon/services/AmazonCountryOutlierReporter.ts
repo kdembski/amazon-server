@@ -1,6 +1,7 @@
 import { CountryOutlierReporterI } from "@/modules/anomalies/country-outlier/interfaces/CountryOutlierReporterI";
 import { ListingPrice } from "@/modules/anomalies/shared/types/listing-price.types";
 import { AmazonAdSelectDto } from "@/modules/marketplaces/amazon/dtos/AmazonAdDtos";
+import { AmazonCountryOutlierTextBuilder } from "@/modules/marketplaces/amazon/builders/AmazonCountryOutlierTextBuilder";
 import { AmazonCountryOutlierDiscordService } from "@/modules/marketplaces/amazon/services/AmazonCountryOutlierDiscordService";
 import { AmazonCountryOutlierReportRepository } from "@/modules/marketplaces/amazon/repositories/AmazonCountryOutlierReportRepository";
 import { AmazonDealCheckService } from "@/modules/marketplaces/amazon/services/AmazonDealCheckService";
@@ -13,17 +14,20 @@ export class AmazonCountryOutlierReporter
   private discordService;
   private reportRepository;
   private dealCheckService;
+  private textBuilder;
 
   constructor(
     businessLogService = new BusinessLogService(),
     discordService = new AmazonCountryOutlierDiscordService(),
     reportRepository = new AmazonCountryOutlierReportRepository(),
-    dealCheckService = AmazonDealCheckService.getInstance()
+    dealCheckService = AmazonDealCheckService.getInstance(),
+    textBuilder = new AmazonCountryOutlierTextBuilder()
   ) {
     this.businessLogService = businessLogService;
     this.discordService = discordService;
     this.reportRepository = reportRepository;
     this.dealCheckService = dealCheckService;
+    this.textBuilder = textBuilder;
   }
 
   getReportedPrice(ad: AmazonAdSelectDto, price: ListingPrice) {
@@ -45,7 +49,7 @@ export class AmazonCountryOutlierReporter
       value: price.value.toNumber(),
       currency: "PLN",
     }));
-    const countries = this.discordService.getCountries(prices, difference);
+    const countries = this.textBuilder.getCountries(prices, difference);
     await this.log(ad, prices, channelId);
     this.dealCheckService.check(ad, dealPrices, countries, channelId);
   }

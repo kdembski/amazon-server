@@ -1,0 +1,16 @@
+import { ICON_GAP, getFlag } from "@/modules/marketplaces/amazon/helpers/discord-emojis";
+import { NumberFormatter } from "@/shared/common/utils/NumberFormatter";
+import { ListingPrice } from "@/modules/anomalies/shared/types/listing-price.types";
+
+export class AmazonCountryOutlierTextBuilder {
+  // The prices are in PLN, cheapest first: only the cheapest one is bold and linked, with its drop.
+  getCountries(prices: ListingPrice[], difference?: number) {
+    const lines = prices.map((price, i) => {
+      const flag = getFlag(price.country.code);
+      const value = `${NumberFormatter.round(price.value, 2)} PLN`;
+      if (i > 0) return `${flag}${ICON_GAP}${value}`;
+      return `${flag}${ICON_GAP}[**${value}**](${price.url})${difference ? ` (${difference}%)` : ""}`;
+    });
+    return [lines.join("\n")];
+  }
+}

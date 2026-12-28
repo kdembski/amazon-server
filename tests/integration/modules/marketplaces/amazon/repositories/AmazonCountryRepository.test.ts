@@ -24,6 +24,13 @@ describe("AmazonCountryRepository (MySQL)", () => {
     expect(await repository.getAll()).toHaveLength(1);
   });
 
+  it("getCountryCodes maps every Amazon TLD to the ISO code of its country", async () => {
+    await seedAmazonCountry({ tld: "co.uk", countryId: (await seedCountry({ code: "gb" })).id });
+    await seedAmazonCountry({ tld: "de", countryId: (await seedCountry({ code: "de" })).id });
+
+    expect(await repository.getCountryCodes()).toEqual({ "co.uk": "gb", de: "de" });
+  });
+
   it("getForScraping returns scraped countries only, with their routes highest priority first", async () => {
     const scraped = await seedAmazonCountry({ tld: "de", scraped: true, active: true });
     const low = await seedAmazonCountryRoute({ countryId: scraped.countryId, priority: 1, pdpSource: "twister" });

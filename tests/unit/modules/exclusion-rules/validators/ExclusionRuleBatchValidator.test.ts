@@ -11,7 +11,7 @@ describe("ExclusionRuleBatchValidator.validate", () => {
     expect(validator.validate(batch)).toBe(batch);
   });
 
-  it.each([[null], ["batch"], [5]])("rejects %j with status 400", (batch) => {
+  it.each([[null], ["batch"], [5], [[]]])("rejects %j with status 400", (batch) => {
     rejects(() => validator.validate(batch as any));
   });
 });
@@ -27,12 +27,23 @@ describe("ExclusionRuleBatchValidator.validateList", () => {
   });
 });
 
+describe("ExclusionRuleBatchValidator.validateRules", () => {
+  it("returns the rules and treats a missing list as empty", () => {
+    expect(validator.validateRules([{ value: "x" }], "create")).toEqual([{ value: "x" }]);
+    expect(validator.validateRules(undefined, "create")).toEqual([]);
+  });
+
+  it.each([[null], ["x"], [[]]])("rejects the rule %j with status 400", (rule) => {
+    rejects(() => validator.validateRules([rule as any], "create"));
+  });
+});
+
 describe("ExclusionRuleBatchValidator.validateId", () => {
   it("accepts a positive integer", () => {
     expect(validator.validateId(3)).toBe(3);
   });
 
-  it.each([[undefined], ["3"], [1.5], [0], [-1]])(
+  it.each([[undefined], ["3"], [1.5], [0], [-1], [2_147_483_648]])(
     "rejects %j with status 400",
     (id) => {
       rejects(() => validator.validateId(id));

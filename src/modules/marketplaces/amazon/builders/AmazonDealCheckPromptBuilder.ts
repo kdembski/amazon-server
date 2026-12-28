@@ -1,12 +1,10 @@
 import { AmazonAdSelectDto } from "@/modules/marketplaces/amazon/dtos/AmazonAdDtos";
 import { DealCheckOffer } from "@/modules/marketplaces/amazon/types/deal-check.types";
+import { getDealCheckSite } from "@/modules/marketplaces/amazon/helpers/deal-check-sites";
 import { AmazonDetailsOutput } from "@/modules/on-demand/types/on-demand-output.types";
 import { ClaudeCliContent } from "@/shared/claude/types/claude-cli.types";
 
 const NO_DATA = "brak danych";
-
-// Allegro counts buyers in 30 days, Ceneo pieces in 90 days; Skąpiec has no count.
-const RECENTLY_BOUGHT_DAYS: Record<string, number> = { Allegro: 30, Ceneo: 90 };
 
 const DETAILS_LABELS: [keyof AmazonDetailsOutput, string][] = [
   ["brand", "Marka"],
@@ -33,10 +31,11 @@ export class AmazonDealCheckPromptBuilder {
     ].join("\n");
   }
 
+  // The scraper may leave out a field
   getDetailsLines(details: AmazonDetailsOutput) {
     return DETAILS_LABELS.flatMap(([key, label]) => {
       const value = key === "gtin" ? this.getGtin(details) : details[key];
-      return value === null || value === "" ? [] : [`${label}: ${value}`];
+      return value === undefined || value === null || value === "" ? [] : [`${label}: ${value}`];
     });
   }
 
@@ -92,7 +91,7 @@ export class AmazonDealCheckPromptBuilder {
   }
 
   private getPopularityLines({ site, rating, recentlyBought, offerCount }: DealCheckOffer) {
-    const days = RECENTLY_BOUGHT_DAYS[site];
+    const days = getDealCheckSite(site)?.recentlyBoughtDays;
     return [
       ...(rating ? [`Ocena: ${rating.average}/5 (${rating.count} opinii)`] : []),
       ...(recentlyBought && days ? [`Kupione w ostatnich ${days} dniach: ${recentlyBought}`] : []),

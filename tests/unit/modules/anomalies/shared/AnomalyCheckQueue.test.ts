@@ -36,6 +36,15 @@ describe("AnomalyCheckQueue", () => {
     await vi.waitFor(() => expect(manager.check).toHaveBeenCalledTimes(100));
   });
 
+  it("waitUntilIdle resolves after the queued checks", async () => {
+    const { manager, checks } = setup();
+
+    _.range(50).forEach((id) => checks.add({ id }, async () => [], {}));
+    await checks.waitUntilIdle();
+
+    expect(manager.check).toHaveBeenCalledTimes(50);
+  });
+
   it("logs a failed check with the context and goes on with the next one", async () => {
     const { manager, checks } = setup();
     const error = new Error("db down");

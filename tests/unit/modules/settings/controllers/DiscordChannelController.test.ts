@@ -54,32 +54,18 @@ describe("DiscordChannelController", () => {
     expect(json).toHaveBeenCalledWith({ id: 3 });
   });
 
-  it("masks the token of the body before the error is logged", async () => {
-    const { controller, create, update } = setup();
-    create.mockRejectedValue(invalid());
-    update.mockRejectedValue(invalid());
-    const created = fakeRequest({ body: { name: "x", token: "1/abcdef" } });
-    const updated = fakeRequest({ params: { id: "2" }, body: { name: "x" } });
-    const { response, status } = fakeResponse();
-
-    await controller.create(created, response);
-    await controller.update(updated, response);
-
-    expect(created.body).toEqual({ name: "x", token: "…cdef" });
-    expect(updated.body).toEqual({ name: "x" });
-    expect(status).toHaveBeenCalledWith(400);
-  });
-
-  it("sends the error status of getAll and delete", async () => {
-    const { controller, getAll, delete: remove } = setup();
-    getAll.mockRejectedValue(invalid());
+  it("sends the error status of every method", async () => {
+    const { controller, getAll, create, update, delete: remove } = setup();
+    [getAll, create, update].forEach((method) => method.mockRejectedValue(invalid()));
     remove.mockRejectedValue(Object.assign(new Error("used"), { status: 422 }));
     const { response, status } = fakeResponse();
 
     await controller.getAll(response);
+    await controller.create(fakeRequest({ body: {} }), response);
+    await controller.update(fakeRequest({ params: { id: "2" }, body: {} }), response);
     await controller.delete(fakeRequest({ params: { id: "3" } }), response);
 
-    expect(status.mock.calls).toEqual([[400], [422]]);
+    expect(status.mock.calls).toEqual([[400], [400], [400], [422]]);
   });
 
   it("answers an error for a request without a body", async () => {

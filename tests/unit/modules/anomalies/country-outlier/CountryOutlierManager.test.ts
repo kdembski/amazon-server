@@ -134,7 +134,7 @@ describe("CountryOutlierManager", () => {
     expect(getPlnRates).toHaveBeenCalled();
     const [matched] = getChannels.mock.calls[0];
     expect(matched.map((p) => p.value.toNumber())).toEqual([30, 45, 100, 200]);
-    expect(matched[0]).toBe(plnPrice);
+    expect(matched[0]).toEqual(plnPrice);
     expect(matched[1]).toMatchObject({
       createdAt: eurPrice.createdAt,
       country: eurPrice.country,
@@ -158,26 +158,40 @@ describe("CountryOutlierManager", () => {
     vi.advanceTimersByTime(60 * 60 * 1000 - 1);
     await withLogger.check(listing, [...fourCountries(), ...sek]);
     vi.advanceTimersByTime(1);
-    await withLogger.check(listing, fourCountries());
+    await withLogger.check(listing, [...fourCountries(), ...sek]);
     vi.useRealTimers();
 
     expect(logger.warn.mock.calls).toEqual([
       [
         "CountryOutlierManager",
-        "No PLN exchange rate for PLN, compared without conversion",
-        { currencyId: 1, currencyCode: "PLN", country: "pl" },
-      ],
-      [
-        "CountryOutlierManager",
-        "No PLN exchange rate for SEK, compared without conversion",
+        "No PLN exchange rate for SEK, its price is skipped",
         { currencyId: 4, currencyCode: "SEK", country: "se" },
       ],
       [
         "CountryOutlierManager",
-        "No PLN exchange rate for PLN, compared without conversion",
-        { currencyId: 1, currencyCode: "PLN", country: "pl" },
+        "No PLN exchange rate for SEK, its price is skipped",
+        { currencyId: 4, currencyCode: "SEK", country: "se" },
       ],
     ]);
+  });
+
+  it("skips a price without a PLN rate", async () => {
+    const { manager, getChannels, listing } = setup();
+    const gbp = [buildListingPrice({ value: 20, country: { currencyId: 5, currencyCode: "GBP", code: "uk" } })];
+
+    await manager.check(listing, [gbp, ...fourCountries()]);
+
+    const [matched] = getChannels.mock.calls[0];
+    expect(matched.map((price) => price.country.currencyCode)).toEqual(["PLN", "PLN", "PLN", "PLN"]);
+  });
+
+  it("does nothing when no price has a PLN rate", async () => {
+    const { manager, getChannels, listing } = setup();
+    const gbp = () => [buildListingPrice({ country: { currencyId: 5, currencyCode: "GBP", code: "uk" } })];
+
+    await manager.check(listing, [gbp(), gbp(), gbp()]);
+
+    expect(getChannels).not.toHaveBeenCalled();
   });
 
   it("does not modify the given prices", async () => {

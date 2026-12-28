@@ -92,6 +92,22 @@ describe("AmazonAdScrapeResultService.applyBatch with an idempotency key", () =>
     expect(counter.incrementBy).toHaveBeenCalledWith("ad_deleted", "amazon", 1);
   });
 
+  it("waitForAnomalyChecks resolves after the checks of the batch", async () => {
+    const { service, anomalyManager } = setupBatch();
+    const check = deferred<void>();
+    anomalyManager.check.mockReturnValue(check.promise);
+    await service.applyBatch(batch);
+    const done = vi.fn();
+
+    const waiting = service.waitForAnomalyChecks().then(done);
+    await new Promise((resolve) => setImmediate(resolve));
+    expect(done).not.toHaveBeenCalled();
+
+    check.resolve();
+    await waiting;
+    expect(anomalyManager.check).toHaveBeenCalledTimes(1);
+  });
+
   it("stores the prices again for another key or without one", async () => {
     const { service, priceService } = setupBatch();
 

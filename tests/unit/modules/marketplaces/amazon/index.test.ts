@@ -1,5 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { createAmazonModule } from "@/modules/marketplaces/amazon";
+import { AmazonAdRouter } from "@/modules/marketplaces/amazon/routes/AmazonAdRouter";
+import { AmazonAdScrapeResultService } from "@/modules/marketplaces/amazon/services/AmazonAdScrapeResultService";
 import { AmazonExclusionRuleTarget } from "@/modules/marketplaces/amazon/services/AmazonExclusionRuleTarget";
 import { AmazonAdDailyReportSection } from "@/modules/marketplaces/amazon/services/AmazonAdDailyReportSection";
 import { RetentionCleanupCronService } from "@/shared/system/RetentionCleanupCronService";
@@ -68,7 +70,7 @@ describe("createAmazonModule", () => {
   it("schedules the price and missing route cleanups", () => {
     const module = createAmazonModule();
 
-    const crons = module.workerCrons as RetentionCleanupCronService[];
+    const crons = module.workerCrons!() as RetentionCleanupCronService[];
     expect(crons.every((c) => c instanceof RetentionCleanupCronService)).toBe(true);
     expect(crons.map((c) => [c["cronTime"], c["label"], c["retentionDays"], c["target"]])).toEqual([
       ["00 00 04 * * *", "Amazon ad prices", 180, vi.mocked(AmazonAdPriceService).mock.results.at(-1)!.value],
@@ -79,6 +81,16 @@ describe("createAmazonModule", () => {
         vi.mocked(AmazonAdMissingService).mock.results.at(-1)!.value,
       ],
     ]);
+  });
+
+  it("waits for the anomaly checks of its ad router on shutdown", async () => {
+    const wait = vi.spyOn(AmazonAdScrapeResultService.prototype, "waitForAnomalyChecks").mockResolvedValue(undefined);
+
+    const module = createAmazonModule();
+    await module.shutdown!();
+
+    const [controller] = vi.mocked(AmazonAdRouter).mock.lastCall!;
+    expect(controller!["resultService"]).toBe(wait.mock.contexts[0]);
   });
 
   it("matches exclusion rules through the Amazon exclusion rule target", () => {

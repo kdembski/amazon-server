@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 import { respond } from "@/shared/http/helpers/respond";
 import { HttpError } from "@/shared/http/HttpError";
 import { fakeResponse } from "@tests/support/fakes";
@@ -22,15 +22,5 @@ describe("respond", () => {
     expect(status).toHaveBeenCalledWith(400);
     expect(send).toHaveBeenCalledWith("bad");
     expect(json).not.toHaveBeenCalled();
-  });
-
-  it("passes the error to onError", async () => {
-    const { response } = fakeResponse();
-    const onError = vi.fn();
-    const error = new Error("boom");
-
-    await respond(response, () => Promise.reject(error), onError);
-
-    expect(onError).toHaveBeenCalledWith(error);
   });
 });

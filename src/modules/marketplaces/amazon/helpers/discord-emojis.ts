@@ -22,12 +22,6 @@ const FLAGS: Record<string, string> = {
   gb: "1584841962429874239",
 };
 
-const SITE_ICONS: Record<string, { name: string; id: string }> = {
-  allegro: EMOJIS.allegro,
-  ceneo: EMOJIS.ceneo,
-  skąpiec: EMOJIS.skapiec,
-};
-
 const REGIONAL_INDICATOR_A = 0x1f1e6;
 
 export const formatEmoji = ({ name, id }: { name: string; id: string }) => `<:${name}:${id}>`;
@@ -40,11 +34,6 @@ export const getFlag = (code: string) => {
 
   const offset = REGIONAL_INDICATOR_A - "a".charCodeAt(0);
   return String.fromCodePoint(...[...lower].map((letter) => letter.charCodeAt(0) + offset));
-};
-
-export const getSiteIcon = (site: string) => {
-  const emoji = SITE_ICONS[site.toLowerCase()];
-  return emoji ? formatEmoji(emoji) : null;
 };
 
 // A space and a thin space after an emoji: a little wider than a space alone.
