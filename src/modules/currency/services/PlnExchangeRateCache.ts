@@ -1,9 +1,12 @@
 import { CurrencyExchangeRateSelectDto } from "@/modules/currency/dtos/CurrencyExchangeRateDtos";
+import { TimedCache } from "@/shared/common/utils/TimedCache";
+
+// The api process does not run CurrencyExchangeRateCronService, so it rereads the rates the worker stores.
+const PLN_RATE_TTL_MS = 60 * 60 * 1000;
 
 export class PlnExchangeRateCache {
   private static instance: PlnExchangeRateCache;
-  rates?: CurrencyExchangeRateSelectDto[];
-  refreshedAt?: number;
+  rates = new TimedCache<CurrencyExchangeRateSelectDto[]>(PLN_RATE_TTL_MS);
 
   private constructor() {}
 

@@ -92,6 +92,15 @@ describe("SettingService", () => {
     expect(channelRepository.getAll).toHaveBeenCalledTimes(2);
   });
 
+  it("reads the database once for concurrent reads", async () => {
+    const { service, repository } = setup([{ key: "countryOutlier.minPrices", value: 4 }]);
+
+    const values = await Promise.all([1, 2, 3].map(() => service.get("countryOutlier.minPrices")));
+
+    expect(values).toEqual([4, 4, 4]);
+    expect(repository.getAll).toHaveBeenCalledTimes(1);
+  });
+
   it("getAll returns every key with its value or null", async () => {
     const { service } = setup([{ key: "countryOutlier.minPrices", value: 4 }]);
 

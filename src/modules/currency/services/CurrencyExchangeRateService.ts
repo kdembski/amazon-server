@@ -10,9 +10,6 @@ import { CreatableService } from "@/shared/crud/services/CreatableService";
 import { DeletableService } from "@/shared/crud/services/DeletableService";
 import { UpdatableService } from "@/shared/crud/services/UpdatableService";
 
-// The api process does not run CurrencyExchangeRateCronService, so it rereads the rates the worker stores.
-const PLN_RATE_TTL_MS = 60 * 60 * 1000;
-
 export class CurrencyExchangeRateService {
   private repository;
   deletable;
@@ -67,16 +64,13 @@ export class CurrencyExchangeRateService {
     return this.repository.getByTargetCode(targetCode);
   }
 
-  async getPlnRates() {
-    const { rates, refreshedAt = 0 } = this.plnRateCache;
-    if (!rates || Date.now() - refreshedAt >= PLN_RATE_TTL_MS) await this.refreshPlnRates();
-
-    return this.plnRateCache.rates!;
+  getPlnRates() {
+    return this.plnRateCache.rates.get(() => this.getByTargetCode("PLN"));
   }
 
   async refreshPlnRates() {
-    this.plnRateCache.rates = await this.getByTargetCode("PLN");
-    this.plnRateCache.refreshedAt = Date.now();
+    this.invalidatePlnRates();
+    await this.getPlnRates();
   }
 
   upsertBySourceAndTarget(
@@ -89,6 +83,6 @@ export class CurrencyExchangeRateService {
   }
 
   private invalidatePlnRates() {
-    this.plnRateCache.refreshedAt = undefined;
+    this.plnRateCache.rates.invalidate();
   }
 }
