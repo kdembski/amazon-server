@@ -10,6 +10,7 @@ import { SettingService } from "@/modules/settings/services/SettingService";
 import { SystemLogService } from "@/shared/logging/services/SystemLogService";
 import { LogThrottle } from "@/shared/logging/services/LogThrottle";
 
+const TARGET_CODE = "PLN";
 const MISSING_RATE_WARNING_INTERVAL_MS = 60 * 60 * 1000;
 
 export class CountryOutlierManager<T> implements AnomalyManagerI<T> {
@@ -43,6 +44,8 @@ export class CountryOutlierManager<T> implements AnomalyManagerI<T> {
     if (!countryPrices) return;
 
     const prices = await this.getSortedPlnPrices(countryPrices);
+    if (!prices.length) return;
+
     const history = countryPrices.find(([price]) => price.country === prices[0].country)!;
     const channels = await this.ruleMatcher.getChannels(prices, history);
     if (!channels.length || !this.evaluator.isAtLowest(history)) return;
@@ -64,7 +67,7 @@ export class CountryOutlierManager<T> implements AnomalyManagerI<T> {
     return countryPrices;
   }
 
-  // The newest price of every country in PLN, cheapest first
+  // The newest price of every country in PLN, cheapest first; a country without a PLN rate is skipped
   private async getSortedPlnPrices(countryPrices: ListingPrice[][]) {
     const prices = await this.toPln(countryPrices.map(([newest]) => newest));
     return prices.sort((a, b) => a.value.toNumber() - b.value.toNumber());
@@ -97,15 +100,17 @@ export class CountryOutlierManager<T> implements AnomalyManagerI<T> {
   private async toPln(prices: ListingPrice[]) {
     const rates = await this.exchangeRateService.getPlnRates();
 
-    return prices.map((price) => {
-      const { currencyId } = price.country;
+    return prices.flatMap((price) => {
+      const { currencyId, currencyCode } = price.country;
+      if (currencyCode === TARGET_CODE) return [{ ...price }];
+
       const rate = rates.find((rate) => rate.sourceId === currencyId);
       if (!rate) {
         this.warnMissingRate(price);
-        return price;
+        return [];
       }
 
-      return { ...price, value: price.value.times(rate.value) };
+      return [{ ...price, value: price.value.times(rate.value) }];
     });
   }
 
@@ -113,7 +118,7 @@ export class CountryOutlierManager<T> implements AnomalyManagerI<T> {
     if (!this.missingRateThrottle.shouldLog(country.currencyId)) return;
     this.logger.warn(
       "CountryOutlierManager",
-      `No PLN exchange rate for ${country.currencyCode}, compared without conversion`,
+      `No PLN exchange rate for ${country.currencyCode}, its price is skipped`,
       { currencyId: country.currencyId, currencyCode: country.currencyCode, country: country.code }
     );
   }
