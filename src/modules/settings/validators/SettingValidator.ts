@@ -1,5 +1,6 @@
 import { HttpError } from "@/shared/http/HttpError";
 import { isRecord } from "@/shared/common/helpers/is-record";
+import { FieldValidator } from "@/shared/http/validators/FieldValidator";
 import {
   CountryOutlierRuleSetting,
   PriceDropRuleSetting,
@@ -35,6 +36,7 @@ type Validators = {
 };
 
 export class SettingValidator {
+  private fields;
   private validators: Validators = {
     "countryOutlier.minPrices": (path, value) => this.validateInteger(path, value, MIN_PRICES),
     "countryOutlier.dropSinceSentPercent": (path, value) => {
@@ -55,6 +57,10 @@ export class SettingValidator {
     },
     "dealCheck.commissionPercent": (path, value) => this.validatePercent(path, value, true),
   };
+
+  constructor(fields = new FieldValidator()) {
+    this.fields = fields;
+  }
 
   validateKey(key: string): SettingKey {
     if (!SETTING_KEYS.includes(key as SettingKey)) {
@@ -99,7 +105,7 @@ export class SettingValidator {
       dropPercent: this.validatePercent(`${path}.dropPercent`, fields.dropPercent, false),
     };
     if (fields.dealCheck !== undefined) {
-      result.dealCheck = this.validateBoolean(`${path}.dealCheck`, fields.dealCheck);
+      result.dealCheck = this.fields.validateBoolean(fields.dealCheck, `${path}.dealCheck`);
     }
     return result;
   }
@@ -132,14 +138,9 @@ export class SettingValidator {
       result.minPrices = this.validateInteger(`${path}.minPrices`, fields.minPrices, MIN_PRICES);
     }
     if (fields.dealCheck !== undefined) {
-      result.dealCheck = this.validateBoolean(`${path}.dealCheck`, fields.dealCheck);
+      result.dealCheck = this.fields.validateBoolean(fields.dealCheck, `${path}.dealCheck`);
     }
     return result;
-  }
-
-  private validateBoolean(path: string, value: unknown) {
-    if (typeof value !== "boolean") throw new HttpError(400, `${path} must be a boolean`);
-    return value;
   }
 
   private validateInteger(path: string, value: unknown, min: number) {

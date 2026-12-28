@@ -18,11 +18,7 @@ export class AmazonCountryRouteCreateMapper
 
   toCreateInput(dto: AmazonCountryRouteCreateDto) {
     return {
-      countryId: this.validator.validateCountryId(dto.countryId),
-      priority: this.validator.validatePriority(dto.priority),
-      proxyType: this.validator.validateProxyType(dto.proxyType),
-      pdpSource: this.validator.validatePdpSource(dto.pdpSource),
-      maxAttempts: this.validator.validateMaxAttempts(dto.maxAttempts),
+      ...this.validator.validateCreate(dto),
       createdAt: new Date(),
       updatedAt: new Date(),
     };

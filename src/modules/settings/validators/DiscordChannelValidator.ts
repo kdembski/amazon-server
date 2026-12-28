@@ -1,5 +1,6 @@
 import { HttpError } from "@/shared/http/HttpError";
 import { isRecord } from "@/shared/common/helpers/is-record";
+import { validateOptional } from "@/shared/http/helpers/validate-optional";
 import {
   DiscordChannelCreateDto,
   DiscordChannelUpdateDto,
@@ -21,8 +22,8 @@ export class DiscordChannelValidator {
   validateUpdate(dto: unknown): DiscordChannelUpdateDto {
     const fields = this.validateObject(dto);
     return {
-      name: fields.name === undefined ? undefined : this.validateName(fields.name),
-      token: fields.token === undefined ? undefined : this.validateToken(fields.token),
+      name: validateOptional(fields.name, (name) => this.validateName(name)),
+      token: validateOptional(fields.token, (token) => this.validateToken(token)),
     };
   }
 

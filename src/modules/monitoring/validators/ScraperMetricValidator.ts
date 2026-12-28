@@ -4,7 +4,9 @@ import {
   ScraperMetricsDto,
 } from "@/modules/monitoring/dtos/ScraperMetricDtos";
 import { ScraperBreakdownKey } from "@/modules/monitoring/types/scraper-breakdown-key.types";
+import { isRecord } from "@/shared/common/helpers/is-record";
 import { HttpError } from "@/shared/http/HttpError";
+import { validateOptional } from "@/shared/http/helpers/validate-optional";
 
 const MAX_METRICS = 1000;
 const MAX_NAME_LENGTH = 63;
@@ -28,7 +30,7 @@ export class ScraperMetricValidator {
   }
 
   validateMetrics(body: unknown): ScraperMetricsDto {
-    if (!this.isRecord(body)) {
+    if (!isRecord(body)) {
       throw new HttpError(400, "body must be an object");
     }
     const { site, type, periodStart, metrics } = body;
@@ -54,7 +56,7 @@ export class ScraperMetricValidator {
   }
 
   private validateMetric(item: unknown): ScraperMetricDto {
-    if (!this.isRecord(item)) {
+    if (!isRecord(item)) {
       throw new HttpError(400, "metrics must contain objects");
     }
     if (typeof item.value !== "number" || !Number.isFinite(item.value) || item.value < 0) {
@@ -68,10 +70,6 @@ export class ScraperMetricValidator {
     };
   }
 
-  private isRecord(value: unknown): value is Record<string, unknown> {
-    return typeof value === "object" && value !== null;
-  }
-
   private requireString(value: unknown, field: string, min: number, max: number) {
     if (typeof value !== "string" || value.length < min || value.length > max) {
       throw new HttpError(400, `${field} must be a string of ${min}-${max} characters`);
@@ -81,7 +79,7 @@ export class ScraperMetricValidator {
   }
 
   private optionalString(value: unknown, field: string, max: number) {
-    return value === undefined ? undefined : this.requireString(value, field, 0, max);
+    return validateOptional(value, (text) => this.requireString(text, field, 0, max));
   }
 
   private isSite(value: unknown): value is Site {
