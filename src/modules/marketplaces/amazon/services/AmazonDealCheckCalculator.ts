@@ -20,10 +20,10 @@ const DEARER_RATIO_LIMIT = 4;
 // The power of the price factor of an offer matched at 5, cheaper or dearer.
 const PRICE_EXPONENT = 4;
 const MAX_RATING = 5;
-const BUY_MIN_PROFIT = 20;
-const BUY_MIN_ROI = 120;
-const MAYBE_MIN_PROFIT = 10;
-const MAYBE_MIN_ROI = 40;
+const BUY_MIN_PROFIT = 5;
+const BUY_MIN_ROI = 150;
+const MAYBE_MIN_PROFIT = 1;
+const MAYBE_MIN_ROI = 50;
 
 const round = (value: number, digits: number) => Number(value.toFixed(digits));
 

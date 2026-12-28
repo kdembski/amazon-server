@@ -4,8 +4,8 @@ import { getBatchSize } from "@/shared/http/helpers/batch-size";
 describe("getBatchSize", () => {
   it.each([
     ["20", 20],
-    ["1000", 1000],
-    ["1001", 1000],
+    ["5000", 5000],
+    ["5001", 5000],
     [undefined, 50],
   ])("maps %j to %i", (value, expected) => {
     expect(getBatchSize(value)).toBe(expected);
