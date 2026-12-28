@@ -1,5 +1,5 @@
 import { Site } from "@prisma/client";
-import { Request, Router } from "express";
+import { Router } from "express";
 import { OnDemandController } from "@/modules/on-demand/controllers/OnDemandController";
 import { OnDemandType } from "@/modules/on-demand/types/on-demand-type.types";
 import { SubRouterI } from "@/shared/http/interfaces/SubRouterI";
@@ -21,9 +21,7 @@ export class OnDemandRouter implements SubRouterI {
   }
 
   build() {
-    this.router.get("/scrap", (req: Request<{}, {}, {}, { batchSize: string }>, res) => {
-      this.controller.getForScraping(req, res);
-    });
+    this.router.post("/claim", (req, res) => this.controller.getForScraping(req, res));
     this.router.post("/batch", (req, res) => this.controller.applyBatch(req, res));
 
     return this;

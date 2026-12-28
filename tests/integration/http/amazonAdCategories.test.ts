@@ -8,12 +8,12 @@ import { seedAd, seedCategory } from "@tests/support/integration/seed";
 const app = createTestApp();
 
 describe("/amazon/ads/categories", () => {
-  it("GET / lists categories and GET /scrap hands out the next one and stamps it", async () => {
+  it("GET / lists categories and POST /claim hands out the next one and stamps it", async () => {
     const scraped = await seedCategory({ scrapedAt: FIXED_DATE });
     const fresh = await seedCategory({ scrapedAt: null });
 
     const list = await request(app).get("/amazon/ads/categories").expect(200);
-    const scrap = await request(app).get("/amazon/ads/categories/scrap").expect(200);
+    const scrap = await request(app).post("/amazon/ads/categories/claim").expect(200);
 
     expect(list.body.map((c: { id: number }) => c.id).sort((a: number, b: number) => a - b)).toEqual(
       [scraped.id, fresh.id].sort((a, b) => a - b)
@@ -23,15 +23,15 @@ describe("/amazon/ads/categories", () => {
     expect(row.scrapedAt).not.toBeNull();
   });
 
-  it("GET /scrap skips inactive categories and fails with 500 when none is active", async () => {
+  it("POST /claim skips inactive categories and fails with 404 when none is active", async () => {
     const inactive = await seedCategory({ active: false, scrapedAt: null });
     const active = await seedCategory({ scrapedAt: FIXED_DATE });
 
-    const scrap = await request(app).get("/amazon/ads/categories/scrap").expect(200);
+    const scrap = await request(app).post("/amazon/ads/categories/claim").expect(200);
     expect(scrap.body.id).toBe(active.id);
 
     await prisma.amazonAdCategory.update({ where: { id: active.id }, data: { active: false } });
-    await request(app).get("/amazon/ads/categories/scrap").expect(500);
+    await request(app).post("/amazon/ads/categories/claim").expect(404);
     const row = await prisma.amazonAdCategory.findUniqueOrThrow({ where: { id: inactive.id } });
     expect(row.scrapedAt).toBeNull();
   });
@@ -48,6 +48,16 @@ describe("/amazon/ads/categories", () => {
 
     expect(created.body).toMatchObject({ name: "audio", active: false, scrapedAt: null });
     expect(dup.text).toMatch(/^Unique constraint failed on the/);
+  });
+
+  it("PUT /:id activates a category and keeps its name", async () => {
+    const { id } = await seedCategory({ name: "audio", active: false });
+
+    const res = await request(app).put(`/amazon/ads/categories/${id}`).send({ active: true }).expect(200);
+    await request(app).put(`/amazon/ads/categories/${id}`).send({ active: 1 }).expect(400);
+    await request(app).put("/amazon/ads/categories/999999").send({ active: true }).expect(404);
+
+    expect(res.body).toMatchObject({ name: "audio", active: true });
   });
 
   it("PUT /:id renames and DELETE /:id removes the category with its ads", async () => {

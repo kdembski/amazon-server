@@ -19,8 +19,8 @@ import {
   DealCheckValuationOffer,
   DealCheckValuedOffer,
 } from "@/modules/marketplaces/amazon/types/deal-check.types";
-import { AmazonDealCheckOutputValidator } from "@/modules/marketplaces/amazon/services/AmazonDealCheckOutputValidator";
-import { AmazonDealCheckPromptBuilder } from "@/modules/marketplaces/amazon/services/AmazonDealCheckPromptBuilder";
+import { AmazonDealCheckOutputValidator } from "@/modules/marketplaces/amazon/validators/AmazonDealCheckOutputValidator";
+import { AmazonDealCheckPromptBuilder } from "@/modules/marketplaces/amazon/builders/AmazonDealCheckPromptBuilder";
 import { OnDemandQueue } from "@/modules/on-demand/services/OnDemandQueue";
 import { AmazonDetailsOutput, SearchOutput } from "@/modules/on-demand/types/on-demand-output.types";
 import { ClaudeCliService } from "@/shared/claude/ClaudeCliService";

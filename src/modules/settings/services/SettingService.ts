@@ -5,7 +5,7 @@ import { SettingRepository } from "@/modules/settings/repositories/SettingReposi
 import { DiscordChannelRepository } from "@/modules/settings/repositories/DiscordChannelRepository";
 import { SettingUpsertMapper } from "@/modules/settings/mappers/SettingUpsertMapper";
 import { SettingCache } from "@/modules/settings/services/SettingCache";
-import { SETTING_KEYS, SettingValidator } from "@/modules/settings/services/SettingValidator";
+import { SETTING_KEYS, SettingValidator } from "@/modules/settings/validators/SettingValidator";
 import { SystemLogService } from "@/shared/logging/services/SystemLogService";
 
 // The worker rereads the settings the api process stores.

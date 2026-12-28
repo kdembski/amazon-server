@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { AmazonDealCheckCalculator } from "@/modules/marketplaces/amazon/services/AmazonDealCheckCalculator";
-import { AmazonAdMessageBuilder } from "@/modules/marketplaces/amazon/services/AmazonAdMessageBuilder";
-import { AmazonDealCheckMessageBuilder } from "@/modules/marketplaces/amazon/services/AmazonDealCheckMessageBuilder";
+import { AmazonAdMessageBuilder } from "@/modules/marketplaces/amazon/builders/AmazonAdMessageBuilder";
+import { AmazonDealCheckMessageBuilder } from "@/modules/marketplaces/amazon/builders/AmazonDealCheckMessageBuilder";
 import { AmazonDealCheckService } from "@/modules/marketplaces/amazon/services/AmazonDealCheckService";
 import { SettingKey, Settings } from "@/modules/settings/types/settings.types";
 import { ConcurrencyQueue } from "@/shared/common/utils/ConcurrencyQueue";

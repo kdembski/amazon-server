@@ -19,7 +19,7 @@ describe("CountryRepository", () => {
 
   it("writes delegate to prisma", async () => {
     const { repository, delegate } = setup();
-    const data = { name: "Germany" } as Prisma.CountryCreateInput;
+    const data = { name: "Germany" } as Prisma.CountryUncheckedCreateInput;
 
     await repository.create(data);
     await repository.update(2, { name: "x" });

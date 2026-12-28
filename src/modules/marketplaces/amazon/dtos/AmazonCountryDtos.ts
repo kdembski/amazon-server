@@ -6,7 +6,7 @@ export interface AmazonCountryCreateDto {
 }
 
 export interface AmazonCountryUpdateDto {
-  tld: string;
-  scraped: boolean;
-  active: boolean;
+  tld?: string;
+  scraped?: boolean;
+  active?: boolean;
 }

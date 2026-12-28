@@ -5,7 +5,8 @@ export interface AmazonAdCategoryCreateDto {
 }
 
 export interface AmazonAdCategoryUpdateDto {
-  name: string;
+  name?: string;
+  active?: boolean;
 }
 
 export type AmazonAdCategorySelectDto =

@@ -7,23 +7,19 @@ import { seedCountry, seedCurrency } from "@tests/support/integration/seed";
 const app = createTestApp();
 
 describe("/currencies", () => {
-  it("POST / creates one or many currencies and GET / lists them", async () => {
+  it("POST / creates one currency, not a list, and GET / lists them", async () => {
     const one = await request(app)
       .post("/currencies")
       .send({ name: "Polish zloty", code: "PLN", symbol: "zł" })
       .expect(200);
-    const many = await request(app)
+    await request(app)
       .post("/currencies")
-      .send([
-        { name: "Euro", code: "EUR", symbol: "€" },
-        { name: "Swedish krona", code: "SEK", symbol: "kr" },
-      ])
-      .expect(200);
+      .send([{ name: "Euro", code: "EUR", symbol: "€" }])
+      .expect(400);
     const list = await request(app).get("/currencies").expect(200);
 
     expect(one.body).toMatchObject({ code: "PLN", symbol: "zł" });
-    expect(many.body.map((c: { code: string }) => c.code)).toEqual(["EUR", "SEK"]);
-    expect(list.body).toHaveLength(3);
+    expect(list.body).toHaveLength(1);
   });
 
   it("POST / rejects a duplicate code with 422", async () => {

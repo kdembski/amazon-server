@@ -21,12 +21,15 @@ describe("OnDemandController", () => {
     expect(json).toHaveBeenCalledWith([{ id: "r1", input: { queries: ["a"] } }]);
   });
 
-  it("getForScraping takes 50 without a valid batchSize", async () => {
+  it("getForScraping takes 50 without a batchSize and answers 400 for an invalid one", async () => {
     const { controller, getForScraping } = setup();
+    const { response, status } = fakeResponse();
 
-    await controller.getForScraping(fakeRequest({ query: { batchSize: "x" } }), fakeResponse().response);
+    await controller.getForScraping(fakeRequest(), fakeResponse().response);
+    await controller.getForScraping(fakeRequest({ query: { batchSize: "x" } }), response);
 
-    expect(getForScraping).toHaveBeenCalledWith("ceneo", "search", 50);
+    expect(getForScraping.mock.calls).toEqual([["ceneo", "search", 50]]);
+    expect(status).toHaveBeenCalledWith(400);
   });
 
   it("applyBatch applies the validated results and returns how many resolved a request", async () => {

@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { SettingService } from "@/modules/settings/services/SettingService";
 import { SettingCache } from "@/modules/settings/services/SettingCache";
-import { SETTING_KEYS } from "@/modules/settings/services/SettingValidator";
+import { SETTING_KEYS } from "@/modules/settings/validators/SettingValidator";
 import { SettingRepository } from "@/modules/settings/repositories/SettingRepository";
 import { DiscordChannelRepository } from "@/modules/settings/repositories/DiscordChannelRepository";
 import { FIXED_DATE, TEST_SETTINGS } from "@tests/support/factories";

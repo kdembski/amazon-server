@@ -5,7 +5,6 @@ import { fakeRequest, fakeResponse } from "@tests/support/fakes";
 const setup = () => {
   const service = {
     create: vi.fn().mockResolvedValue({ id: 1 }),
-    createMany: vi.fn().mockResolvedValue([{ id: 1 }, { id: 2 }]),
   };
   return { service, controller: new CreatableController(service) };
 };
@@ -18,22 +17,17 @@ describe("CreatableController", () => {
     await controller.create(fakeRequest({ body: { name: "a" } }), response);
 
     expect(service.create).toHaveBeenCalledWith({ name: "a" });
-    expect(service.createMany).not.toHaveBeenCalled();
     expect(json).toHaveBeenCalledWith({ id: 1 });
   });
 
-  it("creates many items from an array body", async () => {
+  it.each([[[{ name: "a" }]], [undefined]])("answers 400 for the body %j", async (body) => {
     const { service, controller } = setup();
-    const { response, json } = fakeResponse();
+    const { response, status } = fakeResponse();
 
-    await controller.create(
-      fakeRequest({ body: [{ name: "a" }, { name: "b" }] }),
-      response
-    );
+    await controller.create(fakeRequest({ body }), response);
 
-    expect(service.createMany).toHaveBeenCalledWith([{ name: "a" }, { name: "b" }]);
+    expect(status).toHaveBeenCalledWith(400);
     expect(service.create).not.toHaveBeenCalled();
-    expect(json).toHaveBeenCalledWith([{ id: 1 }, { id: 2 }]);
   });
 
   it("sends an error response when the service throws", async () => {

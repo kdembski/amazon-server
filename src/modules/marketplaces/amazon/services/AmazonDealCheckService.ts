@@ -1,8 +1,8 @@
 import { Prisma } from "@prisma/client";
 import { AmazonAdSelectDto } from "@/modules/marketplaces/amazon/dtos/AmazonAdDtos";
 import { AmazonDealCheckCalculator } from "@/modules/marketplaces/amazon/services/AmazonDealCheckCalculator";
-import { AmazonAdMessageBuilder } from "@/modules/marketplaces/amazon/services/AmazonAdMessageBuilder";
-import { AmazonDealCheckMessageBuilder } from "@/modules/marketplaces/amazon/services/AmazonDealCheckMessageBuilder";
+import { AmazonAdMessageBuilder } from "@/modules/marketplaces/amazon/builders/AmazonAdMessageBuilder";
+import { AmazonDealCheckMessageBuilder } from "@/modules/marketplaces/amazon/builders/AmazonDealCheckMessageBuilder";
 import { AmazonDealCheckAnalyzer } from "@/modules/marketplaces/amazon/services/AmazonDealCheckAnalyzer";
 import {
   DealCheckAnalysis,

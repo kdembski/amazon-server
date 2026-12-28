@@ -1,9 +1,9 @@
 ---
 paths:
   - "**/cron/**"
-  - "**/modules/settings/services/SettingValidator*"
+  - "**/modules/settings/validators/SettingValidator*"
   - "**/modules/monitoring/**"
-  - "**/modules/marketplaces/*/services/*DealCheck*"
+  - "**/modules/marketplaces/*/{builders,services,validators}/*DealCheck*"
   - "**/modules/on-demand/**"
   - "prisma/schema/**"
   - "src/index.ts"

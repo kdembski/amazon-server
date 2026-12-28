@@ -79,15 +79,13 @@ describe("AmazonAdRepository", () => {
     expect($executeRaw).not.toHaveBeenCalled();
   });
 
-  it("getAll and getCount build the expected queries", async () => {
+  it("getCount builds the expected query", async () => {
     const { repository, delegate } = setup();
     const from = new Date(1);
     const to = new Date(2);
 
-    await repository.getAll();
     await repository.getCount(from, to);
 
-    expect(delegate.findMany).toHaveBeenCalledWith();
     expect(delegate.count).toHaveBeenCalledWith({
       where: { createdAt: { lte: to, gte: from } },
     });

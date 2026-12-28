@@ -10,11 +10,9 @@ import { fakeRequest, fakeResponse } from "@tests/support/fakes";
 
 const setup = () => {
   const resultService = {
-    updatePrices: vi.fn().mockResolvedValue(undefined),
     applyBatch: vi.fn().mockResolvedValue({ prices: 1, deleted: 2 }),
   };
   const service = {
-    getAll: vi.fn().mockResolvedValue([{ id: 1 }]),
     getForScraping: vi.fn().mockResolvedValue([{ id: 1, asin: "A" }]),
     createMany: vi.fn().mockResolvedValue({ count: 1 }),
     selectable: {},
@@ -43,43 +41,25 @@ describe("AmazonAdController", () => {
     expect(controller.deletable).toBeInstanceOf(DeletableController);
   });
 
-  it("getAll returns all ads", async () => {
-    const { controller } = setup();
-    const { response, json } = fakeResponse();
-
-    await controller.getAll(response);
-
-    expect(json).toHaveBeenCalledWith([{ id: 1 }]);
-  });
-
   it("getForScraping parses batchSize and defaults to 50", async () => {
     const { service, controller } = setup();
     const { response, json } = fakeResponse();
 
     await controller.getForScraping(fakeRequest({ query: { batchSize: "7" } }), response);
     await controller.getForScraping(fakeRequest({ query: {} }), response);
-    await controller.getForScraping(fakeRequest({ query: { batchSize: "abc" } }), response);
-    await controller.getForScraping(fakeRequest({ query: { batchSize: "7abc" } }), response);
-    // parseInt("0") || 50: zero is falsy, so a request for zero gets the default
-    await controller.getForScraping(fakeRequest({ query: { batchSize: "0" } }), response);
-    await controller.getForScraping(fakeRequest({ query: { count: "7" } }), response);
 
-    expect(service.getForScraping.mock.calls.map(([c]) => c)).toEqual([7, 50, 50, 7, 50, 50]);
+    expect(service.getForScraping.mock.calls.map(([c]) => c)).toEqual([7, 50]);
     expect(json).toHaveBeenCalledWith([{ id: 1, asin: "A" }]);
   });
 
-  it("update forwards id and prices", async () => {
-    const { resultService, controller } = setup();
-    const { response, json } = fakeResponse();
-    const prices = [{ value: 1, adId: 2, countryId: 3, shippedByAmazon: true }];
+  it("getForScraping answers 400 for an invalid batchSize", async () => {
+    const { service, controller } = setup();
+    const { response, status } = fakeResponse();
 
-    await controller.update(
-      fakeRequest({ params: { id: "2" }, body: { prices } }),
-      response
-    );
+    await controller.getForScraping(fakeRequest({ query: { batchSize: "-5" } }), response);
 
-    expect(resultService.updatePrices).toHaveBeenCalledWith(2, prices);
-    expect(json).toHaveBeenCalledWith(undefined);
+    expect(status).toHaveBeenCalledWith(400);
+    expect(service.getForScraping).not.toHaveBeenCalled();
   });
 
   it("create sends an array to createMany and one ad to the creatable controller", async () => {
@@ -117,25 +97,18 @@ describe("AmazonAdController", () => {
 
   it("sends error responses when the service throws", async () => {
     const { service, resultService, controller } = setup();
-    service.getAll.mockRejectedValue(new Error("a"));
     service.getForScraping.mockRejectedValue(new Error("b"));
-    resultService.updatePrices.mockRejectedValue(new Error("c"));
     resultService.applyBatch.mockRejectedValue(new Error("d"));
     service.createMany.mockRejectedValue(new Error("e"));
     const { response, status, send, json } = fakeResponse();
 
-    await controller.getAll(response);
     await controller.getForScraping(fakeRequest({ query: {} }), response);
-    await controller.update(
-      fakeRequest({ params: { id: "1" }, body: { prices: [] } }),
-      response
-    );
     await controller.applyBatch(fakeRequest({ body: { prices: [], deleted: [] } }), response);
     await controller.create(fakeRequest({ body: [] }), response);
 
-    expect(status).toHaveBeenCalledTimes(5);
+    expect(status).toHaveBeenCalledTimes(3);
     expect(status).toHaveBeenCalledWith(500);
-    expect(send.mock.calls.map(([m]) => m)).toEqual(["a", "b", "c", "d", "e"]);
+    expect(send.mock.calls.map(([m]) => m)).toEqual(["b", "d", "e"]);
     expect(json).not.toHaveBeenCalled();
   });
 });

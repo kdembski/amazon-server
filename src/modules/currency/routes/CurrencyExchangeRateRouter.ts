@@ -6,6 +6,7 @@ import { UpdatableRouter } from "@/shared/crud/routes/UpdatableRouter";
 import { Router } from "express";
 
 export class CurrencyExchangeRateRouter implements SubRouterI {
+  private controller;
   private creatable;
   private updatable;
   private deletable;
@@ -19,6 +20,7 @@ export class CurrencyExchangeRateRouter implements SubRouterI {
     deletable = new DeletableRouter(controller.deletable),
     router = Router()
   ) {
+    this.controller = controller;
     this.creatable = creatable;
     this.updatable = updatable;
     this.deletable = deletable;
@@ -26,6 +28,7 @@ export class CurrencyExchangeRateRouter implements SubRouterI {
   }
 
   build() {
+    this.router.get("/", (req, res) => this.controller.getAll(res));
     this.router.use(this.creatable.build().router);
     this.router.use(this.updatable.build().router);
     this.router.use(this.deletable.build().router);

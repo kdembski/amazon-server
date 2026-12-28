@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { CurrencyExchangeRateRouter } from "@/modules/currency/routes/CurrencyExchangeRateRouter";
 import { CurrencyExchangeRateController } from "@/modules/currency/controllers/CurrencyExchangeRateController";
 import { CreatableRouter } from "@/shared/crud/routes/CreatableRouter";
@@ -9,8 +9,10 @@ import { fakeRouter, fakeSubRouter, routeTable } from "@tests/support/fakes";
 describe("CurrencyExchangeRateRouter", () => {
   it("is mounted at /currencies/rates and uses the three CRUD routers in order", () => {
     const { router, calls } = fakeRouter();
+    const getAll = vi.fn();
     const rateRouter = new CurrencyExchangeRateRouter(
       {
+        getAll,
         creatable: {},
         updatable: {},
         deletable: {},
@@ -24,9 +26,12 @@ describe("CurrencyExchangeRateRouter", () => {
     expect(rateRouter.path).toBe("/currencies/rates");
     expect(rateRouter.build().router).toBe(router);
     expect(routeTable(calls)).toEqual([
+      ["get", "/"],
       ["use", "CREATABLE"],
       ["use", "UPDATABLE"],
       ["use", "DELETABLE"],
     ]);
+    (calls[0].handler as Function)("req", "res");
+    expect(getAll).toHaveBeenCalledWith("res");
   });
 });

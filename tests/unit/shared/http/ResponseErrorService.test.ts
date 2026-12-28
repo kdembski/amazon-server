@@ -57,14 +57,14 @@ describe("ResponseErrorService", () => {
     expect(send).toHaveBeenCalledWith("last line");
   });
 
-  it("dumps code and meta for other Prisma codes", () => {
+  it("answers a missing record with 404, its code and meta", () => {
     const { response, status, send } = fakeResponse();
     new ResponseErrorService(response).send({
       code: "P2025",
       meta: { cause: "x" },
     });
 
-    expect(status).toHaveBeenCalledWith(500);
+    expect(status).toHaveBeenCalledWith(404);
     expect(send).toHaveBeenCalledWith(
       "P2025::\n\n" + JSON.stringify({ cause: "x" }, null, 2)
     );

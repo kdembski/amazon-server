@@ -10,8 +10,12 @@ import { AmazonAdListingPriceMapper } from "@/modules/marketplaces/amazon/mapper
 import { AmazonCountryOutlierReporter } from "@/modules/marketplaces/amazon/services/AmazonCountryOutlierReporter";
 import { AmazonPriceDropReporter } from "@/modules/marketplaces/amazon/services/AmazonPriceDropReporter";
 import { AmazonAdMissingService } from "@/modules/marketplaces/amazon/services/AmazonAdMissingService";
-import { AmazonAdBatchDto, AmazonAdSelectDto } from "@/modules/marketplaces/amazon/dtos/AmazonAdDtos";
-import { AmazonAdPriceCreateDto } from "@/modules/marketplaces/amazon/dtos/AmazonAdPriceDtos";
+import { AmazonAdBatchValidator } from "@/modules/marketplaces/amazon/validators/AmazonAdBatchValidator";
+import {
+  AmazonAdBatchDto,
+  AmazonAdBatchPriceDto,
+  AmazonAdSelectDto,
+} from "@/modules/marketplaces/amazon/dtos/AmazonAdDtos";
 import { SystemLogService } from "@/shared/logging/services/SystemLogService";
 import { IdempotencyCache } from "@/shared/http/IdempotencyCache";
 
@@ -29,6 +33,7 @@ export class AmazonAdScrapeResultService {
   private priceMapper;
   private idempotencyCache;
   private logger;
+  private validator;
 
   constructor(
     repository = new AmazonAdRepository(),
@@ -42,7 +47,8 @@ export class AmazonAdScrapeResultService {
     anomalyCheckQueue = new AnomalyCheckQueue(anomalyManager),
     priceMapper = new AmazonAdListingPriceMapper(),
     idempotencyCache = IdempotencyCache.getInstance(),
-    logger = SystemLogService.getInstance()
+    logger = SystemLogService.getInstance(),
+    validator = new AmazonAdBatchValidator()
   ) {
     this.repository = repository;
     this.priceService = priceService;
@@ -52,16 +58,17 @@ export class AmazonAdScrapeResultService {
     this.priceMapper = priceMapper;
     this.idempotencyCache = idempotencyCache;
     this.logger = logger;
+    this.validator = validator;
   }
 
-  async updatePrices(id: number, prices: AmazonAdPriceCreateDto[]) {
-    const ad = await this.repository.getById(id);
-    await this.priceService.store(prices);
-    this.handleScraped(ad, prices);
-  }
-
-  async applyBatch({ prices, deleted }: AmazonAdBatchDto, key?: string) {
+  async applyBatch(body: unknown, key?: string) {
     const startedAt = Date.now();
+    const { batch, skipped } = this.validator.validate(body);
+    const { prices, deleted } = batch;
+    if (skipped.length) {
+      this.logger.warn(LOG_SOURCE, `Skipped ${skipped.length} invalid results of a batch`, { skipped, key });
+    }
+
     if (prices.length) {
       await this.idempotencyCache.run(key, () => this.storeBatchPrices(prices));
     }
@@ -97,13 +104,13 @@ export class AmazonAdScrapeResultService {
       );
     }
 
-    await this.priceService.store(found.flatMap((item) => item.prices));
+    await this.priceService.store(found.flatMap(({ id, prices }) => prices.map((price) => ({ ...price, adId: id }))));
     await this.storeMissing(found);
     found.forEach((item) => this.handleScraped(ads[item.id], item.prices));
   }
 
   private async storeMissing(batch: AmazonAdBatchDto["prices"]) {
-    const ads = batch.map((item) => ({ id: item.id, routeIds: item.missingRouteIds ?? [] }));
+    const ads = batch.map((item) => ({ id: item.id, routeIds: item.missingRouteIds }));
     await this.missingService.store(ads).catch((error) => {
       this.logger.error(LOG_SOURCE, "Storing the missing routes of ads failed", {
         error,
@@ -113,7 +120,7 @@ export class AmazonAdScrapeResultService {
   }
 
   // Counts the scraped ad and queues its anomaly check
-  private handleScraped(ad: AmazonAdSelectDto, prices: AmazonAdPriceCreateDto[]) {
+  private handleScraped(ad: AmazonAdSelectDto, prices: AmazonAdBatchPriceDto[]) {
     const scrapedCountryIds = prices.map((price) => price.countryId);
     this.activityCountService.increment("ad_scraped", "amazon", scrapedCountryIds);
 

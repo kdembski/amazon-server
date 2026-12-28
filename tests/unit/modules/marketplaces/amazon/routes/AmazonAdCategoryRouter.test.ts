@@ -30,14 +30,14 @@ describe("AmazonAdCategoryRouter", () => {
     expect(setup().categoryRouter.path).toBe("/amazon/ads/categories");
   });
 
-  it("registers GET / and GET /scrap before CRUD routers and delegates to the controller", () => {
+  it("registers GET /, POST /claim before CRUD routers and delegates to the controller", () => {
     const { calls, categoryRouter, controller, router } = setup();
 
     expect(categoryRouter.build().router).toBe(router);
 
     expect(routeTable(calls)).toEqual([
       ["get", "/"],
-      ["get", "/scrap"],
+      ["post", "/claim"],
       ["use", "CREATABLE"],
       ["use", "UPDATABLE"],
       ["use", "DELETABLE"],

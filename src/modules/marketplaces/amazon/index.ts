@@ -1,7 +1,6 @@
 import { MarketplaceModule } from "@/modules/marketplaces/types/marketplace-module.types";
 import { AmazonAdCategoryRouter } from "@/modules/marketplaces/amazon/routes/AmazonAdCategoryRouter";
 import { AmazonAdRouter } from "@/modules/marketplaces/amazon/routes/AmazonAdRouter";
-import { AmazonAdPriceRouter } from "@/modules/marketplaces/amazon/routes/AmazonAdPriceRouter";
 import { AmazonCountryRouteRouter } from "@/modules/marketplaces/amazon/routes/AmazonCountryRouteRouter";
 import { AmazonCountryRouter } from "@/modules/marketplaces/amazon/routes/AmazonCountryRouter";
 import { AmazonExclusionRuleRouter } from "@/modules/marketplaces/amazon/routes/AmazonExclusionRuleRouter";
@@ -19,7 +18,6 @@ export function createAmazonModule(): MarketplaceModule {
     routers: [
       new AmazonAdCategoryRouter(),
       new AmazonAdRouter(),
-      new AmazonAdPriceRouter(),
       new AmazonExclusionRuleRouter(),
       new AmazonCountryRouteRouter(),
       new AmazonCountryRouter(),

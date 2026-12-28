@@ -27,6 +27,9 @@ describe("CurrencyExchangeRateRepository", () => {
   it("reads with source and target included", async () => {
     const { repository, delegate } = setup();
 
+    await repository.getAll();
+    expect(delegate.findMany).toHaveBeenCalledWith({ select });
+
     await repository.getByTargetCode("PLN");
 
     expect(delegate.findMany).toHaveBeenCalledWith({
@@ -37,7 +40,7 @@ describe("CurrencyExchangeRateRepository", () => {
 
   it("writes delegate to prisma", async () => {
     const { repository, delegate } = setup();
-    const data = { value: 4 } as Prisma.CurrencyExchangeRateCreateInput;
+    const data = { value: 4 } as Prisma.CurrencyExchangeRateUncheckedCreateInput;
 
     await repository.create(data);
     await repository.update(2, { value: 5 });

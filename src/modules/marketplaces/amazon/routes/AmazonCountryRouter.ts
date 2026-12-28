@@ -25,7 +25,7 @@ export class AmazonCountryRouter implements SubRouterI {
 
   build() {
     this.router.get("/", (req, res) => this.controller.getAll(res));
-    this.router.get("/scrap", (req, res) => this.controller.getForScraping(res));
+    this.router.get("/scraped", (req, res) => this.controller.getForScraping(res));
     this.router.use(this.creatable.build().router);
     this.router.use(this.updatable.build().router);
 

@@ -5,24 +5,24 @@ import { DiscordMessage } from "@/shared/discord/types/discord-message.types";
 import { SystemService } from "@/modules/monitoring/services/SystemService";
 import { HourlyReportCounts } from "@/modules/monitoring/types/hourly-report-counts.types";
 import { ScrapedCounts } from "@/modules/monitoring/types/scraped-counts.types";
-import { StatusReportFormatter } from "@/modules/monitoring/services/StatusReportFormatter";
+import { StatusReportBuilder } from "@/modules/monitoring/builders/StatusReportBuilder";
 
 export class DiscordLogService {
   private channelService;
   private systemService;
   private settingService;
-  private formatter;
+  private reportBuilder;
 
   constructor(
     channelService = new DiscordChannelService(),
     systemService = SystemService.getInstance(),
     settingService = new SettingService(),
-    formatter = new StatusReportFormatter()
+    reportBuilder = new StatusReportBuilder()
   ) {
     this.channelService = channelService;
     this.systemService = systemService;
     this.settingService = settingService;
-    this.formatter = formatter;
+    this.reportBuilder = reportBuilder;
   }
 
   private async send(options: DiscordMessage) {
@@ -34,12 +34,12 @@ export class DiscordLogService {
     const cpu = this.systemService.getCpuUsage();
     const ram = await this.systemService.getMemoryUsage();
 
-    return this.send({ embeds: [this.formatter.getHourlyEmbed(counts, { cpu, ram })] });
+    return this.send({ embeds: [this.reportBuilder.getHourlyEmbed(counts, { cpu, ram })] });
   }
 
   async sendDaily(sectionFields: APIEmbedField[], counts: ScrapedCounts) {
     const disk = await this.systemService.getDiskSpace();
 
-    return this.send({ embeds: [this.formatter.getDailyEmbed(sectionFields, counts, disk)] });
+    return this.send({ embeds: [this.reportBuilder.getDailyEmbed(sectionFields, counts, disk)] });
   }
 }

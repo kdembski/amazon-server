@@ -6,7 +6,7 @@ import { UpdatableRouter } from "@/shared/crud/routes/UpdatableRouter";
 import { fakeRouter, fakeSubRouter, routeTable } from "@tests/support/fakes";
 
 describe("AmazonCountryRouter", () => {
-  it("is mounted at /amazon/countries, registers GET / and GET /scrap then CRUD routers", () => {
+  it("is mounted at /amazon/countries, registers GET /, GET /scraped, then CRUD routers", () => {
     const controller = {
       getAll: vi.fn(),
       getForScraping: vi.fn(),
@@ -25,7 +25,7 @@ describe("AmazonCountryRouter", () => {
     expect(amazonCountryRouter.build().router).toBe(router);
     expect(routeTable(calls)).toEqual([
       ["get", "/"],
-      ["get", "/scrap"],
+      ["get", "/scraped"],
       ["use", "CREATABLE"],
       ["use", "UPDATABLE"],
     ]);

@@ -1,3 +1,4 @@
+import { CurrencyExchangeRateValidator } from "@/modules/currency/validators/CurrencyExchangeRateValidator";
 import { CurrencyExchangeRateUpdateDto } from "@/modules/currency/dtos/CurrencyExchangeRateDtos";
 import { ToUpdateInputMapperI } from "@/shared/common/interfaces/ToUpdateInputMapperI";
 import { Prisma } from "@prisma/client";
@@ -9,9 +10,15 @@ export class CurrencyExchangeRateUpdateMapper
       Prisma.CurrencyExchangeRateUpdateInput
     >
 {
+  private validator;
+
+  constructor(validator = new CurrencyExchangeRateValidator()) {
+    this.validator = validator;
+  }
+
   toUpdateInput(dto: CurrencyExchangeRateUpdateDto) {
     return {
-      value: dto.value,
+      ...this.validator.validateUpdate(dto),
       updatedAt: new Date(),
     };
   }

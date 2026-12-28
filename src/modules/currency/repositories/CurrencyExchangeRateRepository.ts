@@ -18,6 +18,10 @@ export class CurrencyExchangeRateRepository {
     this.delegate = prisma.currencyExchangeRate;
   }
 
+  getAll() {
+    return this.delegate.findMany({ select: this.structure });
+  }
+
   getByTargetCode(targetCode: string) {
     return this.delegate.findMany({
       where: { target: { code: targetCode } },
@@ -25,7 +29,7 @@ export class CurrencyExchangeRateRepository {
     });
   }
 
-  create(data: Prisma.CurrencyExchangeRateCreateInput) {
+  create(data: Prisma.CurrencyExchangeRateUncheckedCreateInput) {
     return this.delegate.create({ data });
   }
 
@@ -35,7 +39,7 @@ export class CurrencyExchangeRateRepository {
 
   upsertBySourceAndTarget(
     ids: { sourceId: number; targetId: number },
-    create: Prisma.CurrencyExchangeRateCreateInput,
+    create: Prisma.CurrencyExchangeRateUncheckedCreateInput,
     update: Prisma.CurrencyExchangeRateUpdateInput
   ) {
     return this.delegate.upsert({

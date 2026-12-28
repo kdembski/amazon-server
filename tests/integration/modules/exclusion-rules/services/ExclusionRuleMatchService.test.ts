@@ -41,7 +41,7 @@ describe("ExclusionRuleMatchService (MySQL)", () => {
     ]);
   });
 
-  it("feeds GET /scrap through AmazonAdScrapingService once the ads are checked", async () => {
+  it("feeds POST /claim through AmazonAdScrapingService once the ads are checked", async () => {
     await seedAd({ name: "Sony WH-1000XM5" });
     const bose = await seedAd({ name: "Bose QC45" });
     await seedAmazonExclusionRule({ value: "sony" });

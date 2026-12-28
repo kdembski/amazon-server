@@ -1,4 +1,7 @@
-import { CurrencyExchangeRateUpdateDto } from "@/modules/currency/dtos/CurrencyExchangeRateDtos";
+import {
+  CurrencyExchangeRateCreateDto,
+  CurrencyExchangeRateUpdateDto,
+} from "@/modules/currency/dtos/CurrencyExchangeRateDtos";
 import { CurrencyExchangeRateCreateMapper } from "@/modules/currency/mappers/CurrencyExchangeRateCreateMapper";
 import { CurrencyExchangeRateUpdateMapper } from "@/modules/currency/mappers/CurrencyExchangeRateUpdateMapper";
 import { CurrencyExchangeRateRepository } from "@/modules/currency/repositories/CurrencyExchangeRateRepository";
@@ -37,6 +40,29 @@ export class CurrencyExchangeRateService {
     this.plnRateCache = plnRateCache;
   }
 
+  getAll() {
+    return this.repository.getAll();
+  }
+
+  // Changed rates apply to the next price check
+  async create(dto: CurrencyExchangeRateCreateDto) {
+    const rate = await this.creatable.create(dto);
+    this.invalidatePlnRates();
+    return rate;
+  }
+
+  async update(id: number, dto: CurrencyExchangeRateUpdateDto) {
+    const rate = await this.updatable.update(id, dto);
+    this.invalidatePlnRates();
+    return rate;
+  }
+
+  async delete(id: number) {
+    const rate = await this.deletable.delete(id);
+    this.invalidatePlnRates();
+    return rate;
+  }
+
   getByTargetCode(targetCode: string) {
     return this.repository.getByTargetCode(targetCode);
   }
@@ -60,5 +86,9 @@ export class CurrencyExchangeRateService {
     const create = this.createMapper.toCreateInput({ ...ids, ...dto });
     const update = this.updateMapper.toUpdateInput(dto);
     return this.repository.upsertBySourceAndTarget(ids, create, update);
+  }
+
+  private invalidatePlnRates() {
+    this.plnRateCache.refreshedAt = undefined;
   }
 }

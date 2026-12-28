@@ -31,6 +31,15 @@ describe("/countries", () => {
     expect(await prisma.country.count()).toBe(0);
   });
 
+  it("answers 422 for an unknown currency, 400 for missing fields and 404 for an unknown country", async () => {
+    const { id } = await seedCountry();
+
+    await request(app).post("/countries").send({ name: "Poland", code: "xx", currencyId: 999 }).expect(422);
+    await request(app).put(`/countries/${id}`).send({ currencyId: 999 }).expect(422);
+    await request(app).post("/countries").send({ name: "Poland" }).expect(400);
+    await request(app).put("/countries/999999").send({ name: "Poland" }).expect(404);
+  });
+
   it("POST / rejects a duplicate code with 422", async () => {
     const country = await seedCountry({ code: "pl" });
 

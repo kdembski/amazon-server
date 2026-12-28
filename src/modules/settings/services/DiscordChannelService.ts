@@ -4,7 +4,7 @@ import { DiscordChannelSelectDto } from "@/modules/settings/dtos/DiscordChannelD
 import { DiscordChannelRepository } from "@/modules/settings/repositories/DiscordChannelRepository";
 import { DiscordChannelCreateMapper } from "@/modules/settings/mappers/DiscordChannelCreateMapper";
 import { DiscordChannelUpdateMapper } from "@/modules/settings/mappers/DiscordChannelUpdateMapper";
-import { DiscordChannelValidator } from "@/modules/settings/services/DiscordChannelValidator";
+import { DiscordChannelValidator } from "@/modules/settings/validators/DiscordChannelValidator";
 import { SettingCache } from "@/modules/settings/services/SettingCache";
 import { SettingService } from "@/modules/settings/services/SettingService";
 import { DiscordService } from "@/shared/discord/DiscordService";

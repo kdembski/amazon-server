@@ -30,7 +30,7 @@ vi.mock("discord.js", async (importOriginal) => {
 
 const setup = () => {
   const repository = {
-    getById: vi.fn(),
+    getByIds: vi.fn(),
   };
   const priceService = {
     store: vi.fn().mockResolvedValue(undefined),
@@ -292,59 +292,35 @@ describe("AmazonAdScrapeResultService.applyBatch", () => {
   });
 });
 
-describe("AmazonAdScrapeResultService.updatePrices", () => {
-  it("stores prices, counts ad_scraped and queues the anomaly check", async () => {
-    const { service, repository, priceService, counter, anomalyManager } = setup();
-    const ad = buildAd({ id: 9, asin: "B0SCRAPED" });
-    repository.getById.mockResolvedValue(ad);
-    const dtos = [
-      { value: 1, adId: 9, countryId: 1, shippedByAmazon: true },
-      { value: 2, adId: 9, countryId: 2, shippedByAmazon: true },
-    ];
+describe("AmazonAdScrapeResultService.applyBatch per ad", () => {
+  const price = (countryId: number, value = 1) => ({ value, countryId, shippedByAmazon: true });
 
-    await service.updatePrices(9, dtos);
-
-    expect(repository.getById).toHaveBeenCalledWith(9);
-    expect(priceService.store).toHaveBeenCalledWith(dtos);
-    expect(counter.increment).toHaveBeenCalledWith("ad_scraped", "amazon", [1, 2]);
-
-    await vi.waitFor(() => expect(anomalyManager.check).toHaveBeenCalled());
-  });
-
-  it("checks anomalies with the recent prices, marking the scraped countries", async () => {
-    const {
-      service,
-      repository,
-      priceService,
-      anomalyManager,
-      priceMapper,
-      listingPrices,
-    } = setup();
+  it("stores the prices under the id of their item, counts ad_scraped and checks anomalies", async () => {
+    const { service, repository, priceService, counter, anomalyManager, priceMapper, listingPrices } = setup();
     const ad = buildAd({ id: 9 });
-    repository.getById.mockResolvedValue(ad);
+    repository.getByIds.mockResolvedValue([ad]);
     const countryPrices = [[buildPrice(), buildPrice()], [buildPrice()]];
     priceService.getComparisonByAd.mockResolvedValue(countryPrices);
 
-    await service.updatePrices(9, [
-      { value: 1, adId: 9, countryId: 1, shippedByAmazon: true },
-    ]);
+    await service.applyBatch({ prices: [{ id: 9, prices: [{ ...price(1), adId: 5 }, price(2, 2)] }], deleted: [] });
 
-    await vi.waitFor(() => expect(anomalyManager.check).toHaveBeenCalled());
+    expect(priceService.store).toHaveBeenCalledWith([
+      { ...price(1), adId: 9 },
+      { ...price(2, 2), adId: 9 },
+    ]);
+    expect(counter.increment).toHaveBeenCalledWith("ad_scraped", "amazon", [1, 2]);
+    await vi.waitFor(() => expect(anomalyManager.check).toHaveBeenCalledWith(ad, listingPrices));
     expect(priceService.getComparisonByAd).toHaveBeenCalledWith(9);
-    expect(priceMapper.toListingPrices).toHaveBeenCalledWith(ad.asin, countryPrices, [1]);
-    expect(anomalyManager.check).toHaveBeenCalledWith(ad, listingPrices);
+    expect(priceMapper.toListingPrices).toHaveBeenCalledWith(ad.asin, countryPrices, [1, 2]);
   });
 
   it("logs a failed anomaly check", async () => {
     const { service, repository, priceService } = setup();
-    const ad = buildAd({ id: 9, asin: "B0FAIL" });
-    repository.getById.mockResolvedValue(ad);
+    repository.getByIds.mockResolvedValue([buildAd({ id: 9, asin: "B0FAIL" })]);
     const error = new Error("db down");
     priceService.getComparisonByAd.mockRejectedValue(error);
 
-    await service.updatePrices(9, [
-      { value: 1, adId: 9, countryId: 3, shippedByAmazon: true },
-    ]);
+    await service.applyBatch({ prices: [{ id: 9, prices: [price(3)] }], deleted: [] });
 
     await vi.waitFor(() =>
       expect(unitLogger().error).toHaveBeenCalledWith(
@@ -355,19 +331,18 @@ describe("AmazonAdScrapeResultService.updatePrices", () => {
     );
   });
 
-  it("rejects without storing anything when the ad does not exist", async () => {
-    const { service, repository, priceService, counter, anomalyManager } = setup();
-    repository.getById.mockRejectedValue(new Error("No AmazonAd found"));
+  it("logs the invalid results and applies the rest", async () => {
+    const { service, repository, priceService } = setup();
+    repository.getByIds.mockResolvedValue([buildAd({ id: 9 })]);
 
-    await expect(
-      service.updatePrices(1, [
-        { value: 1, adId: 1, countryId: 1, shippedByAmazon: true },
-      ])
-    ).rejects.toThrow("No AmazonAd found");
+    const result = await service.applyBatch({ prices: [{ id: 9, prices: [price(1)] }, { id: "x" }], deleted: [] }, "key");
 
-    expect(priceService.store).not.toHaveBeenCalled();
-    expect(counter.increment).not.toHaveBeenCalled();
-    expect(anomalyManager.check).not.toHaveBeenCalled();
+    expect(result).toEqual({ prices: 1, deleted: 0 });
+    expect(priceService.store).toHaveBeenCalledTimes(1);
+    expect(unitLogger().warn).toHaveBeenCalledWith("AmazonAdService", "Skipped 1 invalid results of a batch", {
+      skipped: [{ id: "x" }],
+      key: "key",
+    });
   });
 });
 

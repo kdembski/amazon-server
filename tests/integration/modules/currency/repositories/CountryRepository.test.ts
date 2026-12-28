@@ -12,11 +12,11 @@ describe("CountryRepository (MySQL)", () => {
     await expect(seedCountry({ code: "pl" })).rejects.toMatchObject({ code: "P2002" });
   });
 
-  it("update changes the currency through the relation", async () => {
+  it("update changes the currency", async () => {
     const country = await seedCountry();
     const eur = await seedCurrency({ code: "EUR" });
 
-    await repository.update(country.id, { currency: { connect: { id: eur.id } } });
+    await repository.update(country.id, { currencyId: eur.id });
 
     expect((await prisma.country.findUnique({ where: { id: country.id } }))?.currencyId).toBe(eur.id);
   });

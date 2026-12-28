@@ -7,6 +7,7 @@ import { resetSingleton } from "@tests/support/fakes";
 
 const setup = () => {
   const repository = {
+    getAll: vi.fn().mockResolvedValue([]),
     getByTargetCode: vi.fn().mockResolvedValue([]),
     create: vi.fn().mockResolvedValue({}),
     update: vi.fn().mockResolvedValue({}),
@@ -26,6 +27,22 @@ describe("CurrencyExchangeRateService", () => {
     const { service, repository } = setup();
     await service.getByTargetCode("PLN");
     expect(repository.getByTargetCode).toHaveBeenCalledWith("PLN");
+    await service.getAll();
+    expect(repository.getAll).toHaveBeenCalled();
+  });
+
+  it.each<[string, (service: CurrencyExchangeRateService) => Promise<unknown>]>([
+    ["create", (service) => service.create({ value: 4, sourceId: 1, targetId: 2 })],
+    ["update", (service) => service.update(3, { value: 5 })],
+    ["delete", (service) => service.delete(3)],
+  ])("%s makes the next getPlnRates read the rates again", async (_name, change) => {
+    const { service, repository } = setup();
+    await service.getPlnRates();
+
+    await change(service);
+    await service.getPlnRates();
+
+    expect(repository.getByTargetCode).toHaveBeenCalledTimes(2);
   });
 
   it("upsertBySourceAndTarget maps the dto with the create and update mappers", async () => {
@@ -38,8 +55,8 @@ describe("CurrencyExchangeRateService", () => {
       { sourceId: 1, targetId: 2 },
       expect.objectContaining({
         value: 4.1,
-        source: { connect: { id: 1 } },
-        target: { connect: { id: 2 } },
+        sourceId: 1,
+        targetId: 2,
         createdAt: expect.any(Date),
       }),
       expect.objectContaining({ value: 4.1, updatedAt: expect.any(Date) })

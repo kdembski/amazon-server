@@ -6,6 +6,8 @@ import { AmazonAdCategoryRepository } from "@/modules/marketplaces/amazon/reposi
 import { CreatableService } from "@/shared/crud/services/CreatableService";
 import { DeletableService } from "@/shared/crud/services/DeletableService";
 import { SelectableService } from "@/shared/crud/services/SelectableService";
+import { SystemLogService } from "@/shared/logging/services/SystemLogService";
+import { AmazonAdValidator } from "@/modules/marketplaces/amazon/validators/AmazonAdValidator";
 import { ActivityCountService } from "@/modules/monitoring/services/ActivityCountService";
 import { AmazonAdCreateDto } from "@/modules/marketplaces/amazon/dtos/AmazonAdDtos";
 
@@ -15,6 +17,8 @@ export class AmazonAdService {
   private activityCountService;
   private createMapper;
   private categoryCreateMapper;
+  private validator;
+  private logger;
   selectable;
   creatable;
   deletable;
@@ -27,7 +31,9 @@ export class AmazonAdService {
     categoryCreateMapper = new AmazonAdCategoryCreateMapper(),
     selectable = new SelectableService(repository),
     creatable = new CreatableService(repository, createMapper),
-    deletable = new DeletableService(repository)
+    deletable = new DeletableService(repository),
+    validator = new AmazonAdValidator(),
+    logger = SystemLogService.getInstance()
   ) {
     this.repository = repository;
     this.categoryRepository = categoryRepository;
@@ -37,17 +43,21 @@ export class AmazonAdService {
     this.selectable = selectable;
     this.creatable = creatable;
     this.deletable = deletable;
-  }
-
-  getAll() {
-    return this.repository.getAll();
+    this.validator = validator;
+    this.logger = logger;
   }
 
   getCount(from?: Date, to?: Date) {
     return this.repository.getCount(from, to);
   }
 
-  async createMany(dtos: AmazonAdCreateDto[]) {
+  // Invalid ads are left out: the scraper drops a batch answered with 400
+  async createMany(ads: unknown[]) {
+    const [dtos, invalid] = _.partition(ads, (ad): ad is AmazonAdCreateDto => this.validator.isStorable(ad));
+    if (invalid.length) {
+      this.logger.warn("AmazonAdService", `Skipped ${invalid.length} invalid ads`, { ads: invalid });
+    }
+
     const names = _.uniq(dtos.map((dto) => dto.categoryName));
     const categories = await Promise.all(
       names.map((name) => this.categoryRepository.upsertByName(this.categoryCreateMapper.toCreateInput({ name })))

@@ -2,13 +2,16 @@ import { describe, expect, it } from "vitest";
 import { getBatchSize } from "@/shared/http/helpers/batch-size";
 
 describe("getBatchSize", () => {
-  it("parses the given size", () => {
-    expect(getBatchSize("20")).toBe(20);
+  it.each([
+    ["20", 20],
+    ["1000", 1000],
+    ["1001", 1000],
+    [undefined, 50],
+  ])("maps %j to %i", (value, expected) => {
+    expect(getBatchSize(value)).toBe(expected);
   });
 
-  it("falls back to 50 for a missing, invalid or zero size", () => {
-    expect(getBatchSize(undefined as unknown as string)).toBe(50);
-    expect(getBatchSize("abc")).toBe(50);
-    expect(getBatchSize("0")).toBe(50);
+  it.each([["0"], ["-5"], ["7abc"], ["abc"], [""], ["1.5"], [["1", "2"]]])("rejects %j", (value) => {
+    expect(() => getBatchSize(value)).toThrow(expect.objectContaining({ status: 400 }));
   });
 });

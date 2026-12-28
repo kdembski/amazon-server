@@ -5,7 +5,7 @@ export interface CountryCreateDto {
 }
 
 export interface CountryUpdateDto {
-  name: string;
-  code: string;
-  currencyId: number;
+  name?: string;
+  code?: string;
+  currencyId?: number;
 }
