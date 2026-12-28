@@ -33,10 +33,11 @@ export class AmazonDealCheckPromptBuilder {
     ].join("\n");
   }
 
+  // The scraper may leave out a field
   getDetailsLines(details: AmazonDetailsOutput) {
     return DETAILS_LABELS.flatMap(([key, label]) => {
       const value = key === "gtin" ? this.getGtin(details) : details[key];
-      return value === null || value === "" ? [] : [`${label}: ${value}`];
+      return value === undefined || value === null || value === "" ? [] : [`${label}: ${value}`];
     });
   }
 
