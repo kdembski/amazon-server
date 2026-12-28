@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { CronJob } from "cron";
 import { HourlyStatsCronService } from "@/modules/monitoring/cron/HourlyStatsCronService";
-import { DiscordLogService } from "@/modules/monitoring/services/DiscordLogService";
+import { StatusReportService } from "@/modules/monitoring/services/StatusReportService";
 import {
   fakeActivityCountService,
   fakeBusinessLogService,
@@ -33,7 +33,7 @@ const setup = () => {
   const log = fakeBusinessLogService();
   const counter = fakeActivityCountService();
   const service = new HourlyStatsCronService(
-    { sendHourly } as unknown as DiscordLogService,
+    { sendHourly } as unknown as StatusReportService,
     log.service,
     counter.service,
     fakeSettingService(
@@ -98,7 +98,7 @@ describe("HourlyStatsCronService", () => {
     const counter = fakeActivityCountService();
     counter.getScrapedCounts.mockResolvedValue({ scraped: 5, comparable: undefined, minPrices: undefined });
     const service = new HourlyStatsCronService(
-      { sendHourly } as unknown as DiscordLogService,
+      { sendHourly } as unknown as StatusReportService,
       fakeBusinessLogService().service,
       counter.service,
       fakeSettingService({
@@ -125,7 +125,7 @@ describe("HourlyStatsCronService", () => {
   it("names the price drop count after an unknown channel by its id", async () => {
     const sendHourly = vi.fn();
     const service = new HourlyStatsCronService(
-      { sendHourly } as unknown as DiscordLogService,
+      { sendHourly } as unknown as StatusReportService,
       fakeBusinessLogService().service,
       fakeActivityCountService().service,
       fakeSettingService({ "priceDrop.ruleGroups": [[{ channelId: 12, dropPercent: 50 }]] }).service

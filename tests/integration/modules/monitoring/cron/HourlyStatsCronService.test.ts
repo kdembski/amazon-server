@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { HourlyStatsCronService } from "@/modules/monitoring/cron/HourlyStatsCronService";
-import { DiscordLogService } from "@/modules/monitoring/services/DiscordLogService";
+import { StatusReportService } from "@/modules/monitoring/services/StatusReportService";
 import { seedBusinessLog } from "@tests/support/integration/seed";
 
 const minutesAgo = (m: number) => new Date(Date.now() - m * 60_000);
@@ -15,7 +15,7 @@ describe("HourlyStatsCronService (MySQL)", () => {
   it("counts each event type and country outlier channel from the last hour only, in the embed order", async () => {
     const sendHourly = vi.fn();
     const service = new HourlyStatsCronService(
-      { sendHourly } as unknown as DiscordLogService
+      { sendHourly } as unknown as StatusReportService
     );
     await seedBusinessLog({ type: "ad_scraped", data: { count: 3, prices: { 2: 1, 4: 1, 5: 1 } }, createdAt: minutesAgo(30) });
     await seedBusinessLog({ type: "ad_scraped", data: { count: 2 }, createdAt: minutesAgo(50) });

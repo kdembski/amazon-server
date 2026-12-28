@@ -1,5 +1,6 @@
 import { MarketplaceModule } from "@/modules/marketplaces/types/marketplace-module.types";
 import { AmazonAdCategoryRouter } from "@/modules/marketplaces/amazon/routes/AmazonAdCategoryRouter";
+import { AmazonCountryRepository } from "@/modules/marketplaces/amazon/repositories/AmazonCountryRepository";
 import { AmazonAdController } from "@/modules/marketplaces/amazon/controllers/AmazonAdController";
 import { AmazonAdRouter } from "@/modules/marketplaces/amazon/routes/AmazonAdRouter";
 import { AmazonCountryRouteRouter } from "@/modules/marketplaces/amazon/routes/AmazonCountryRouteRouter";
@@ -43,5 +44,6 @@ export function createAmazonModule(): MarketplaceModule {
     shutdown: () => scrapeResultService.waitForAnomalyChecks(),
     exclusionRuleTarget: new AmazonExclusionRuleTarget(),
     dailyReportSection: new AmazonAdDailyReportSection(),
+    countryCodeSource: new AmazonCountryRepository(),
   };
 }

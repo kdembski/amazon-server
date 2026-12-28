@@ -1,4 +1,7 @@
 import { AppModule } from "@/shared/system/types/app-module.types";
+import { ScraperMetricController } from "@/modules/monitoring/controllers/ScraperMetricController";
+import { CountryCodeSourceI } from "@/modules/monitoring/interfaces/CountryCodeSourceI";
+import { ScraperStatsService } from "@/modules/monitoring/services/ScraperStatsService";
 import { ScraperRouter } from "@/modules/monitoring/routes/ScraperRouter";
 import { StatsRouter } from "@/modules/monitoring/routes/StatsRouter";
 import { HourlyStatsCronService } from "@/modules/monitoring/cron/HourlyStatsCronService";
@@ -12,16 +15,17 @@ import { BusinessLogService } from "@/modules/monitoring/services/BusinessLogSer
 import { ScraperMetricService } from "@/modules/monitoring/services/ScraperMetricService";
 import { SystemLogService } from "@/shared/logging/services/SystemLogService";
 import { RetentionCleanupCronService } from "@/shared/system/RetentionCleanupCronService";
-import { DatabaseBackupCronService } from "@/shared/system/DatabaseBackupCronService";
+import { DatabaseBackupCronService } from "@/modules/monitoring/cron/DatabaseBackupCronService";
 
 const RETENTION_DAYS = 30;
 const BACKUP_KEEP_COUNT = 7;
 
 export function createMonitoringModule(
-  sections: DailyReportSectionI[]
+  sections: DailyReportSectionI[],
+  countryCodeSources: CountryCodeSourceI[]
 ): AppModule {
   return {
-    routers: [new ScraperRouter(), new StatsRouter()],
+    routers: [new ScraperRouter(new ScraperMetricController(new ScraperStatsService(countryCodeSources))), new StatsRouter()],
     // the activity counts live in the memory of the api process
     crons: () => [new ActivityCountFlushCronService(), new ProcessMetricsCronService("api")],
     shutdown: () => new ActivityCountService().flush(),

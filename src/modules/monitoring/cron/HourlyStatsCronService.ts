@@ -1,6 +1,6 @@
 import { ActivityCountService } from "@/modules/monitoring/services/ActivityCountService";
 import { BusinessLogService } from "@/modules/monitoring/services/BusinessLogService";
-import { DiscordLogService } from "@/modules/monitoring/services/DiscordLogService";
+import { StatusReportService } from "@/modules/monitoring/services/StatusReportService";
 import { HourlyReportCounts } from "@/modules/monitoring/types/hourly-report-counts.types";
 import { BusinessLogType } from "@prisma/client";
 import { SystemLogService } from "@/shared/logging/services/SystemLogService";
@@ -11,20 +11,20 @@ import { CronService } from "@/shared/system/CronService";
 
 export class HourlyStatsCronService extends CronService {
   protected readonly cronTime = "00 00 */1 * * *";
-  private discordService;
+  private reportService;
   private businessLogService;
   private activityCountService;
   private settingService;
 
   constructor(
-    discordService = new DiscordLogService(),
+    reportService = new StatusReportService(),
     businessLogService = new BusinessLogService(),
     activityCountService = new ActivityCountService(),
     settingService = new SettingService(),
     logger = SystemLogService.getInstance()
   ) {
     super(logger);
-    this.discordService = discordService;
+    this.reportService = reportService;
     this.businessLogService = businessLogService;
     this.activityCountService = activityCountService;
     this.settingService = settingService;
@@ -33,7 +33,7 @@ export class HourlyStatsCronService extends CronService {
   async run() {
     const now = new Date();
     const counts = await this.getCounts({ from: new Date(now.getTime() - HOUR_MS), to: now });
-    await this.discordService.sendHourly(counts);
+    await this.reportService.sendHourly(counts);
     this.logger.info("HourlyStatsCronService", "Hourly report sent", { counts });
   }
 

@@ -83,7 +83,6 @@ export function fakeScraperConfigService() {
 export function fakeAmazonCountryOutlierDiscordService() {
   const fakes = {
     send: vi.fn().mockResolvedValue(undefined),
-    getCountries: vi.fn().mockReturnValue(["countries"]),
   };
   return { service: fakes as unknown as AmazonCountryOutlierDiscordService, ...fakes };
 }
@@ -132,7 +131,6 @@ export function fakeDiscordChannelService() {
 export function fakeAmazonPriceDropDiscordService() {
   const fakes = {
     send: vi.fn().mockResolvedValue(undefined),
-    getCountries: vi.fn().mockReturnValue(["countries"]),
   };
   return { service: fakes as unknown as AmazonPriceDropDiscordService, ...fakes };
 }

@@ -4,7 +4,7 @@ import { ScraperMetricRepository } from "@/modules/monitoring/repositories/Scrap
 import { BatchDeleter } from "@/shared/common/repositories/BatchDeleter";
 import { minute } from "@tests/support/dates";
 import { prisma } from "@tests/support/integration/db";
-import { seedAmazonCountry, seedCountry, seedScraperMetric } from "@tests/support/integration/seed";
+import { seedScraperMetric } from "@tests/support/integration/seed";
 
 const repository = new ScraperMetricRepository(prisma);
 const hour = (n: number) => minute(n * 60).getTime() / 1000;
@@ -50,13 +50,6 @@ describe("ScraperMetricRepository (MySQL)", () => {
         { scraper: "amazon-pdp", metric: "bytes_in", outcome: null, value: 7 },
       ])
     );
-  });
-
-  it("getCountryCodes maps every Amazon TLD to the ISO code of its country", async () => {
-    await seedAmazonCountry({ tld: "co.uk", countryId: (await seedCountry({ code: "gb" })).id });
-    await seedAmazonCountry({ tld: "de", countryId: (await seedCountry({ code: "de" })).id });
-
-    expect(await repository.getCountryCodes()).toEqual({ "co.uk": "gb", de: "de" });
   });
 
   it("getSumByHourAnd sums per scraper or country, metric, outcome and UTC hour without the rows lacking the key", async () => {

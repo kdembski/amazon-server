@@ -11,18 +11,22 @@ import { ScraperGroupHourSum } from "@/modules/monitoring/types/scraper-metric-s
 import { compareScrapers } from "@/modules/monitoring/helpers/compare-scrapers";
 import { HOUR_MS, getPreviousRange, toHourIso } from "@/modules/monitoring/helpers/hours";
 import { TimeRange } from "@/modules/monitoring/types/time-range.types";
+import { CountryCodeSourceI } from "@/modules/monitoring/interfaces/CountryCodeSourceI";
 import { ScraperMetricRepository } from "@/modules/monitoring/repositories/ScraperMetricRepository";
 import { ScraperMetricRollupService } from "@/modules/monitoring/services/ScraperMetricRollupService";
 import { ScraperMetricSums } from "@/modules/monitoring/services/ScraperMetricSums";
 
 export class ScraperStatsService {
+  private countryCodeSources;
   private repository;
   private rollupService;
 
   constructor(
+    countryCodeSources: CountryCodeSourceI[],
     repository = new ScraperMetricRepository(),
     rollupService = new ScraperMetricRollupService(repository)
   ) {
+    this.countryCodeSources = countryCodeSources;
     this.repository = repository;
     this.rollupService = rollupService;
   }
@@ -109,13 +113,18 @@ export class ScraperStatsService {
           });
         })
       ),
-      this.repository.getCountryCodes(),
+      this.getCountryCodes(),
     ]);
     const countries = this.toCountSeries(country).map((series) => {
       return { ...series, countryCode: countryCodes[series.group] };
     });
 
     return { scraper: this.toCountSeries(scraper), country: countries };
+  }
+
+  private async getCountryCodes(): Promise<Record<string, string>> {
+    const codes = await Promise.all(this.countryCodeSources.map((source) => source.getCountryCodes()));
+    return Object.assign({}, ...codes);
   }
 
   private toCountSeries(rows: ScraperGroupHourSum[]): ScraperCountSeries[] {

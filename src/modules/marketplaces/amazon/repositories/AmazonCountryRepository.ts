@@ -1,7 +1,8 @@
 import { PrismaClient } from "@@prisma/PrismaClient";
 import { Prisma } from "@prisma/client";
+import { CountryCodeSourceI } from "@/modules/monitoring/interfaces/CountryCodeSourceI";
 
-export class AmazonCountryRepository {
+export class AmazonCountryRepository implements CountryCodeSourceI {
   private delegate;
 
   constructor(prisma = PrismaClient.getInstance()) {
@@ -25,6 +26,15 @@ export class AmazonCountryRepository {
         },
       },
     });
+  }
+
+  // ISO country codes by TLD
+  async getCountryCodes() {
+    const countries = await this.delegate.findMany({
+      select: { tld: true, country: { select: { code: true } } },
+    });
+
+    return Object.fromEntries(countries.map(({ tld, country }) => [tld, country.code]));
   }
 
   create(data: Prisma.AmazonCountryUncheckedCreateInput) {

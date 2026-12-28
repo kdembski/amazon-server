@@ -7,7 +7,7 @@ import { HourlyReportCounts } from "@/modules/monitoring/types/hourly-report-cou
 import { ScrapedCounts } from "@/modules/monitoring/types/scraped-counts.types";
 import { StatusReportBuilder } from "@/modules/monitoring/builders/StatusReportBuilder";
 
-export class DiscordLogService {
+export class StatusReportService {
   private channelService;
   private systemService;
   private settingService;

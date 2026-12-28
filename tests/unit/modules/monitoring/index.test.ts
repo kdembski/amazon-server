@@ -11,9 +11,9 @@ import { BusinessLogService } from "@/modules/monitoring/services/BusinessLogSer
 import { ScraperMetricService } from "@/modules/monitoring/services/ScraperMetricService";
 import { SystemLogService } from "@/shared/logging/services/SystemLogService";
 import { ProcessMetricsCronService } from "@/modules/monitoring/cron/ProcessMetricsCronService";
-import { DatabaseBackupCronService } from "@/shared/system/DatabaseBackupCronService";
+import { DatabaseBackupCronService } from "@/modules/monitoring/cron/DatabaseBackupCronService";
 import { ActivityCountService } from "@/modules/monitoring/services/ActivityCountService";
-import { DiscordLogService } from "@/modules/monitoring/services/DiscordLogService";
+import { StatusReportService } from "@/modules/monitoring/services/StatusReportService";
 import { SystemService } from "@/modules/monitoring/services/SystemService";
 import { SettingService } from "@/modules/settings/services/SettingService";
 
@@ -25,7 +25,7 @@ vi.mock("discord.js", async (importOriginal) => {
 describe("createMonitoringModule", () => {
   it("runs the flush and process metrics in the api and the reports and cleanups in the worker", () => {
 
-    const module = createMonitoringModule([]);
+    const module = createMonitoringModule([], []);
 
     expect(module.routers).toHaveLength(2);
     expect(module.routers![0]).toBeInstanceOf(ScraperRouter);
@@ -60,7 +60,7 @@ describe("createMonitoringModule", () => {
   it("starts the system sampling of the reports only with the worker crons", () => {
     const getInstance = vi.spyOn(SystemService, "getInstance");
 
-    const module = createMonitoringModule([]);
+    const module = createMonitoringModule([], []);
     module.crons!();
     expect(getInstance).not.toHaveBeenCalled();
 
@@ -71,7 +71,7 @@ describe("createMonitoringModule", () => {
   it("stores the counted activity on shutdown", async () => {
     const flush = vi.spyOn(ActivityCountService.prototype, "flush").mockResolvedValue(undefined);
 
-    await createMonitoringModule([]).shutdown!();
+    await createMonitoringModule([], []).shutdown!();
 
     expect(flush).toHaveBeenCalledTimes(1);
   });
@@ -84,12 +84,12 @@ describe("createMonitoringModule", () => {
     });
     vi.spyOn(SettingService.prototype, "get").mockResolvedValue(4 as never);
     const sendDaily = vi
-      .spyOn(DiscordLogService.prototype, "sendDaily")
+      .spyOn(StatusReportService.prototype, "sendDaily")
       .mockResolvedValue(undefined as never);
     const field = { name: "Section", value: "x" };
     const section = { getField: vi.fn().mockResolvedValue(field) };
 
-    const module = createMonitoringModule([section]);
+    const module = createMonitoringModule([section], []);
     const daily = module.workerCrons!().find(
       (c) => c instanceof DailyStatsCronService
     ) as DailyStatsCronService;

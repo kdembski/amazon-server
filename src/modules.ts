@@ -15,10 +15,10 @@ export function createModules(): AppModule[] {
     currency,
     createOnDemandModule(),
     createExclusionRulesModule(marketplaces.map((marketplace) => marketplace.exclusionRuleTarget)),
-    createMonitoringModule([
-      ...marketplaces.map((marketplace) => marketplace.dailyReportSection),
-      currency.dailyReportSection,
-    ]),
+    createMonitoringModule(
+      [...marketplaces.map((marketplace) => marketplace.dailyReportSection), currency.dailyReportSection],
+      marketplaces.map((marketplace) => marketplace.countryCodeSource)
+    ),
     ...marketplaces,
   ];
 }

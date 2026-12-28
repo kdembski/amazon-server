@@ -8,11 +8,12 @@ const setup = () => {
     getSumByHourAnd: vi.fn().mockResolvedValue([]),
     getSumByScraperAnd: vi.fn().mockResolvedValue([]),
     getRolledUpUntil: vi.fn().mockResolvedValue(null),
-    getCountryCodes: vi.fn().mockResolvedValue({}),
   };
+  const countryCodes = { getCountryCodes: vi.fn().mockResolvedValue({}) };
   return {
     repository,
-    service: new ScraperStatsService(repository as unknown as ScraperMetricRepository),
+    countryCodes,
+    service: new ScraperStatsService([countryCodes], repository as unknown as ScraperMetricRepository),
   };
 };
 
@@ -365,13 +366,13 @@ describe("ScraperStatsService", () => {
     });
 
     it("adds the ISO country code to every country series it knows", async () => {
-      const { service, repository } = setup();
+      const { service, repository, countryCodes } = setup();
       repository.getSumByHourAnd.mockImplementation(async (by: string) =>
         by === "country"
           ? [row(h(0), "requests", "ok", 1, "co.uk"), row(h(0), "requests", "ok", 1, "xx")]
           : [row(h(0), "requests", "ok", 1, "amazon-pdp")]
       );
-      repository.getCountryCodes.mockResolvedValue({ "co.uk": "gb" });
+      countryCodes.getCountryCodes.mockResolvedValue({ "co.uk": "gb" });
 
       const result = await service.getCountSeries({
         from: new Date("2026-10-18T10:00:00Z"),

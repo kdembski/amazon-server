@@ -1,6 +1,6 @@
 import { DiscordFormatter } from "@/shared/common/utils/DiscordFormatter";
 import { describe, expect, it, vi } from "vitest";
-import { DiscordLogService } from "@/modules/monitoring/services/DiscordLogService";
+import { StatusReportService } from "@/modules/monitoring/services/StatusReportService";
 import { SystemService } from "@/modules/monitoring/services/SystemService";
 import { fakeDiscordChannelService, fakeSettingService } from "@tests/support/fakes";
 
@@ -15,7 +15,7 @@ const setup = () => {
     getMemoryUsage: async () => 56,
     getDiskSpace,
   } as unknown as SystemService;
-  const service = new DiscordLogService(
+  const service = new StatusReportService(
     discord.service,
     system,
     fakeSettingService({ "reports.channelId": 9 }).service
@@ -24,7 +24,7 @@ const setup = () => {
   return { service, discord, getDiskSpace, lastEmbed };
 };
 
-describe("DiscordLogService.sendHourly", () => {
+describe("StatusReportService.sendHourly", () => {
   it("renders channel counts and server stats", async () => {
     const { service, discord, lastEmbed } = setup();
 
@@ -57,7 +57,7 @@ describe("DiscordLogService.sendHourly", () => {
 
 });
 
-describe("DiscordLogService without settings", () => {
+describe("StatusReportService without settings", () => {
   it("omits the price count and the price drop line", async () => {
     const { service, lastEmbed } = setup();
 
@@ -85,7 +85,7 @@ describe("DiscordLogService without settings", () => {
   });
 });
 
-describe("DiscordLogService.sendDaily", () => {
+describe("StatusReportService.sendDaily", () => {
   const sectionFields = [
     { name: "Collected asins", value: "a" },
     { name: "Exchange rates", value: "b" },

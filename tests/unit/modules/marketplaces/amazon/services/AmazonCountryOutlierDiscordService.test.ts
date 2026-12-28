@@ -1,37 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { AmazonAdMessageBuilder } from "@/modules/marketplaces/amazon/builders/AmazonAdMessageBuilder";
+import { AmazonCountryOutlierTextBuilder } from "@/modules/marketplaces/amazon/builders/AmazonCountryOutlierTextBuilder";
 import { AmazonCountryOutlierDiscordService } from "@/modules/marketplaces/amazon/services/AmazonCountryOutlierDiscordService";
 import { buildAd, buildListingPrice } from "@tests/support/factories";
 import { fakeDiscordChannelService } from "@tests/support/fakes";
 
-const country = (code: string) => ({ name: code, code, currencyCode: "PLN" });
-
 describe("AmazonCountryOutlierDiscordService", () => {
-  it("lists the countries in one text, the cheapest bold with its link and drop", () => {
-    const service = new AmazonCountryOutlierDiscordService(fakeDiscordChannelService().service);
-    const prices = [
-      buildListingPrice({ value: 5.2, url: "https://www.amazon.pl/dp/B0X", country: country("pl") }),
-      buildListingPrice({ value: 27.874, country: country("be") }),
-      buildListingPrice({ value: 32.44, country: country("tr") }),
-    ];
-
-    expect(service.getCountries(prices, -14)).toEqual([
-      [
-        "<:flag_pl:1584841943030960230> \u2009[**5.20 PLN**](https://www.amazon.pl/dp/B0X) (-14%)",
-        "<:flag_be:1584841958680166410> \u200927.87 PLN",
-        "🇹🇷 \u200932.44 PLN",
-      ].join("\n"),
-    ]);
-  });
-
-  it("leaves out a missing or zero drop", () => {
-    const service = new AmazonCountryOutlierDiscordService(fakeDiscordChannelService().service);
-    const prices = [buildListingPrice({ value: 10, url: "u", country: country("pl") })];
-
-    expect(service.getCountries(prices)).toEqual(["<:flag_pl:1584841943030960230> \u2009[**10.00 PLN**](u)"]);
-    expect(service.getCountries(prices, 0)).toEqual(service.getCountries(prices));
-  });
-
   it("sends the message of the ad with the country texts", async () => {
     const discord = fakeDiscordChannelService();
     const service = new AmazonCountryOutlierDiscordService(discord.service);
@@ -40,7 +14,7 @@ describe("AmazonCountryOutlierDiscordService", () => {
 
     await service.send(ad, prices, 3, -20);
 
-    const message = new AmazonAdMessageBuilder().build(ad, { countries: service.getCountries(prices, -20) });
+    const message = new AmazonAdMessageBuilder().build(ad, { countries: new AmazonCountryOutlierTextBuilder().getCountries(prices, -20) });
     expect(discord.send).toHaveBeenCalledWith(3, message, { asin: "B0X" });
   });
 });

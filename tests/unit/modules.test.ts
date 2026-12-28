@@ -29,6 +29,7 @@ vi.mock("@/modules/marketplaces/amazon", () => ({
     id: "amazon",
     exclusionRuleTarget: { id: "amazon-target" },
     dailyReportSection: { id: "amazon-section" },
+    countryCodeSource: { id: "amazon-countries" },
   })),
 }));
 
@@ -57,9 +58,9 @@ describe("createModules", () => {
   it("gives the monitoring module the marketplace sections before the currency section", () => {
     createModules();
 
-    expect(createMonitoringModule).toHaveBeenLastCalledWith([
-      { id: "amazon-section" },
-      { id: "currency-section" },
-    ]);
+    expect(createMonitoringModule).toHaveBeenLastCalledWith(
+      [{ id: "amazon-section" }, { id: "currency-section" }],
+      [{ id: "amazon-countries" }]
+    );
   });
 });

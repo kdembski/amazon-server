@@ -1,5 +1,5 @@
 import { ActivityCountService } from "@/modules/monitoring/services/ActivityCountService";
-import { DiscordLogService } from "@/modules/monitoring/services/DiscordLogService";
+import { StatusReportService } from "@/modules/monitoring/services/StatusReportService";
 import { TimeRange } from "@/modules/monitoring/types/time-range.types";
 import { DailyReportSectionI } from "@/shared/common/interfaces/DailyReportSectionI";
 import { SystemLogService } from "@/shared/logging/services/SystemLogService";
@@ -9,20 +9,20 @@ import { CronService } from "@/shared/system/CronService";
 export class DailyStatsCronService extends CronService {
   protected readonly cronTime = "00 00 20 * * *";
   private sections;
-  private discordService;
+  private reportService;
   private activityCountService;
   private settingService;
 
   constructor(
     sections: DailyReportSectionI[],
-    discordService = new DiscordLogService(),
+    reportService = new StatusReportService(),
     activityCountService = new ActivityCountService(),
     settingService = new SettingService(),
     logger = SystemLogService.getInstance()
   ) {
     super(logger);
     this.sections = sections;
-    this.discordService = discordService;
+    this.reportService = reportService;
     this.activityCountService = activityCountService;
     this.settingService = settingService;
   }
@@ -33,7 +33,7 @@ export class DailyStatsCronService extends CronService {
     const minPrices = await this.settingService.get("countryOutlier.minPrices");
     const counts = await this.activityCountService.getScrapedCounts(minPrices, { from, to });
 
-    await this.discordService.sendDaily(fields, counts);
+    await this.reportService.sendDaily(fields, counts);
     this.logger.info("DailyStatsCronService", "Daily report sent", {
       scraped: counts.scraped,
       comparable: counts.comparable,
