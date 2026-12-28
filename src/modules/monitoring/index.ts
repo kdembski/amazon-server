@@ -23,9 +23,9 @@ export function createMonitoringModule(
   return {
     routers: [new ScraperRouter(), new StatsRouter()],
     // the activity counts live in the memory of the api process
-    crons: [new ActivityCountFlushCronService(), new ProcessMetricsCronService("api")],
+    crons: () => [new ActivityCountFlushCronService(), new ProcessMetricsCronService("api")],
     shutdown: () => new ActivityCountService().flush(),
-    workerCrons: [
+    workerCrons: () => [
       new HourlyStatsCronService(),
       new DailyStatsCronService(sections),
       new RetentionCleanupCronService("00 30 03 * * *", "activity events", RETENTION_DAYS, new BusinessLogService()),

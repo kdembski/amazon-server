@@ -24,7 +24,7 @@ server.on("error", async (error) => {
   process.exit(1);
 });
 
-modules.forEach((module) => module.crons?.forEach((cron) => cron.schedule()));
+modules.forEach((module) => module.crons?.().forEach((cron) => cron.schedule()));
 
 const shutdown = new Shutdown(server, modules, logger);
 new ProcessEventLogger(logger, () => shutdown.run()).register();

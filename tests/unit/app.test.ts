@@ -31,7 +31,7 @@ describe("createApp", () => {
     });
     const modules = [
       { routers: [router("/a"), router("/b")] },
-      { crons: [] },
+      { crons: () => [] },
       { routers: [router("/c")] },
     ];
 

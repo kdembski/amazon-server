@@ -26,7 +26,7 @@ export function createAmazonModule(): MarketplaceModule {
       new AmazonCountryRouteRouter(),
       new AmazonCountryRouter(),
     ],
-    workerCrons: [
+    workerCrons: () => [
       new RetentionCleanupCronService(
         "00 00 04 * * *",
         "Amazon ad prices",

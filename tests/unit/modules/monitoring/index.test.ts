@@ -14,6 +14,7 @@ import { ProcessMetricsCronService } from "@/modules/monitoring/cron/ProcessMetr
 import { DatabaseBackupCronService } from "@/shared/system/DatabaseBackupCronService";
 import { ActivityCountService } from "@/modules/monitoring/services/ActivityCountService";
 import { DiscordLogService } from "@/modules/monitoring/services/DiscordLogService";
+import { SystemService } from "@/modules/monitoring/services/SystemService";
 import { SettingService } from "@/modules/settings/services/SettingService";
 
 vi.mock("discord.js", async (importOriginal) => {
@@ -30,11 +31,11 @@ describe("createMonitoringModule", () => {
     expect(module.routers![0]).toBeInstanceOf(ScraperRouter);
     expect(module.routers![0].path).toBe("/scrapers");
     expect(module.routers![1]).toBeInstanceOf(StatsRouter);
-    expect(module.crons!.map((c) => c.constructor)).toEqual([
+    expect(module.crons!().map((c) => c.constructor)).toEqual([
       ActivityCountFlushCronService,
       ProcessMetricsCronService,
     ]);
-    const cleanups = module.workerCrons!.filter((c) => c instanceof RetentionCleanupCronService);
+    const cleanups = module.workerCrons!().filter((c) => c instanceof RetentionCleanupCronService);
     expect(
       cleanups.map((c) => [c["cronTime"], c["label"], c["retentionDays"], c["target"].constructor])
     ).toEqual([
@@ -42,7 +43,7 @@ describe("createMonitoringModule", () => {
       ["00 45 03 * * *", "scraper metrics", 30, ScraperMetricService],
       ["00 15 04 * * *", "system logs", 30, SystemLogService.getInstance().constructor],
     ]);
-    expect(module.workerCrons!.map((c) => c.constructor)).toEqual([
+    expect(module.workerCrons!().map((c) => c.constructor)).toEqual([
       HourlyStatsCronService,
       DailyStatsCronService,
       RetentionCleanupCronService,
@@ -52,8 +53,19 @@ describe("createMonitoringModule", () => {
       ProcessMetricsCronService,
       DatabaseBackupCronService,
     ]);
-    const backup = module.workerCrons!.find((c) => c instanceof DatabaseBackupCronService)!;
+    const backup = module.workerCrons!().find((c) => c instanceof DatabaseBackupCronService)!;
     expect([backup["cronTime"], backup["directory"], backup["keepCount"]]).toEqual(["00 00 01 * * *", "/backups", 7]);
+  });
+
+  it("starts the system sampling of the reports only with the worker crons", () => {
+    const getInstance = vi.spyOn(SystemService, "getInstance");
+
+    const module = createMonitoringModule([]);
+    module.crons!();
+    expect(getInstance).not.toHaveBeenCalled();
+
+    module.workerCrons!();
+    expect(getInstance).toHaveBeenCalled();
   });
 
   it("stores the counted activity on shutdown", async () => {
@@ -78,7 +90,7 @@ describe("createMonitoringModule", () => {
     const section = { getField: vi.fn().mockResolvedValue(field) };
 
     const module = createMonitoringModule([section]);
-    const daily = module.workerCrons!.find(
+    const daily = module.workerCrons!().find(
       (c) => c instanceof DailyStatsCronService
     ) as DailyStatsCronService;
     await daily.run();

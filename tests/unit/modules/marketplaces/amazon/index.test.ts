@@ -70,7 +70,7 @@ describe("createAmazonModule", () => {
   it("schedules the price and missing route cleanups", () => {
     const module = createAmazonModule();
 
-    const crons = module.workerCrons as RetentionCleanupCronService[];
+    const crons = module.workerCrons!() as RetentionCleanupCronService[];
     expect(crons.every((c) => c instanceof RetentionCleanupCronService)).toBe(true);
     expect(crons.map((c) => [c["cronTime"], c["label"], c["retentionDays"], c["target"]])).toEqual([
       ["00 00 04 * * *", "Amazon ad prices", 180, vi.mocked(AmazonAdPriceService).mock.results.at(-1)!.value],
