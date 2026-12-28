@@ -39,6 +39,6 @@ export class AmazonAdDetailsCreateMapper {
   }
 
   private cut(value: string, length: number) {
-    return _.truncate(value, { length, omission: "" });
+    return Array.from(value).slice(0, length).join("");
   }
 }

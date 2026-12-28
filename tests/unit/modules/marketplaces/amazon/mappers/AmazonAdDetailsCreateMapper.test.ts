@@ -53,6 +53,13 @@ describe("AmazonAdDetailsCreateMapper", () => {
     expect(input[field]).toBe("a".repeat(length));
   });
 
+  it.each([
+    ["a combining accent", "a".repeat(254) + "o\u0301", "a".repeat(254) + "o"],
+    ["emoji", "😀".repeat(256), "😀".repeat(255)],
+  ])("counts code points, like MySQL, when it cuts a text with %s", (_name, size, expected) => {
+    expect(mapper.toCreateInput(7, { ...details, size }).size).toBe(expected);
+  });
+
   it.each([1.5, -1, 2_147_483_648, null, undefined])("maps the quantity %s to null", (quantity) => {
     expect(mapper.toCreateInput(7, { ...details, quantity } as AmazonDetailsOutput).quantity).toBeNull();
   });
