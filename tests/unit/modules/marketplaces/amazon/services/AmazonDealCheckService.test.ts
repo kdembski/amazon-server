@@ -140,6 +140,19 @@ describe("AmazonDealCheckService", () => {
     expect(sent(other)).toContain("**KUPUJ**");
   });
 
+  it.each([
+    ["first", [30, 80]],
+    ["last", [80, 30]],
+  ])("counts the cost from the lowest price of all alerts when it comes %s", async (_name, values) => {
+    const { service, log, discord, flush } = setup(output({ estimate: [100] }));
+
+    values.forEach((value, index) => service.check(ad, [{ value, currency: "PLN" }], alert, index + 1));
+    await flush();
+
+    expect(log.create.mock.calls[0][0].data).toMatchObject({ cost: 30 });
+    expect(discord.send).toHaveBeenCalledTimes(2);
+  });
+
   it("analyses the ad again once the previous analysis has finished", async () => {
     const { service, run, flush } = setup(output());
 
