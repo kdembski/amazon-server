@@ -1,5 +1,5 @@
-import CurrencyApi from "@everapi/freecurrencyapi-js";
 import { Currency } from "@prisma/client";
+import { CurrencyApiService } from "@/modules/currency/services/CurrencyApiService";
 import { CurrencyExchangeRateService } from "@/modules/currency/services/CurrencyExchangeRateService";
 import { CurrencyService } from "@/modules/currency/services/CurrencyService";
 import { SystemLogService } from "@/shared/logging/services/SystemLogService";
@@ -16,7 +16,7 @@ export class CurrencyExchangeRateCronService extends CronService {
   constructor(
     exchangeRateService = new CurrencyExchangeRateService(),
     currencyService = new CurrencyService(),
-    currencyApi = new CurrencyApi(process.env.CURRENCY_API_KEY),
+    currencyApi: Pick<CurrencyApiService, "latest"> = new CurrencyApiService(),
     logger = SystemLogService.getInstance()
   ) {
     super(logger);

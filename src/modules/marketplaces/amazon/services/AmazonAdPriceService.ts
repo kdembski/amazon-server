@@ -4,7 +4,6 @@ import { AmazonAdPriceCreateMapper } from "@/modules/marketplaces/amazon/mappers
 import { AmazonAdPriceRepository } from "@/modules/marketplaces/amazon/repositories/AmazonAdPriceRepository";
 import { AmazonAdPriceCreateDto } from "@/modules/marketplaces/amazon/dtos/AmazonAdPriceDtos";
 import { AmazonAdLatestPriceRow } from "@/modules/marketplaces/amazon/types/amazon-ad-latest-price-row.types";
-import { CreatableService } from "@/shared/crud/services/CreatableService";
 import { isDatabaseUnavailable } from "@/shared/http/helpers/is-database-unavailable";
 import { SystemLogService } from "@/shared/logging/services/SystemLogService";
 
@@ -19,17 +18,14 @@ export class AmazonAdPriceService {
   private repository;
   private createMapper;
   private logger;
-  creatable;
 
   constructor(
     repository = new AmazonAdPriceRepository(),
     createMapper = new AmazonAdPriceCreateMapper(),
-    creatable = new CreatableService(repository, createMapper),
     logger = SystemLogService.getInstance()
   ) {
     this.repository = repository;
     this.createMapper = createMapper;
-    this.creatable = creatable;
     this.logger = logger;
   }
 
@@ -91,7 +87,7 @@ export class AmazonAdPriceService {
   private async createOneByOne(prices: AmazonAdPriceCreateDto[], batchError: unknown) {
     const failed: FailedPrice[] = [];
     for (const adPrices of Object.values(_.groupBy(prices, "adId"))) {
-      const results = await Promise.allSettled(adPrices.map((price) => this.creatable.create(price)));
+      const results = await Promise.allSettled(adPrices.map((price) => this.createMany([price])));
       results.forEach((result, index) => {
         if (result.status === "rejected") {
           failed.push({ price: adPrices[index], error: result.reason });

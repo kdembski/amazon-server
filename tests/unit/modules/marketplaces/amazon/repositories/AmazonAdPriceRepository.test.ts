@@ -65,15 +65,6 @@ describe("AmazonAdPriceRepository", () => {
     expect(tuples.values).toEqual([1, 2, new Date(3), 4, 5, new Date(6)]);
   });
 
-  it("create delegates to prisma", async () => {
-    const { repository, delegate } = setup();
-    const data = { value: 1 } as Prisma.AmazonAdPriceCreateInput;
-
-    await repository.create(data);
-
-    expect(delegate.create).toHaveBeenCalledWith({ data });
-  });
-
   it("createMany inserts the prices and returns their count", async () => {
     const { repository, delegate } = setup();
     const prices = [{ adId: 1, countryId: 2, value: 3 }] as Prisma.AmazonAdPriceCreateManyInput[];

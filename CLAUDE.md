@@ -8,7 +8,6 @@ server detects price anomalies and reports them to Discord.
 ```bash
 npm start                 # src/index.ts (vite-node); `npm run watch` with watching
 npm run worker            # src/worker.ts (crons, no HTTP)
-npm run build             # bundle to dist/ (pkgroll)
 npx prisma generate       # after editing prisma/schema/*.prisma and before tests
 npx tsc --noEmit          # type-check; no linter
 npm run test:unit         # tests/unit, no database

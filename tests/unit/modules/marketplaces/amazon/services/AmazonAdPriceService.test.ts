@@ -9,7 +9,6 @@ const setup = () => {
     getComparisonByAd: vi.fn().mockResolvedValue([]),
     getLatestByAds: vi.fn().mockResolvedValue([]),
     touch: vi.fn().mockResolvedValue(0),
-    create: vi.fn().mockResolvedValue({}),
     createMany: vi.fn().mockResolvedValue(1),
     deleteOlderThan: vi.fn().mockResolvedValue(3),
   };
@@ -32,26 +31,6 @@ describe("AmazonAdPriceService", () => {
 
     expect(await service.deleteOlderThan(date)).toBe(3);
     expect(repository.deleteOlderThan).toHaveBeenCalledWith(date);
-  });
-
-  it("wires creatable to the repository", async () => {
-    const { service, repository } = setup();
-
-    await service.creatable.create({
-      value: 5,
-      adId: 1,
-      countryId: 2,
-      shippedByAmazon: true,
-    });
-
-    expect(repository.create).toHaveBeenCalledWith(
-      expect.objectContaining({
-        value: 5,
-        ad: { connect: { id: 1 } },
-        country: { connect: { countryId: 2 } },
-        createdAt: expect.any(Date),
-      })
-    );
   });
 });
 
@@ -77,7 +56,6 @@ describe("AmazonAdPriceService.store", () => {
       expect.objectContaining({ value: 1, adId: 1, countryId: 1, createdAt: expect.any(Date) }),
       expect.objectContaining({ value: 5, adId: 2, countryId: 3, createdAt: expect.any(Date) }),
     ]);
-    expect(repository.create).not.toHaveBeenCalled();
     expect(repository.touch).not.toHaveBeenCalled();
   });
 
@@ -132,28 +110,29 @@ describe("AmazonAdPriceService.store", () => {
     repository.createMany.mockRejectedValueOnce(error);
 
     await expect(service.store([price(1)])).rejects.toBe(error);
-    expect(repository.create).not.toHaveBeenCalled();
+    expect(repository.createMany).toHaveBeenCalledTimes(1);
   });
 
   it("stores only the changed prices one by one", async () => {
     const { service, repository } = setup();
     repository.getLatestByAds.mockResolvedValue([latest(1, "1")]);
-    repository.createMany.mockRejectedValue(new Error("FK"));
+    repository.createMany.mockRejectedValueOnce(new Error("FK"));
 
     await service.store([price(1), price(2)]);
 
-    expect(repository.create).toHaveBeenCalledTimes(1);
-    expect(repository.create).toHaveBeenCalledWith(expect.objectContaining({ ad: { connect: { id: 2 } } }));
+    expect(repository.createMany).toHaveBeenCalledTimes(2);
+    expect(repository.createMany).toHaveBeenLastCalledWith([expect.objectContaining({ adId: 2 })]);
   });
 
   it("warns when every price was stored one by one", async () => {
     const { service, repository } = setup();
     const error = new Error("FK");
-    repository.createMany.mockRejectedValue(error);
+    repository.createMany.mockRejectedValueOnce(error);
 
     await service.store([price(1), price(1, 2), price(2)]);
 
-    expect(repository.create).toHaveBeenCalledTimes(3);
+    const [, ...single] = repository.createMany.mock.calls;
+    expect(single.map(([prices]) => prices.length)).toEqual([1, 1, 1]);
     expect(unitLogger().error).not.toHaveBeenCalled();
     expect(unitLogger().warn).toHaveBeenCalledWith(
       "AmazonAdPriceService",
@@ -166,10 +145,10 @@ describe("AmazonAdPriceService.store", () => {
     const { service, repository } = setup();
     const error = new Error("FK");
     const first = new Error("row 1");
-    repository.createMany.mockRejectedValue(error);
-    repository.create
+    repository.createMany
+      .mockRejectedValueOnce(error)
       .mockRejectedValueOnce(first)
-      .mockResolvedValueOnce({})
+      .mockResolvedValueOnce(1)
       .mockRejectedValueOnce(new Error("row 2"));
 
     await service.store([price(1), price(1, 2), price(2)]);
@@ -184,17 +163,16 @@ describe("AmazonAdPriceService.store", () => {
 
   it("stores the prices of one ad after another", async () => {
     const { service, repository } = setup();
-    repository.createMany.mockRejectedValue(new Error("FK"));
-    const firstAd = deferred<object>();
-    repository.create.mockReturnValueOnce(firstAd.promise).mockResolvedValue({});
+    const firstAd = deferred<number>();
+    repository.createMany.mockRejectedValueOnce(new Error("FK")).mockReturnValueOnce(firstAd.promise);
 
     const result = service.store([price(1), price(2)]);
-    await vi.waitFor(() => expect(repository.create).toHaveBeenCalledTimes(1));
+    await vi.waitFor(() => expect(repository.createMany).toHaveBeenCalledTimes(2));
     await new Promise((resolve) => setTimeout(resolve, 10));
-    expect(repository.create).toHaveBeenCalledTimes(1);
+    expect(repository.createMany).toHaveBeenCalledTimes(2);
 
-    firstAd.resolve({});
+    firstAd.resolve(1);
     await result;
-    expect(repository.create).toHaveBeenCalledTimes(2);
+    expect(repository.createMany).toHaveBeenCalledTimes(3);
   });
 });
