@@ -1,4 +1,3 @@
-import { Site } from "@prisma/client";
 import _ from "lodash";
 import { AmazonAdSelectDto } from "@/modules/marketplaces/amazon/dtos/AmazonAdDtos";
 import {
@@ -13,6 +12,7 @@ import {
   AMAZON_DEAL_CHECK_VALUATION_PROMPT,
   AMAZON_DEAL_CHECK_VALUATION_SCHEMA,
 } from "@/modules/marketplaces/amazon/helpers/deal-check-valuation-prompt";
+import { DEAL_CHECK_SITES } from "@/modules/marketplaces/amazon/helpers/deal-check-sites";
 import {
   DealCheckAnalysis,
   DealCheckOffer,
@@ -29,12 +29,6 @@ import { SystemLogService } from "@/shared/logging/services/SystemLogService";
 
 const MAX_VALUATION_OFFERS = 10;
 const MAX_QUERIES = 2;
-
-const SITES: [Site, string][] = [
-  ["ceneo", "Ceneo"],
-  ["skapiec", "Skąpiec"],
-  ["allegro", "Allegro"],
-];
 
 // Three `claude -p` stages: the product stage reads the Amazon product details and returns up to two search queries, the
 // scrapers search Ceneo, Skąpiec and Allegro with each, the filter stage keeps the offers whose
@@ -189,7 +183,7 @@ export class AmazonDealCheckAnalyzer {
 
   // Every query on every site in parallel; a request that failed adds nothing, an offer both queries found comes once
   private async getOffers(queries: string[]): Promise<DealCheckOffer[]> {
-    const searches = queries.flatMap((query) => SITES.map(([site, label]) => ({ query, site, label })));
+    const searches = queries.flatMap((query) => DEAL_CHECK_SITES.map(({ site, label }) => ({ query, site, label })));
     const outputs = await Promise.all(
       searches.map(({ query, site }) => this.queue.request<SearchOutput>(site, "search", { query }))
     );

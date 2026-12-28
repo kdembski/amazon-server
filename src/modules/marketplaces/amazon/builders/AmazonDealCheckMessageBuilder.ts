@@ -1,6 +1,7 @@
 import _ from "lodash";
 import { getScaledPrice } from "@/modules/marketplaces/amazon/helpers/deal-check-scaled-price";
-import { EMOJIS, ICON_GAP, formatEmoji, getSiteIcon } from "@/modules/marketplaces/amazon/helpers/discord-emojis";
+import { EMOJIS, ICON_GAP, formatEmoji } from "@/modules/marketplaces/amazon/helpers/discord-emojis";
+import { getDealCheckSite } from "@/modules/marketplaces/amazon/helpers/deal-check-sites";
 import { AmazonAdSelectDto } from "@/modules/marketplaces/amazon/dtos/AmazonAdDtos";
 import { AmazonAdMessageBuilder } from "@/modules/marketplaces/amazon/builders/AmazonAdMessageBuilder";
 import {
@@ -79,7 +80,8 @@ export class AmazonDealCheckMessageBuilder {
   private getOffers(offers: DealCheckValuedOffer[], { unit }: DealCheckAnswer, links: number) {
     if (!offers.length) return null;
     const lines = offers.map(({ site, price, url, quantity, match, quality }, i) => {
-      const label = `${getSiteIcon(site) ?? site}${ICON_GAP}${money(price)}`;
+      const icon = getDealCheckSite(site)?.icon;
+      const label = `${icon ? formatEmoji(icon) : site}${ICON_GAP}${money(price)}`;
       const priced = url && i < links ? `[${label}](${url})` : label;
       return `${priced}\u2002${quantity} ${unit}\u2002${match}/5\u2002${quality}/5`;
     });
