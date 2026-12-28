@@ -134,6 +134,29 @@ describe("ClaudeCliService", () => {
     await expect(service.run("p", "s", schema)).rejects.toThrow("timeout");
   });
 
+  const failWith = (fields: object) => {
+    const command = `Command failed: claude -p ${"prompt ".repeat(500)}`;
+    return setup(Promise.reject(Object.assign(new Error(command), fields))).service.run("p", "s", schema);
+  };
+
+  it("rejects with the result and stderr of a failed process, without its command", async () => {
+    const stdout = JSON.stringify({ type: "result", is_error: true, result: "usage limit reached" });
+
+    await expect(failWith({ code: 1, stdout, stderr: "warning\n" })).rejects.toThrow(
+      /^Claude CLI failed \(1\): usage limit reached\nwarning$/
+    );
+  });
+
+  it.each([
+    ["no JSON", `${"x".repeat(600)} last line`],
+    ["a result without a text", `${JSON.stringify({ type: "result", pad: "x".repeat(600), subtype: "last line" })}`],
+  ])("rejects with the end of the output when it holds %s", async (_name, stdout) => {
+    const error = await failWith({ signal: "SIGTERM", stdout, stderr: "" }).catch((error: Error) => error);
+
+    expect((error as Error).message).toMatch(/^Claude CLI failed \(SIGTERM\): x+.*last line/);
+    expect((error as Error).message.length).toBeLessThan(600);
+  });
+
   it("rejects when claude returns no structured output", async () => {
     const { service } = setup({ is_error: false, result: "Nie mogę ocenić" });
 
