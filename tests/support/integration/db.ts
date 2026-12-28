@@ -7,6 +7,7 @@ const TABLES = [
   "AmazonAdPrice",
   "AmazonCountryOutlierReport",
   "AmazonAdMissing",
+  "AmazonAdDetails",
   "AmazonCountryRoute",
   "AmazonAd",
   "AmazonExclusionRule",
