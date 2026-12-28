@@ -40,6 +40,10 @@ export class AnomalyCheckQueue<T> {
     this.warnIfBacklogged();
   }
 
+  waitUntilIdle() {
+    return this.queue.waitUntilIdle();
+  }
+
   private async check(listing: T, getPrices: () => Promise<ListingPrice[][]>, context: Record<string, unknown>) {
     try {
       await this.manager.check(listing, await getPrices());

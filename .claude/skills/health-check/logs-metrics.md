@@ -19,6 +19,8 @@ Then read `context` (JSON) of the top groups, `LIMIT 2`; the stack is long, extr
 | `AmazonAdService` | `Skipped N invalid ...`: the scraper sent ads or results of a wrong shape, read `$.ads` or `$.skipped`; a parser error |
 | `ResponseErrorService` | message holds the Prisma code: `P2034` = deadlock (`1213`), check which cron runs at the same second |
 | `*DiscordService` | failed sends; webhooks in `DiscordChannel` |
+| `Shutdown` | the api process stopped before its requests, anomaly checks or activity counts were done, so alerts or counts of that moment are lost |
+| `CountryOutlierManager` | `No PLN exchange rate for X`: its prices are left out of the country outlier check; compare with data-config.md |
 | `RequestLogMiddleware` | slow requests (`took N ms`); cluster by time, compare with the API spikes below |
 
 Process load, logged every 5 min as `api: CPU 19%, event loop p99 56 ms, max 160 ms, heap 107 MB` (and `worker:`):

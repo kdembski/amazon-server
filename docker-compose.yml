@@ -22,6 +22,8 @@ services:
   app:
     build: .
     restart: unless-stopped
+    # above the timeouts of src/shared/system/Shutdown.ts
+    stop_grace_period: 45s
     env_file: .env
     depends_on:
       db:
@@ -32,7 +34,7 @@ services:
 
   worker:
     build: .
-    command: ["npm", "run", "worker"]
+    command: ["node_modules/.bin/vite-node", "src/worker.ts"]
     volumes:
       - ./backups:/backups
     restart: unless-stopped

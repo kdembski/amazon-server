@@ -80,6 +80,10 @@ export class AmazonAdScrapeResultService {
     return { prices: prices.length, deleted: deletedCount };
   }
 
+  waitForAnomalyChecks() {
+    return this.anomalyCheckQueue.waitUntilIdle();
+  }
+
   private warnIfSlow({ prices, deleted }: AmazonAdBatchDto, durationMs: number, key?: string) {
     if (durationMs <= SLOW_BATCH_MS) return;
 

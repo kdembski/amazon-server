@@ -20,12 +20,12 @@ export class AmazonAdController {
   deletable;
 
   constructor(
+    resultService = new AmazonAdScrapeResultService(),
     service = new AmazonAdService(),
     selectable = new SelectableController(service.selectable),
     creatable = new CreatableController(service.creatable),
     deletable = new DeletableController(service.deletable),
-    scrapingService = new AmazonAdScrapingService(),
-    resultService = new AmazonAdScrapeResultService()
+    scrapingService = new AmazonAdScrapingService()
   ) {
     this.service = service;
     this.selectable = selectable;

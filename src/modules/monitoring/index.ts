@@ -7,6 +7,7 @@ import { ActivityCountFlushCronService } from "@/modules/monitoring/cron/Activit
 import { ScraperMetricRollupCronService } from "@/modules/monitoring/cron/ScraperMetricRollupCronService";
 import { ProcessMetricsCronService } from "@/modules/monitoring/cron/ProcessMetricsCronService";
 import { DailyReportSectionI } from "@/shared/common/interfaces/DailyReportSectionI";
+import { ActivityCountService } from "@/modules/monitoring/services/ActivityCountService";
 import { BusinessLogService } from "@/modules/monitoring/services/BusinessLogService";
 import { ScraperMetricService } from "@/modules/monitoring/services/ScraperMetricService";
 import { SystemLogService } from "@/shared/logging/services/SystemLogService";
@@ -23,6 +24,7 @@ export function createMonitoringModule(
     routers: [new ScraperRouter(), new StatsRouter()],
     // the activity counts live in the memory of the api process
     crons: [new ActivityCountFlushCronService(), new ProcessMetricsCronService("api")],
+    shutdown: () => new ActivityCountService().flush(),
     workerCrons: [
       new HourlyStatsCronService(),
       new DailyStatsCronService(sections),

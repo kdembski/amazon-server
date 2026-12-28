@@ -2,9 +2,12 @@ import { SystemLogService } from "@/shared/logging/services/SystemLogService";
 
 export class ProcessEventLogger {
   private logger;
+  private shutdown;
 
-  constructor(logger = SystemLogService.getInstance()) {
+  // shutdown: the work to finish before the process exits on a signal
+  constructor(logger = SystemLogService.getInstance(), shutdown?: () => Promise<void>) {
     this.logger = logger;
+    this.shutdown = shutdown;
   }
 
   register() {
@@ -22,6 +25,7 @@ export class ProcessEventLogger {
           signal,
           uptimeS: Math.round(process.uptime()),
         });
+        await this.shutdown?.();
         process.exit(0);
       });
     });

@@ -56,6 +56,14 @@ describe("createMonitoringModule", () => {
     expect([backup["cronTime"], backup["directory"], backup["keepCount"]]).toEqual(["00 00 01 * * *", "/backups", 7]);
   });
 
+  it("stores the counted activity on shutdown", async () => {
+    const flush = vi.spyOn(ActivityCountService.prototype, "flush").mockResolvedValue(undefined);
+
+    await createMonitoringModule([]).shutdown!();
+
+    expect(flush).toHaveBeenCalledTimes(1);
+  });
+
   it("passes the sections to the daily stats cron", async () => {
     vi.spyOn(ActivityCountService.prototype, "getScrapedCounts").mockResolvedValue({
       scraped: 7,

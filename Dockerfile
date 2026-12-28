@@ -17,4 +17,5 @@ COPY src ./src
 ENV NODE_ENV=production
 EXPOSE 5001
 
-CMD ["npm", "start"]
+# Without npm in between, which does not pass SIGTERM on
+CMD ["node_modules/.bin/vite-node", "src/index.ts"]
