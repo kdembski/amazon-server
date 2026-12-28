@@ -1,7 +1,7 @@
 import { HttpError } from "@/shared/http/HttpError";
 
 const DEFAULT_BATCH_SIZE = 50;
-const MAX_BATCH_SIZE = 1000;
+const MAX_BATCH_SIZE = 5000;
 
 // A larger size is lowered to the maximum
 export function getBatchSize(value: unknown) {
