@@ -26,7 +26,7 @@ describe("AmazonCountryRouteValidator", () => {
     expect(validator.validateUpdate({ maxAttempts: 20 })).toEqual({ maxAttempts: 20 });
   });
 
-  it.each([[0], [1.5], ["3"], [undefined]])("rejects countryId %j", (countryId) => {
+  it.each([[0], [1.5], ["3"], [undefined], [2_147_483_648]])("rejects countryId %j", (countryId) => {
     expect(() => validator.validateCreate({ ...route, countryId } as never)).toThrow(
       error(`Route countryId ${JSON.stringify(countryId)} must be a positive integer`)
     );

@@ -1,13 +1,16 @@
 import { HttpError } from "@/shared/http/HttpError";
+import { FieldValidator } from "@/shared/http/validators/FieldValidator";
 import { ExclusionRuleParser } from "@/modules/exclusion-rules/services/ExclusionRuleParser";
 
 const MAX_EXCLUSION_RULE_LENGTH = 512;
 
 export class ExclusionRuleValidator {
   private parser;
+  private fields;
 
-  constructor(parser = new ExclusionRuleParser()) {
+  constructor(parser = new ExclusionRuleParser(), fields = new FieldValidator()) {
     this.parser = parser;
+    this.fields = fields;
   }
 
   validate(value: unknown) {
@@ -30,10 +33,7 @@ export class ExclusionRuleValidator {
 
   validateScope(scope: unknown) {
     if (scope === undefined || scope === null) return scope;
-    if (!Number.isInteger(scope) || (scope as number) < 1) {
-      throw new HttpError(400, `Exclusion rule scope ${JSON.stringify(scope)} must be a positive integer`);
-    }
-    return scope as number;
+    return this.fields.validateId(scope, "Exclusion rule scope");
   }
 
   // Setting inverted in an update requires sending the scope as well.

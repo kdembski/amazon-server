@@ -4,6 +4,7 @@ import {
 } from "@/modules/marketplaces/amazon/dtos/AmazonCountryRouteDtos";
 import { HttpError } from "@/shared/http/HttpError";
 import { validateOptional } from "@/shared/http/helpers/validate-optional";
+import { FieldValidator } from "@/shared/http/validators/FieldValidator";
 
 const PDP_SOURCES = ["aod", "twister", "awd"];
 const MIN_ROUTE_ATTEMPTS = 2;
@@ -11,9 +12,15 @@ const MAX_ROUTE_ATTEMPTS = 20;
 const MAX_PROXY_TYPE_LENGTH = 15;
 
 export class AmazonCountryRouteValidator {
+  private fields;
+
+  constructor(fields = new FieldValidator()) {
+    this.fields = fields;
+  }
+
   validateCreate(dto: AmazonCountryRouteCreateDto): AmazonCountryRouteCreateDto {
     return {
-      countryId: this.validateCountryId(dto.countryId),
+      countryId: this.fields.validateId(dto.countryId, "Route countryId"),
       priority: this.validatePriority(dto.priority),
       proxyType: this.validateProxyType(dto.proxyType),
       pdpSource: this.validatePdpSource(dto.pdpSource),
@@ -28,13 +35,6 @@ export class AmazonCountryRouteValidator {
       pdpSource: validateOptional(dto.pdpSource, (pdpSource) => this.validatePdpSource(pdpSource)),
       maxAttempts: validateOptional(dto.maxAttempts, (maxAttempts) => this.validateMaxAttempts(maxAttempts)),
     };
-  }
-
-  private validateCountryId(countryId: unknown) {
-    if (!Number.isInteger(countryId) || (countryId as number) < 1) {
-      throw new HttpError(400, `Route countryId ${JSON.stringify(countryId)} must be a positive integer`);
-    }
-    return countryId as number;
   }
 
   private validatePriority(priority: unknown) {

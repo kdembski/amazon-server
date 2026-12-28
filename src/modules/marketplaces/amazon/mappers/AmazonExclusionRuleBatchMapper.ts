@@ -24,10 +24,10 @@ export class AmazonExclusionRuleBatchMapper {
 
     return {
       create: this.validator
-        .validateList(batch.create, "create")
+        .validateRules(batch.create, "create")
         .map((rule) => this.createMapper.toCreateInput(rule)),
       update: this.validator
-        .validateList(batch.update, "update")
+        .validateRules(batch.update, "update")
         .map(({ id, ...rule }) => ({
           id: this.validator.validateId(id),
           data: this.updateMapper.toUpdateInput(rule),
