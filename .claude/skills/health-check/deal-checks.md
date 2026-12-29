@@ -29,7 +29,7 @@ GROUP BY d ORDER BY d LIMIT 20
 ```
 
 Rows before 2026-12-20 have another format. `filtered` and `candidates` logged since `ee7545e`; before
-`8233794` the candidates were the 10 cheapest, since then the first 10 in search order.
+`8233794` the candidates were the 10 cheapest, since then the first 10 (later 15) in search order.
 
 Failures of the stages: `SystemLog` sources `AmazonDealCheckAnalyzer` (`returned no answer` + `$.stage`, `retried`,
 `skipped the filter`, `without images`), `AmazonDealCheckService` (`failed`), `OnDemandQueue` (`amazon/details failed`

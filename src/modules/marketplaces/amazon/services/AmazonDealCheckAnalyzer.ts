@@ -25,7 +25,7 @@ import { ClaudeCliService } from "@/shared/claude/ClaudeCliService";
 import { ClaudeCliContent } from "@/shared/claude/types/claude-cli.types";
 import { SystemLogService } from "@/shared/logging/services/SystemLogService";
 
-const MAX_VALUATION_OFFERS = 10;
+const MAX_VALUATION_OFFERS = 15;
 const MAX_QUERIES = 2;
 
 // Three `claude -p` stages: the product stage reads the Amazon product details and returns up to two search queries, the

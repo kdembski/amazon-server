@@ -274,14 +274,14 @@ describe("AmazonDealCheckAnalyzer", () => {
     ]);
   });
 
-  it("sends at most the first 10 offers in search order to the valuation stage", async () => {
-    const many = Array.from({ length: 12 }, (_, i) => ({ name: `P${i}`, price: 100 - i }));
+  it("sends at most the first 15 offers in search order to the valuation stage", async () => {
+    const many = Array.from({ length: 17 }, (_, i) => ({ name: `P${i}`, price: 100 - i }));
     const { analyzer, run } = setup([productOutput(), valuationOutput()], { ...noOffers, ceneo: { offers: many } });
 
     await analyzer.getAnalysis(ad);
 
     expect(run.mock.calls[1][0].slice(product().length)).toEqual(
-      [0, 1, 2, 3, 4, 5, 6, 7, 8, 9].flatMap((i) => {
+      [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14].flatMap((i) => {
         return offer(i + 1, [`Nazwa: P${i}`, `Cena: ${100 - i} zł`, "Serwis: Ceneo"]);
       })
     );
