@@ -31,7 +31,7 @@ describe("AmazonDealCheckPromptBuilder", () => {
   it("lists the filled details with the first GTIN, a GTIN-14 shortened to the EAN-13", () => {
     expect(builder.getDetailsLines(details)).toEqual([
       "Marka: Logitech",
-      "Liczba sztuk: 2",
+      "Ilość: 2",
       "Pojemność: 1 l",
       "GTIN: 0012345678905",
     ]);
@@ -46,7 +46,7 @@ describe("AmazonDealCheckPromptBuilder", () => {
   it("lists the size and a UPC as given, without a line for the used condition", () => {
     expect(builder.getDetailsLines({ ...details, size: "M", used: true, gtin: "197737124694" })).toEqual([
       "Marka: Logitech",
-      "Liczba sztuk: 2",
+      "Ilość: 2",
       "Rozmiar: M",
       "Pojemność: 1 l",
       "GTIN: 197737124694",
