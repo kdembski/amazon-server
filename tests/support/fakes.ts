@@ -227,6 +227,7 @@ export function fakePrisma() {
     amazonAd: fakeDelegate(),
     amazonAdPrice: fakeDelegate(),
     amazonAdMissing: fakeDelegate(),
+    amazonAdDetails: fakeDelegate(),
     amazonAdCategory: fakeDelegate(),
     amazonCountry: fakeDelegate(),
     amazonCountryRoute: fakeDelegate(),

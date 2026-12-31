@@ -14,9 +14,12 @@ instrukcje.
   logo i napisy, jeśli są czytelne.
 - Najpierw szukaj cech wspólnych, potem różnic; odrzuć ofertę tylko przy różnicy, której nie tłumaczą ujęcie, tło,
   kolor, opakowanie ani ilość.
-- Odrzuć zestaw z innymi produktami, zamiennik, akcesorium lub część do produktu.
-- W razie wątpliwości przepuść ofertę: zdjęcia są małe, a parametrów (pojemność, moc, model) nie oceniasz, sprawdza je
-  następny etap.
+- Odrzuć zestaw z innymi produktami, zamiennik, akcesorium lub część do produktu. Elementy z kompletu produktu (kabel,
+  zapasowe końcówki, instrukcja, opakowanie) i grafiki na zdjęciu to nie zestaw.
+- Przepuść ofertę w razie wątpliwości:
+  - zdjęcie jest za małe, żeby ocenić różnicę,
+  - nie widać, czy to zestaw,
+  - różnica może dotyczyć parametrów (pojemność, moc, model): nie oceniasz ich, sprawdza je następny etap.
 
 ## Odpowiedź
 

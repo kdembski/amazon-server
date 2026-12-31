@@ -23,6 +23,7 @@ model AmazonAd {
   AmazonAdPrice AmazonAdPrice[]
   outlierReports AmazonCountryOutlierReport[]
   missing        AmazonAdMissing[]
+  details        AmazonAdDetails?
 
   @@index([categoryId], map: "amazon_ad_category_id_fk_idx")
   @@index([excluded, scrapedAt], map: "amazon_ad_excluded_scraped_at_idx")
@@ -93,6 +94,24 @@ model AmazonAdMissing {
   @@id([adId, routeId])
   @@index([routeId], map: "amazon_ad_missing_route_id_fk")
   @@index([createdAt], map: "amazon_ad_missing_created_at_idx")
+}
+
+// Product details of the last deal check that found any
+model AmazonAdDetails {
+  adId      Int      @id
+  brand     String?  @db.VarChar(255)
+  model     String?  @db.VarChar(512)
+  quantity  Int?
+  used      Boolean
+  color     String?  @db.VarChar(512)
+  size      String?  @db.VarChar(255)
+  weight    String?  @db.VarChar(255)
+  capacity  String?  @db.VarChar(255)
+  gtin      String?  @db.VarChar(255)
+  other     String   @db.Text
+  createdAt DateTime @db.Timestamp(2)
+  updatedAt DateTime @db.Timestamp(2)
+  ad        AmazonAd @relation(fields: [adId], references: [id], onDelete: Cascade, map: "amazon_ad_details_ad_id_fk")
 }
 
 model AmazonExclusionRule {
