@@ -9,7 +9,7 @@ const NO_DATA = "brak danych";
 const DETAILS_LABELS: [keyof AmazonDetailsOutput, string][] = [
   ["brand", "Marka"],
   ["model", "Model"],
-  ["quantity", "Liczba sztuk"],
+  ["quantity", "Ilość"],
   ["color", "Kolor"],
   ["size", "Rozmiar"],
   ["weight", "Waga"],

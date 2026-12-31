@@ -111,7 +111,7 @@ const productPrompt = [
   "Szczegóły produktu z Amazona:",
   "Marka: Logitech",
   "Model: MX Master 3S",
-  "Liczba sztuk: 1",
+  "Ilość: 1",
   "Kolor: Grafitowy",
   "Waga: 141 g",
   "Pozostałe: Producent: Logitech; Cicha mysz",
